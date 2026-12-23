@@ -72,8 +72,11 @@ public abstract class AClientPanelScreen extends Screen {
 
     @Override
     public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
-        // The same treatment as the pause menu: the game's own blur, then a thin wash.
-        this.applyBlur(context);
+        // The game's own background pass: it blurs the world behind the screen and lays
+        // its own wash over it. It is called through super, once per frame - the blur
+        // itself may only happen once a frame, and doing it here as well crashed the
+        // render with "Can only blur once per frame".
+        super.renderBackground(context, mouseX, mouseY, delta);
         context.fill(0, 0, this.width, this.height, 0x66040A12);
     }
 
