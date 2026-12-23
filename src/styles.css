@@ -233,7 +233,14 @@ body {
 
 .version-select option { background: #111a24; color: #e3ebf4; }
 
-.pill-sep { color: rgba(227, 235, 244, 0.5); font-size: 14px; }
+.pill-sep { color: rgba(227, 235, 244, 0.55); font-size: 14px; }
+
+.pill-chevron {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  color: rgba(227, 235, 244, 0.55);
+}
 
 .loader-select {
   flex: 0 0 auto;

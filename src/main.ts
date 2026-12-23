@@ -261,7 +261,9 @@ function homeStage(): HTMLElement {
   });
   // The loader is a real choice, not a label: the same pill his mockup draws, with
   // the word after the dot made selectable.
-  const separator = el("span", "pill-sep", "·");
+  // His pill reads "1.21.4 - Fabric" with a chevron at the right edge, so the version,
+  // the dash and the loader sit together and the chevron takes the end.
+  const separator = el("span", "pill-sep", "-");
   const loaderPicker = el("select", "loader-select") as HTMLSelectElement;
   [["fabric", "Fabric"], ["neoforge", "NeoForge"], ["forge", "Forge"]].forEach(([value, label]) => {
     const option = el("option") as HTMLOptionElement;
@@ -274,7 +276,11 @@ function homeStage(): HTMLElement {
     state.loader = loaderPicker.value;
     refresh();
   });
-  pill.append(picker, separator, loaderPicker);
+  const chevron = el("span", "pill-chevron");
+  chevron.innerHTML = `<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">
+    <path d="M2.5 4.5 L6 8 L9.5 4.5" fill="none" stroke="currentColor" stroke-width="1.4"
+      stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  pill.append(picker, separator, loaderPicker, chevron);
   interactive(pill, { kind: "chip", label: "Minecraft version and loader" });
 
   const status = el("div", "stage-status");
