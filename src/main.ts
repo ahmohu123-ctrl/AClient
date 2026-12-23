@@ -42,6 +42,19 @@ const fmt = new Intl.NumberFormat("en-US");
 const compact = (n: number) => n >= 1_000_000 ? (n / 1_000_000).toFixed(1).replace(/\.0$/, "") + "M"
   : n >= 1_000 ? (n / 1_000).toFixed(1).replace(/\.0$/, "") + "K" : fmt.format(n);
 
+// Cards never cut a word: a summary is trimmed at a word boundary and gets an
+// ellipsis only when something was actually removed. Used by every card component,
+// so every screen inherits it.
+function summarise(text: string, maxChars = 96): string {
+  const clean = (text ?? "").replace(/\s+/g, " ").trim();
+  if (clean.length <= maxChars) return clean;
+  const cut = clean.slice(0, maxChars);
+  const boundary = cut.lastIndexOf(" ");
+  const trimmed = (boundary > maxChars * 0.6 ? cut.slice(0, boundary) : cut)
+    .replace(/[\s,;:.\-–—]+$/, "");
+  return `${trimmed}…`;
+}
+
 const el = (tag: string, cls?: string, text?: string) => {
   const node = document.createElement(tag);
   if (cls) node.className = cls;
@@ -243,7 +256,7 @@ function modCard(mod: ModHit): HTMLElement {
   const chipLine = el("div", "mod-chips");
   chipLine.append(el("span", "mod-chip", state.selectedVersion), el("span", "mod-chip", "mod"));
   body.append(el("div", "mod-title", mod.title), chipLine,
-    el("div", "mod-desc", mod.description || ""));
+    el("div", "mod-desc", summarise(mod.description || "")));
 
   const controls = el("div", "mod-controls");
   const gear = el("button", "mod-gear", "⚙");
