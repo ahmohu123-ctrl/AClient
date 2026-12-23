@@ -376,24 +376,34 @@ function serverRow(server: ServerStatus): HTMLElement {
     el("i", "server-dot" + (server.online ? " online" : "")),
     el("div", "server-host", server.host),
   );
+  // the bar is capped at 100%: a server that reports more players than slots
+  // (MineHut does) must not draw a bar running past its own track
   const fill = server.max ? Math.max(2, Math.min(100, Math.round(((server.players ?? 0) / server.max) * 100))) : 0;
   const bar = el("div", "server-bar");
   const barFill = el("div", "server-bar-fill");
   barFill.style.width = `${fill}%`;
   bar.append(barFill);
 
+  const players = server.players ?? 0;
+  const slots = server.max ?? 0;
+  const oversubscribed = slots > 0 && players > slots;
   const counts = el("div", "server-counts");
   counts.append(
-    el("span", "server-players", server.online ? `${fmt.format(server.players ?? 0)} playing` : "Offline"),
-    el("span", "server-capacity", server.online ? (server.max ? `of ${fmt.format(server.max)} slots` : "no slot count") : "no answer from the server"),
+    el("span", "server-players", server.online ? `${fmt.format(players)} playing` : "Offline"),
+    el("span", "server-capacity", server.online
+      ? (slots > 0 && !oversubscribed ? `of ${fmt.format(slots)} slots` : "· slot count not reported")
+      : "no answer from the server"),
   );
 
+  const versions = server.online && server.version
+    ? `Versions ${String(server.version).replace(/\s*-\s*/g, " to ").replace(/ to /g, " to ")}`
+    : "";
   const meta = el("div", "server-meta", server.online
-    ? `${server.version ?? "version unknown"}${server.latency ? ` · ${server.latency} ms` : ""}`
+    ? `${versions || "Version range unknown"}${server.latency ? ` · ${server.latency} ms` : ""}`
     : "offline or unreachable");
 
   card.append(top, el("div", "server-motd",
-    server.motd ? decodeEntities(server.motd) : (server.online ? "" : "AClient could not reach this address.")), bar, counts, meta);
+    server.motd ? decodeEntities(server.motd) : (server.online ? "" : "AClient could not reach this address.")), counts, bar, meta);
   const join = el("button", "button server-join", server.online ? "Join" : "Check again");
   interactive(join, { kind: "secondary", label: `Join ${server.host}` });
   card.append(join);
