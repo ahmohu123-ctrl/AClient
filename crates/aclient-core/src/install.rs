@@ -56,7 +56,7 @@ pub fn read_profile(jar: &Path) -> Result<InstallProfile> {
 }
 
 /// Run the profile's client processors, in the order it lists them.
-pub fn run(installer: &Installer, prepared: &Prepared, runtime: &JavaRuntime) -> Result<()> {
+pub fn run(installer: &Installer, prepared: &mut Prepared, runtime: &JavaRuntime) -> Result<()> {
     let client = version::http()?;
     let temp = paths::root().join("installer-temp");
     std::fs::create_dir_all(&temp)?;
@@ -148,6 +148,9 @@ pub fn run(installer: &Installer, prepared: &Prepared, runtime: &JavaRuntime) ->
                     wanted.display()
                 )));
             }
+            // The loader runs the patched client, not the vanilla one: the patched jar
+            // takes the vanilla jar's place on the class path.
+            prepared.classpath.push(wanted);
         }
     }
 

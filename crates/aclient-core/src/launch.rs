@@ -79,7 +79,11 @@ fn classpath_string(prepared: &Prepared) -> String {
         .iter()
         .map(|path| path.to_string_lossy().to_string())
         .collect();
-    entries.push(prepared.client_jar.to_string_lossy().to_string());
+    // A Forge-family install runs its own patched client jar, which it has already put
+    // on the class path; the untouched vanilla jar must not be there as well.
+    if prepared.loader_install.is_none() {
+        entries.push(prepared.client_jar.to_string_lossy().to_string());
+    }
     entries.join(separator)
 }
 
