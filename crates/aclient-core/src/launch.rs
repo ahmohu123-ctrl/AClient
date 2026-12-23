@@ -52,10 +52,17 @@ fn substitute(value: &str, instance: &Instance, account: &Account, prepared: &Pr
         .replace("${auth_access_token}", "0")
         .replace("${user_type}", if account.kind == "microsoft" { "msa" } else { "legacy" })
         .replace("${version_type}", "release")
-        .replace("${natives_directory}", version_dir)
+        // The natives live in a subfolder of the version, which is where they were
+        // unpacked; the version folder itself holds no native library.
+        .replace(
+            "${natives_directory}",
+            &std::path::Path::new(version_dir).join("natives").to_string_lossy(),
+        )
         .replace("${launcher_name}", "AClient")
         .replace("${launcher_version}", env!("CARGO_PKG_VERSION"))
-        .replace("${classpath}", "")
+        // A version's own arguments carry -cp ${classpath}; leaving this empty is what
+        // stopped the loader's main class from being found at all.
+        .replace("${classpath}", &classpath_string(prepared))
         .replace("${library_directory}", libraries_dir)
         .replace("${classpath_separator}", if cfg!(windows) { ";" } else { ":" })
         .replace("${user_properties}", "{}")
@@ -63,18 +70,24 @@ fn substitute(value: &str, instance: &Instance, account: &Account, prepared: &Pr
         .replace("${auth_xuid}", "0")
 }
 
-pub fn plan(instance: &Instance, account: &Account, prepared: &Prepared, java: &JavaRuntime) -> Result<LaunchPlan> {
-    let instance_dir = db::instance_dir(&instance.id);
-    std::fs::create_dir_all(&instance_dir)?;
-
+/// The class path as one string: the loader's libraries, Mojang's, then the client
+/// jar itself, the order a version's own `${classpath}` expects.
+fn classpath_string(prepared: &Prepared) -> String {
     let separator = if cfg!(windows) { ";" } else { ":" };
-    let mut classpath_entries: Vec<String> = prepared
+    let mut entries: Vec<String> = prepared
         .classpath
         .iter()
         .map(|path| path.to_string_lossy().to_string())
         .collect();
-    classpath_entries.push(prepared.client_jar.to_string_lossy().to_string());
-    let classpath = classpath_entries.join(separator);
+    entries.push(prepared.client_jar.to_string_lossy().to_string());
+    entries.join(separator)
+}
+
+pub fn plan(instance: &Instance, account: &Account, prepared: &Prepared, java: &JavaRuntime) -> Result<LaunchPlan> {
+    let instance_dir = db::instance_dir(&instance.id);
+    std::fs::create_dir_all(&instance_dir)?;
+
+    let classpath = classpath_string(prepared);
 
     let version_dir = paths::versions().join(&prepared.version_id);
     let natives_dir = version_dir.join("natives");
