@@ -1038,3 +1038,9 @@ body {
   margin-top: -30px;
   flex: none;
 }
+
+/* a status line that is reporting a refusal, not a success: the same dot, in amber */
+.stage-status .dot.warn {
+  background: #ffcf6b;
+  box-shadow: 0 0 8px #ffcf6b;
+}

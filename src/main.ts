@@ -12,6 +12,7 @@
 import stageArt from "./art/stage-default.svg?url";
 import { interactive, rovingGroup } from "./interaction";
 import { screenChange } from "./vfx";
+import { api, inTauri, type Instance } from "./api";
 
 type McVersion = { id: string; type: string; releaseTime: string };
 type ModHit = {
@@ -33,7 +34,9 @@ const state = {
   selectedVersion: "",
   // Real instances, once the UI can create them through the Rust side. Empty until
   // then, and the screens say so instead of showing a placeholder row.
-  instances: [] as { name: string; version: string; loader: string }[],
+  instances: [] as Instance[],
+  // Java runtimes the Rust side found on this machine, with their real paths.
+  java: [] as { path: string; major: number; vendor: string }[],
   screen: "Home" as Screen,
   account: { name: "Player", kind: "offline" as "offline" | "microsoft" },
   // The hero artwork. This is AClient's own drawing, bundled with the app so the
@@ -97,9 +100,17 @@ async function getJSON(primary: string, fallback: string) {
 }
 
 async function load() {
+  // In the packaged app the manifest comes from the Rust side, which caches it in
+  // SQLite; in the dev server there is no Rust process, so the proxy answers.
+  const rust = await api.versions();
+  const instances = await api.instances();
+  const java = await api.java();
+  if (instances) state.instances = instances;
+  if (java) state.java = java;
+
   const facets = JSON.stringify([["project_type:mod"]]);
   const [versionsRes, modsRes] = await Promise.all([
-    getJSON("/api/mojang/versions", MOJANG_MANIFEST),
+    rust ?? getJSON("/api/mojang/versions", MOJANG_MANIFEST),
     getJSON("/api/modrinth/mods", `https://api.modrinth.com/v2/search?limit=12&index=downloads&facets=${encodeURIComponent(facets)}`),
   ]);
   if (versionsRes?.versions) {
@@ -201,10 +212,7 @@ function homeStage(): HTMLElement {
   interactive(play, {
     kind: "primary",
     label: "Play",
-    onActivate: () => {
-      play.textContent = "Starting…";
-      play.classList.add("busy");
-    },
+    onActivate: () => { void startGame(); },
   });
 
   const pill = el("div", "version-pill");
@@ -231,6 +239,41 @@ function homeStage(): HTMLElement {
     refresh();
   });
   refresh();
+
+  // PLAY does the real thing: find or create the instance for this version, then
+  // hand it to the Rust side to resolve, download, find Java and start the game.
+  // Outside the packaged app there is no Rust process, and the status line says so
+  // instead of pretending a launch happened.
+  async function startGame() {
+    if (!inTauri()) {
+      status.innerHTML = `<i class="dot warn"></i> The Rust side is not running in this window, so PLAY cannot start the game from here.`;
+      return;
+    }
+    play.textContent = "Starting…";
+    play.classList.add("busy");
+    try {
+      let instance = state.instances.find(
+        (i) => i.version === state.selectedVersion && i.loader.toLowerCase() === "fabric");
+      if (!instance) {
+        status.innerHTML = `<i class="dot"></i> Creating Fabric ${state.selectedVersion}…`;
+        const id = await api.createInstance(`Fabric ${state.selectedVersion}`, state.selectedVersion, "fabric");
+        state.instances = (await api.instances()) ?? state.instances;
+        instance = state.instances.find((i) => i.id === id);
+      }
+      if (!instance) throw new Error("AClient created the instance but could not read it back.");
+      status.innerHTML = `<i class="dot"></i> Launching Fabric ${instance.version}…`;
+      const result = await api.launch(instance.id);
+      play.textContent = "PLAY";
+      play.classList.remove("busy");
+      const javaName = result.java.split("/").pop() ?? result.java;
+      status.innerHTML = `<i class="dot"></i> Running · ${javaName} · ${result.assets_downloaded} assets checked`;
+    } catch (error) {
+      play.textContent = "PLAY";
+      play.classList.remove("busy");
+      const message = error instanceof Error ? error.message : String(error);
+      status.innerHTML = `<i class="dot warn"></i> ${message}`;
+    }
+  }
 
   controls.append(play, pill);
   wrap.append(title, controls, status);
@@ -703,13 +746,22 @@ function cosmetics(): HTMLElement {
 
 // -------------------------------------------------------------- settings
 
+// The Java runtime the Rust side found on this machine, named the way a person
+// would name it: vendor and major version. "Not detected yet" when there is none.
+function javaLabel(): string {
+  const runtime = state.java[0];
+  if (!runtime) return "Not detected yet";
+  const vendor = runtime.vendor ? `${runtime.vendor} ` : "";
+  return `${vendor}${runtime.major}`;
+}
+
 function settings(): HTMLElement {
   const main = el("main", "page page-settings");
   const head = el("div", "page-head");
   head.append(el("h1", "page-title", "Settings"), el("p", "page-sub", "Java, memory and how AClient starts the game"));
 
   const rows: [string, string, string][] = [
-    ["Java", "Detected by AClient, or downloaded from Adoptium", "Not detected yet"],
+    ["Java", "Detected by AClient, or downloaded from Adoptium", javaLabel()],
     ["Memory", "How much RAM the game may use", "4 GB of 8 GB"],
     ["Loader", "Fabric, NeoForge or Forge per instance", "Fabric"],
     ["Game directory", "Where instances, mods and worlds live", "Not set yet"],
@@ -1011,3 +1063,29 @@ window.addEventListener("hashchange", () => {
 });
 
 load().then(render).catch(render);
+
+// Diagnostic the Windows workflow runs to prove the packaged front end can reach the
+// Rust side: it calls the real commands in order and writes what each one returned
+// into the Home status line, which the runner photographs. It never runs on its own.
+(window as unknown as { __aclientSelftest: () => Promise<string> }).__aclientSelftest = async () => {
+  const steps: string[] = [];
+  const say = (text: string) => {
+    steps.push(text);
+    const line = document.querySelector(".stage-status");
+    if (line) line.innerHTML = `<i class="dot"></i> ${steps.join(" \u00b7 ")}`;
+  };
+  say(`tauri ${inTauri() ? "on" : "off"}`);
+  const versions = await api.versions();
+  say(`${versions?.versions.length ?? 0} versions`);
+  const java = await api.java();
+  say(`${java?.length ?? 0} java`);
+  try {
+    const id = await api.createInstance("Self test", state.selectedVersion || "1.21.1", "fabric");
+    say(`created ${id.slice(0, 8)}`);
+    const list = await api.instances();
+    say(`${list?.length ?? 0} instances`);
+  } catch (error) {
+    say(`create refused: ${error instanceof Error ? error.message : String(error)}`);
+  }
+  return steps.join(" | ");
+};

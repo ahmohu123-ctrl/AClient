@@ -178,6 +178,20 @@ pub fn run() {
         .setup(|app| {
             // CI opens one screen per run so every screen can be photographed in the
             // packaged build: ACLIENT_SCREEN=Mods sets the hash the front end reads.
+            // CI also asks for a self test: the packaged front end calls the real
+            // commands and writes what they returned into the Home status line, so
+            // the invoke path is proven in the installed app, not just in dev.
+            if std::env::var("ACLIENT_SELFTEST").is_ok() {
+                // The webview needs a moment before the front end has loaded, so the
+                // call is made from a thread against a cloned app handle.
+                let handle = app.handle().clone();
+                std::thread::spawn(move || {
+                    std::thread::sleep(std::time::Duration::from_secs(6));
+                    if let Some(window) = tauri::Manager::get_webview_window(&handle, "main") {
+                        let _ = window.eval("window.__aclientSelftest && window.__aclientSelftest()");
+                    }
+                });
+            }
             if let Ok(screen) = std::env::var("ACLIENT_SCREEN") {
                 if let Some(window) = tauri::Manager::get_webview_window(app, "main") {
                     let _ = window.eval(&format!("location.hash = '#{}'", screen));

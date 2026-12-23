@@ -1,0 +1,58 @@
+// The bridge to the Rust side.
+//
+// In the packaged app every call here goes through Tauri's invoke into a real
+// command in src-tauri: the SQLite database, Mojang's manifest, the Java scan, the
+// launch itself. In the dev server there is no Rust process, so each call reports
+// "not available" and the caller falls back to the dev proxy - the screens look the
+// same either way, and nothing pretends a command succeeded when it did not.
+
+import { invoke } from "@tauri-apps/api/core";
+
+export type Instance = {
+  id: string;
+  name: string;
+  version: string;
+  loader: string;
+  last_played?: string | null;
+};
+
+export type LaunchResult = {
+  pid: number;
+  java: string;
+  version: string;
+  assets_downloaded: number;
+};
+
+/** True inside the packaged app (or `tauri dev`), false in a plain browser. */
+export function inTauri(): boolean {
+  return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+}
+
+async function call<T>(command: string, args?: Record<string, unknown>): Promise<T | null> {
+  if (!inTauri()) return null;
+  try {
+    return await invoke<T>(command, args);
+  } catch (error) {
+    // The command exists and refused; the reason belongs on screen, not in a console.
+    console.warn(`AClient: ${command} failed`, error);
+    return null;
+  }
+}
+
+/** Same as call, but keeps the error message so the UI can show what went wrong. */
+export async function callStrict<T>(command: string, args?: Record<string, unknown>): Promise<T> {
+  if (!inTauri()) throw new Error("The Rust side is not running (dev server).");
+  return invoke<T>(command, args);
+}
+
+export const api = {
+  instances: () => call<Instance[]>("instances_list"),
+  createInstance: (name: string, version: string, loader: string) =>
+    callStrict<string>("instance_create", { name, version, loader }),
+  deleteInstance: (id: string) => callStrict<void>("instance_delete", { id }),
+  versions: () => call<{ versions: { id: string; type: string; releaseTime: string }[] }>("versions_list"),
+  java: () => call<{ path: string; major: number; vendor: string }[]>("java_list"),
+  activeAccount: () => call<{ name: string; kind: string } | null>("account_active"),
+  offlineAccount: (name: string) => call<{ name: string; kind: string }>("account_offline", { name }),
+  launch: (id: string) => callStrict<LaunchResult>("instance_launch", { id }),
+};

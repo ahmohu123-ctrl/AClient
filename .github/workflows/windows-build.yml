@@ -95,11 +95,49 @@ jobs:
           Get-Process AClient -ErrorAction SilentlyContinue | Stop-Process -Force
           Get-ChildItem "$PWD\aclient-window*.png" | Select-Object Name, Length
 
+      - name: Self test - the packaged app calls the Rust commands
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Windows.Forms
+          Add-Type -AssemblyName System.Drawing
+          Add-Type -TypeDefinition @"
+          using System;
+          using System.Runtime.InteropServices;
+          public class NativeWindow2 {
+            [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
+          }
+          "@
+
+          $exe = Get-ChildItem "$env:LOCALAPPDATA\AClient\*.exe" -ErrorAction SilentlyContinue |
+                 Where-Object { $_.Name -notlike "uninstall*" } | Select-Object -First 1
+          if (-not $exe) { throw "AClient executable was not installed" }
+
+          Get-Process AClient -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Sleep -Seconds 2
+
+          $screen = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
+          $app = Start-Process -FilePath $exe.FullName -PassThru -Environment @{ ACLIENT_SCREEN = "Home"; ACLIENT_SELFTEST = "1" }
+          Start-Sleep -Seconds 30
+          if ($app.HasExited) { throw "AClient exited with code $($app.ExitCode) during the self test" }
+
+          $handle = (Get-Process -Id $app.Id).MainWindowHandle
+          [NativeWindow2]::ShowWindow($handle, 3) | Out-Null
+          Start-Sleep -Seconds 2
+
+          $bitmap = New-Object System.Drawing.Bitmap $screen.Width, $screen.Height
+          $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+          $graphics.CopyFromScreen($screen.X, $screen.Y, 0, 0, (New-Object System.Drawing.Size $screen.Width, $screen.Height))
+          $bitmap.Save("$PWD\aclient-selftest.png", [System.Drawing.Imaging.ImageFormat]::Png)
+          $graphics.Dispose(); $bitmap.Dispose()
+          Get-Process AClient -ErrorAction SilentlyContinue | Stop-Process -Force
+
       - name: Upload the screenshot
         uses: actions/upload-artifact@v4
         with:
           name: aclient-window-screenshot
-          path: aclient-window*.png
+          path: |
+            aclient-window*.png
+            aclient-selftest.png
           if-no-files-found: error
 
       - name: Close the app
