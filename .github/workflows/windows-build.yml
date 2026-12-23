@@ -542,20 +542,33 @@ jobs:
           # One Escape: the world has the keyboard and nothing else is open, so this
           # opens AClient's pause menu. The mod writes a line to the same log when it
           # does, so the menu is proven by the log as well as by the picture.
-          # One Escape with nothing else open opens the menu; if a stray Enter had opened
-          # the chat instead, that Escape closed the chat, and the mod's own log line is
-          # what tells the two apart.
-          [System.Windows.Forms.SendKeys]::SendWait("{ESC}")
-          Start-Sleep -Seconds 5
-          if (-not ((Test-Path $log) -and ((Get-Content $log -Tail 200) -match "AClient pause menu opened"))) {
-            Write-Host "No pause menu in the log yet; pressing Escape again"
+          # One Escape with nothing else open opens the menu, and the mod's own log line
+          # is what proves it. The line is waited for before anything else is pressed: the
+          # last run pressed Escape a second time one second before the menu appeared, and
+          # that second press closed the menu the screenshot was meant to show.
+          $opened = $false
+          for ($try = 0; $try -lt 4 -and -not $opened; $try++) {
             [System.Windows.Forms.SendKeys]::SendWait("{ESC}")
-            Start-Sleep -Seconds 5
+            for ($i = 0; $i -lt 8; $i++) {
+              Start-Sleep -Seconds 2
+              if ((Test-Path $log) -and ((Get-Content $log -Tail 120) -match "AClient pause menu opened")) {
+                $opened = $true
+                break
+              }
+            }
+            if (-not $opened) { Write-Host "Pause menu not in the log yet (try $try); pressing Escape again" }
           }
+          Write-Host "Pause menu opened: $opened"
+          Start-Sleep -Seconds 2
           & $shot "$PWD\aclient-pause-menu.png"
-          # Resume is focused first, then Settings, then the Optimizer.
+          # Resume is focused first, then Settings, then the Optimizer, and the panel's own
+          # log line says when it is up.
           [System.Windows.Forms.SendKeys]::SendWait("{TAB}{TAB}{ENTER}")
-          Start-Sleep -Seconds 5
+          for ($i = 0; $i -lt 8; $i++) {
+            Start-Sleep -Seconds 2
+            if ((Test-Path $log) -and ((Get-Content $log -Tail 60) -match "AClient optimizer panel opened")) { break }
+          }
+          Start-Sleep -Seconds 2
           & $shot "$PWD\aclient-optimizer.png"
           if (Test-Path $log) {
             Write-Host "Companion log lines:"
