@@ -64,7 +64,7 @@ pub fn run(installer: &Installer, prepared: &Prepared, runtime: &JavaRuntime) ->
     let mut data: HashMap<String, String> = HashMap::new();
     for (key, sides) in &installer.profile.data {
         let Some(raw) = sides.get("client") else { continue };
-        let value = resolve_value(raw, installer, &client, &temp)?;
+        let value = resolve_value(raw, installer, &temp)?;
         data.insert(key.clone(), value);
     }
 
@@ -154,19 +154,16 @@ pub fn run(installer: &Installer, prepared: &Prepared, runtime: &JavaRuntime) ->
     Ok(())
 }
 
-fn resolve_value(
-    raw: &str,
-    installer: &Installer,
-    client: &reqwest::blocking::Client,
-    temp: &Path,
-) -> Result<String> {
+fn resolve_value(raw: &str, installer: &Installer, temp: &Path) -> Result<String> {
     let trimmed = raw.trim();
-    // [group:artifact:version] is a library the processors need; it is downloaded and
-    // answered with its path.
+    // [group:artifact:version] names an artifact by its place in the libraries folder.
+    // It is not fetched: some of these are the processor's own output, and asking the
+    // maven for one that does not exist yet is how this step failed before.
     if let Some(inner) = trimmed.strip_prefix('[').and_then(|rest| rest.strip_suffix(']')) {
         let target = version::library_path(inner)?;
-        let relative = version::maven_path(inner)?;
-        version::download(client, &format!("{}{relative}", installer.maven), &target)?;
+        if let Some(parent) = target.parent() {
+            std::fs::create_dir_all(parent)?;
+        }
         return Ok(target.to_string_lossy().to_string());
     }
     // 'literal' is a value used as written.
