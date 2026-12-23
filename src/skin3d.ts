@@ -264,34 +264,34 @@ function cosmeticQuads(worn: Worn[]): Quad[] {
   for (const item of worn) {
     const colour = COSMETIC_COLOURS[item.art] ?? "#8ffcff";
     if (item.art === "crown") {
-      // A ring, not a lid: four thin plates around the head with the hair visible inside
-      // them, a bright rim on top of the ring, and seven tall thin spikes standing on it.
+      // A circlet, as his picture draws it: a wide band sitting low on the hair, a bright
+      // rim, and small jewel points, cyan and purple mixed, barely wider than the head.
       const plates: [number, number, number, number][] = [
-        [-4.4, 4.4, 3.9, 4.3],
-        [-4.4, 4.4, -4.3, -3.9],
-        [3.9, 4.3, -4.3, 4.3],
-        [-4.3, -3.9, -4.3, 4.3],
+        [-4.5, 4.5, 4.0, 4.5],
+        [-4.5, 4.5, -4.5, -4.0],
+        [4.0, 4.5, -4.5, 4.5],
+        [-4.5, -4.0, -4.5, 4.5],
       ];
       for (const [x0, x1, z0, z1] of plates) {
-        quads.push(...taper(rect(x0, x1, z0, z1), rect(x0, x1, z0, z1), 31.6, 33.8, colour));
+        quads.push(...taper(rect(x0, x1, z0, z1), rect(x0, x1, z0, z1), 31.8, 33.4, "#6a4bd8"));
       }
       for (const [x0, x1, z0, z1] of plates) {
-        quads.push(...taper(rect(x0, x1, z0, z1), rect(x0, x1, z0, z1), 33.8, 34.4, NEON));
-        for (const quad of quads.slice(-6)) quad.glow = "rgba(87, 247, 249, 0.55)";
-      }
-      const spikes: [number, number, number][] = [
-        [0, 4.1, 2.6], [0, -4.1, 2.4], [4.1, 0, 2.6], [-4.1, 0, 2.6],
-        [2.9, 2.9, 2.2], [-2.9, 2.9, 2.2], [2.9, -2.9, 2.0], [-2.9, -2.9, 2.0],
-      ];
-      for (const [x, z, height] of spikes) {
-        const wide = 1.05;
-        quads.push(...taper(
-          rect(x - wide, x + wide, z - wide, z + wide),
-          rect(x - 0.4, x + 0.4, z - 0.4, z + 0.4),
-          34.4, 34.4 + height, NEON));
+        quads.push(...taper(rect(x0, x1, z0, z1), rect(x0, x1, z0, z1), 33.4, 33.9, NEON));
         for (const quad of quads.slice(-6)) quad.glow = "rgba(87, 247, 249, 0.6)";
       }
-      quads.push(...solidBox([1.4, 1.4, 1.4], [-0.7, 33.0, -5.4], NEON));
+      // Jewels: small points around the band, cyan and purple alternating.
+      const jewels: [number, number, number][] = [
+        [0, 4.2, 1.5], [0, -4.2, 1.4], [4.2, 0, 1.4], [-4.2, 0, 1.4],
+        [3.0, 3.0, 1.2], [-3.0, 3.0, 1.2], [3.0, -3.0, 1.1], [-3.0, -3.0, 1.1],
+      ];
+      jewels.forEach(([x, z, height], index) => {
+        const colour = index % 2 === 0 ? NEON : "#a888ff";
+        quads.push(...taper(
+          rect(x - 0.55, x + 0.55, z - 0.55, z + 0.55),
+          rect(x - 0.28, x + 0.28, z - 0.28, z + 0.28),
+          33.9, 33.9 + height, colour));
+        for (const quad of quads.slice(-6)) quad.glow = index % 2 === 0 ? "rgba(87, 247, 249, 0.6)" : "rgba(168, 136, 255, 0.6)";
+      });
         } else if (item.art === "halo") {
       quads.push(...solidBox([8, 0.5, 8], [-4, 37.6, -4], colour));
     } else if (item.art === "lantern") {
@@ -299,39 +299,41 @@ function cosmeticQuads(worn: Worn[]): Quad[] {
       quads.push(...solidBox([1.5, 1.7, 1.5], [5.55, 27.8, -0.75], colour));
     } else if (item.art === "wings") {
       const wingStart = quads.length;
-      // Cyber dragon wings: an arm off the shoulder, then the membrane fanning from the
-      // wrist with a glowing spar down each finger, as his picture draws them.
+      // His wings are compact: a short arm off the shoulder, then rounded membrane lobes
+      // hanging below it, lit cyan and teal with a soft glow and a curled tip.
       for (const side of [-1, 1] as const) {
-        const shoulder: [number, number] = [side * 2.6, 26.0];
-        const wrist: [number, number] = [side * 5.4, 30.6];
-        const tips: [number, number][] = [
-          [side * 7.4, 33.2],
-          [side * 10.2, 33.0],
-          [side * 12.4, 30.8],
-          [side * 12.6, 27.2],
-          [side * 10.8, 24.2],
-          [side * 7.6, 23.0],
-        ];
         const z = -4.4;
-        // The arm: one thick spar from the shoulder to the wrist.
-        quads.push(...bar(shoulder, wrist, 0.7, z + 0.3, "#1d1436"));
-        quads.push(...bar(shoulder, wrist, 0.24, z + 0.5, NEON, "rgba(87, 247, 249, 0.8)"));
-        // The membrane: a panel between each pair of fingers, from the wrist out.
-        for (let index = 0; index < tips.length - 1; index += 1) {
-          quads.push(...panel([wrist, tips[index], tips[index + 1]], z, 0.3, "#5b46a8"));
-          for (const quad of quads.slice(-5)) quad.glow = "rgba(120, 200, 255, 0.42)";
+        const shoulder: [number, number] = [side * 1.8, 26.8];
+        const wrist: [number, number] = [side * 6.6, 28.2];
+        // The arm, and the leading spar over it.
+        quads.push(...bar(shoulder, wrist, 0.8, z + 0.3, "#241a44"));
+        quads.push(...bar(shoulder, wrist, 0.3, z + 0.5, "#8ffcff", "rgba(87, 247, 249, 0.5)"));
+        // Five lobes along the arm, each a rounded teardrop hanging below it.
+        const along: [number, number][] = [];
+        for (let index = 0; index <= 5; index += 1) {
+          const t = index / 5;
+          along.push([
+            shoulder[0] + (wrist[0] - shoulder[0]) * t + side * 0.35,
+            shoulder[1] + (wrist[1] - shoulder[1]) * t,
+          ]);
         }
-        // The trailing panel closes the fan back to the shoulder.
-        quads.push(...panel([wrist, tips[tips.length - 1], shoulder], z, 0.3, "#4a3a90"));
-        for (const quad of quads.slice(-5)) quad.glow = "rgba(120, 200, 255, 0.34)";
-        for (const tip of tips) {
-          quads.push(...bar(wrist, tip, 0.5, z + 0.45, "#241a44"));
-          quads.push(...bar(wrist, tip, 0.14, z + 0.55, NEON, "rgba(87, 247, 249, 0.55)"));
-        }
-        // The outline of the whole wing, so the membrane reads as one shape.
-        const edge: [number, number][] = [shoulder, wrist, ...tips, shoulder];
-        for (let index = 0; index < edge.length - 1; index += 1) {
-          quads.push(...bar(edge[index], edge[index + 1], 0.28, z + 0.35, "#6b4fd0", "rgba(150, 110, 255, 0.5)"));
+        for (let index = 0; index < along.length - 1; index += 1) {
+          const [ax, ay] = along[index];
+          const [bx, by] = along[index + 1];
+          const depth = 4.0 + index * 0.8;
+          const midX = (ax + bx) / 2 + side * (2.6 + index * 0.9);
+          const midY = (ay + by) / 2 - depth;
+          const tip: [number, number] = [bx + side * (2.0 + index * 0.5), by - depth + 0.4];
+          quads.push(...panel([
+            [ax, ay],
+            [bx, by],
+            [midX, midY],
+            [tip[0], tip[1]],
+            [ax + side * 0.5, ay - depth + 0.6],
+          ], z, 0.3, "#2f9fb8"));
+          for (const quad of quads.slice(-6)) quad.glow = "rgba(87, 247, 249, 0.45)";
+          // The lobe's rim, a little brighter than the membrane, curling up at the tip.
+          quads.push(...bar([midX, midY], [tip[0], tip[1]], 0.28, z + 0.25, "#7ef4ff", "rgba(87, 247, 249, 0.6)"));
         }
       }
       for (const quad of quads.slice(wingStart)) quad.bias = -4.5;
@@ -493,10 +495,10 @@ function draw(model: Live) {
   ctx.clearRect(0, 0, width, height);
 
   // The model is 40 units tall (feet at 0, halo above 38); fit it with a margin.
-  const scale = Math.min(height / 41, width / 26);
+  const scale = Math.min(height / 48, width / 30);
   const centreX = width / 2;
   // The feet sit on the pedestal: the model is 40 units tall with the halo above it.
-  const groundY = height * 0.94;
+  const groundY = height * 0.80;
 
   // The stage his panel draws: a beam of light rising from a neon hexagon, with the
   // figure lit from below by it.
@@ -701,14 +703,21 @@ export function defaultSkinTexture(): string {
   paint({ ...RIGHT_LEG, faces: regions(0, 16, 4, 12, 4) }, trousers, trousers);
   paint({ ...LEFT_LEG, faces: regions(16, 48, 4, 12, 4) }, trousers, trousers);
 
-  // Face: hair, eyes, the beard along the jaw.
+  // Face, the way Steve's is laid out: hair over the brow, two eyes with pupils, a
+  // shaded nose and mouth, and a beard round the jaw.
   fill([8, 8, 8, 2], hair);
-  fill([9, 10, 1, 1], "#ffffff");
-  fill([12, 10, 1, 1], "#ffffff");
+  fill([9, 10, 2, 1], "#ffffff");
+  fill([13, 10, 2, 1], "#ffffff");
   fill([10, 10, 1, 1], "#3b5b8c");
-  fill([13, 10, 1, 1], "#3b5b8c");
-  fill([8, 12, 8, 1], skinShade);
-  fill([9, 13, 6, 2], hair);
+  fill([14, 10, 1, 1], "#3b5b8c");
+  fill([11, 11, 2, 1], skinShade);
+  fill([11, 12, 2, 1], "#6b4a35");
+  fill([9, 12, 2, 1], skin);
+  fill([13, 12, 2, 1], skin);
+  fill([9, 13, 6, 1], hair);
+  fill([10, 14, 4, 1], hair);
+  fill([8, 13, 1, 2], hair);
+  fill([15, 13, 1, 2], hair);
   fill([8, 15, 8, 1], skinShade);
   // Collar and sleeves: the lighter teal the mockup shows.
   fill([20, 20, 8, 1], shirtLight);
