@@ -46,6 +46,13 @@ const state = {
 };
 
 const fmt = new Intl.NumberFormat("en-US");
+// mcsrvstat's "clean" MOTD still carries HTML entities ("&amp;", "&#x2764;").
+const decodeEntities = (text: string) => {
+  const area = document.createElement("textarea");
+  area.innerHTML = text;
+  return area.value;
+};
+
 const compact = (n: number) => n >= 1_000_000 ? (n / 1_000_000).toFixed(1).replace(/\.0$/, "") + "M"
   : n >= 1_000 ? (n / 1_000).toFixed(1).replace(/\.0$/, "") + "K" : fmt.format(n);
 
@@ -363,21 +370,50 @@ function mods(): HTMLElement {
 // -------------------------------------------------------------- servers
 
 function serverRow(server: ServerStatus): HTMLElement {
-  const row = el("div", "server-row");
-  const dot = el("i", "server-dot" + (server.online ? " online" : ""));
-  const body = el("div", "server-body");
-  body.append(el("div", "server-host", server.host),
-    el("div", "server-meta", server.online
-      ? `${server.players ?? 0}/${server.max ?? 0} online · ${server.version ?? "unknown version"}${server.latency ? ` · ${server.latency} ms` : ""}`
-      : "offline or unreachable"));
-  row.append(dot, body);
-  return row;
+  const card = el("article", "server-card" + (server.online ? " online" : ""));
+  const top = el("div", "server-top");
+  top.append(
+    el("i", "server-dot" + (server.online ? " online" : "")),
+    el("div", "server-host", server.host),
+  );
+  const fill = server.max ? Math.max(2, Math.min(100, Math.round(((server.players ?? 0) / server.max) * 100))) : 0;
+  const bar = el("div", "server-bar");
+  const barFill = el("div", "server-bar-fill");
+  barFill.style.width = `${fill}%`;
+  bar.append(barFill);
+
+  const counts = el("div", "server-counts");
+  counts.append(
+    el("span", "server-players", server.online ? `${fmt.format(server.players ?? 0)} playing` : "Offline"),
+    el("span", "server-capacity", server.online ? (server.max ? `of ${fmt.format(server.max)} slots` : "no slot count") : "no answer from the server"),
+  );
+
+  const meta = el("div", "server-meta", server.online
+    ? `${server.version ?? "version unknown"}${server.latency ? ` · ${server.latency} ms` : ""}`
+    : "offline or unreachable");
+
+  card.append(top, el("div", "server-motd",
+    server.motd ? decodeEntities(server.motd) : (server.online ? "" : "AClient could not reach this address.")), bar, counts, meta);
+  const join = el("button", "button server-join", server.online ? "Join" : "Check again");
+  interactive(join, { kind: "secondary", label: `Join ${server.host}` });
+  card.append(join);
+  interactive(card, { kind: "card", label: `${server.host}, ${server.online ? "online" : "offline"}` });
+  return card;
 }
 
 // Public servers AClient pings on first open, so the screen shows real status
 // rather than an empty list. They are real, and the ping is real; nothing here is
 // a placeholder number.
-const FEATURED = ["play.cubecraft.net", "play.originrealms.com"];
+// Real public servers, pinged live through the proxy. Nothing invented: if one of
+// them stops answering it shows as offline instead of being hidden.
+const FEATURED = [
+  "play.cubecraft.net",
+  "play.originrealms.com",
+  "play.wynncraft.com",
+  "mc.minehut.com",
+  "play.pika-network.net",
+  "play.manacube.com",
+];
 
 function servers(): HTMLElement {
   const main = el("main", "page");
@@ -435,6 +471,7 @@ function servers(): HTMLElement {
         players: result.players?.online,
         max: result.players?.max,
         version: result.version,
+        motd: result.motd?.clean?.join(" "),
       });
       refresh();
     }));
