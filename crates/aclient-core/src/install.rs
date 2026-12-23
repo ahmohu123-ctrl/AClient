@@ -22,6 +22,32 @@ pub struct InstallProfile {
     pub data: HashMap<String, HashMap<String, String>>,
     #[serde(default)]
     pub processors: Vec<Processor>,
+    /// The libraries the installer itself needs. This list is the one that carries the
+    /// loader's own jar - NeoForge's classes are in neoforge-<version>-universal.jar,
+    /// which the version profile does not mention at all.
+    #[serde(default)]
+    pub libraries: Vec<ProfileLibrary>,
+}
+
+#[derive(Debug, Clone, Deserialize, Default)]
+pub struct ProfileLibrary {
+    pub name: String,
+    #[serde(default)]
+    pub downloads: Option<LibraryDownloads>,
+}
+
+#[derive(Debug, Clone, Deserialize, Default)]
+pub struct LibraryDownloads {
+    #[serde(default)]
+    pub artifact: Option<LibraryArtifact>,
+}
+
+#[derive(Debug, Clone, Deserialize, Default)]
+pub struct LibraryArtifact {
+    #[serde(default)]
+    pub path: String,
+    #[serde(default)]
+    pub url: String,
 }
 
 #[derive(Debug, Clone, Deserialize, Default)]
@@ -175,6 +201,27 @@ pub fn run(installer: &Installer, prepared: &mut Prepared, runtime: &JavaRuntime
                 .collect::<Vec<_>>()
                 .join(" | ");
             return Err(Error::msg(format!("the loader installer step failed: {tail}")));
+        }
+    }
+
+    // The loader's own jar: the version profile lists the loader's *dependencies* but
+    // not the loader itself, so without this FML finds the patched client and then
+    // reports that the patched Minecraft jar is missing, which is not what happened.
+    for library in &installer.profile.libraries {
+        let Some(artifact) = library
+            .downloads
+            .as_ref()
+            .and_then(|downloads| downloads.artifact.as_ref())
+        else {
+            continue;
+        };
+        if artifact.path.is_empty() || artifact.url.is_empty() {
+            continue;
+        }
+        let target = paths::libraries().join(&artifact.path);
+        version::download(&client, &artifact.url, &target)?;
+        if library.name.ends_with(":universal") && !prepared.classpath.contains(&target) {
+            prepared.classpath.insert(0, target);
         }
     }
 
