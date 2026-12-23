@@ -280,14 +280,14 @@ function cosmeticQuads(worn: Worn[]): Quad[] {
         for (const quad of quads.slice(-6)) quad.glow = "rgba(87, 247, 249, 0.55)";
       }
       const spikes: [number, number, number][] = [
-        [0, 4.1, 3.0], [0, -4.1, 2.8], [4.1, 0, 2.7], [-4.1, 0, 2.7],
-        [2.9, 2.9, 2.4], [-2.9, 2.9, 2.4], [2.9, -2.9, 2.2], [-2.9, -2.9, 2.2],
+        [0, 4.1, 2.6], [0, -4.1, 2.4], [4.1, 0, 2.6], [-4.1, 0, 2.6],
+        [2.9, 2.9, 2.2], [-2.9, 2.9, 2.2], [2.9, -2.9, 2.0], [-2.9, -2.9, 2.0],
       ];
       for (const [x, z, height] of spikes) {
-        const wide = 0.85;
+        const wide = 1.05;
         quads.push(...taper(
           rect(x - wide, x + wide, z - wide, z + wide),
-          rect(x - 0.22, x + 0.22, z - 0.22, z + 0.22),
+          rect(x - 0.4, x + 0.4, z - 0.4, z + 0.4),
           34.4, 34.4 + height, NEON));
         for (const quad of quads.slice(-6)) quad.glow = "rgba(87, 247, 249, 0.6)";
       }
@@ -421,7 +421,10 @@ function drawStage(
 
   ctx.save();
   hex(17.5, 0.44);
-  ctx.fillStyle = "rgba(14, 12, 30, 0.94)";
+  const top = ctx.createLinearGradient(0, groundY - 8 * scale, 0, groundY + 8 * scale);
+  top.addColorStop(0, "rgba(40, 58, 96, 0.96)");
+  top.addColorStop(1, "rgba(14, 12, 30, 0.96)");
+  ctx.fillStyle = top;
   ctx.fill();
   // The purple outer glow his ring has, then the cyan line inside it.
   ctx.shadowColor = "rgba(138, 92, 255, 0.9)";
@@ -571,7 +574,7 @@ function draw(model: Live) {
       ctx.shadowBlur = 14;
       ctx.fillStyle = quad.glow;
     } else if (quad.normal[1] > 0.6 && quad.tint) {
-      ctx.globalAlpha = 0.16;
+      ctx.globalAlpha = 0.26;
       ctx.shadowBlur = 0;
       ctx.fillStyle = "#bfe9ff";
     } else {
