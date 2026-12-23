@@ -464,6 +464,8 @@ body {
 .page {
   position: relative;
   overflow-y: auto;
+  display: flex;
+  flex-direction: column;
   padding: 22px 26px 26px;
   background:
     radial-gradient(120% 90% at 50% 0%, rgba(41, 201, 223, 0.08), transparent 60%),
@@ -913,3 +915,68 @@ body {
 .server-meta { font-size: 11px; color: #6d7c8c; }
 
 .server-join { align-self: flex-start; margin-top: 2px; }
+
+/* Cosmetics: the cards own the left of the page and a live preview fills the right,
+   so the screen has no empty floor under a row of four small cards. */
+.cosmetics-body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 288px;
+  grid-template-rows: 1fr;
+  gap: 16px;
+  align-items: stretch;
+}
+
+.cosmetic-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.cosmetic-card {
+  display: grid;
+  grid-template-columns: 124px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  gap: 6px 16px;
+  align-content: center;
+  align-items: center;
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  background: linear-gradient(180deg, rgba(23, 34, 46, 0.9), rgba(15, 22, 31, 0.9));
+  transition: border-color 140ms ease, transform 140ms ease;
+}
+
+.cosmetic-card.is-hover { border-color: rgba(87, 247, 249, 0.4); transform: translateY(-1px); }
+.cosmetic-card.worn { border-color: rgba(87, 247, 249, 0.55); }
+
+.cosmetic-art { grid-row: 1 / span 2; display: grid; place-items: center; }
+.cosmetic-art svg { width: 112px; height: 112px; }
+.cosmetic-body { display: flex; flex-direction: column; gap: 2px; }
+.cosmetic-name { font-size: 15px; font-weight: 600; }
+.cosmetic-slot { font-size: 11px; color: #7d8b9c; }
+.cosmetic-card .mod-install { justify-self: start; }
+
+.cosmetic-preview {
+  position: relative;
+  height: 100%;
+  justify-content: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 14px 18px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  background: radial-gradient(120% 80% at 50% 0%, rgba(41, 201, 223, 0.1), transparent 70%), rgba(12, 18, 26, 0.85);
+}
+
+.preview-title { font-size: 11px; letter-spacing: 0.13em; text-transform: uppercase; color: #9fb0c4; }
+.preview-stage { position: relative; display: grid; place-items: center; padding-bottom: 26px; }
+.preview-stage .platform { width: 168px; height: 44px; }
+.preview-overlay { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; z-index: 2; }
+.preview-overlay svg { max-width: 150px; max-height: 150px; }
+.preview-overlay.slot-head { align-items: start; padding-top: 4px; }
+.preview-overlay.slot-cape { align-items: center; padding-top: 30px; }
+.preview-worn { font-size: 11.5px; color: #8f9fb1; text-align: center; }

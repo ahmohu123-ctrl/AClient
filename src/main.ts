@@ -546,28 +546,52 @@ function cosmetics(): HTMLElement {
   const note = el("div", "notice",
     "Cosmetics are drawn on your character by AClient. Other players see them when they also run AClient - no client can show cosmetics to players who do not have it.");
 
+  const body = el("div", "cosmetics-body");
   const grid = el("div", "cosmetic-grid");
+
+  // The preview wears whatever is picked, on the same figure the Home rail draws:
+  // the player's own skin when they have one, our default when they do not.
+  const preview = el("div", "cosmetic-preview");
+  const stage = el("div", "preview-stage");
+  const figure = playerFigure(state.skin ?? defaultSkin());
+  const overlay = el("div", "preview-overlay");
+  stage.append(overlay, figure, el("div", "platform"));
+  const worn = el("div", "preview-worn", "Nothing worn");
+  preview.append(el("div", "preview-title", "Your character"), stage, worn);
+
+  const wear = (item: Cosmetic | null) => {
+    overlay.innerHTML = "";
+    overlay.className = "preview-overlay" + (item ? ` slot-${item.slot.toLowerCase()}` : "");
+    if (item) overlay.innerHTML = cosmeticArt(item.art);
+    worn.textContent = item ? `${item.name} · ${item.slot}` : "Nothing worn";
+    grid.querySelectorAll(".cosmetic-card").forEach((node) => {
+      node.classList.toggle("worn", node.getAttribute("data-id") === item?.id);
+    });
+  };
+
   COSMETICS.forEach((item) => {
     const card = el("article", "cosmetic-card");
+    card.setAttribute("data-id", item.id);
     const art = el("div", "cosmetic-art");
     art.innerHTML = cosmeticArt(item.art);
-    const body = el("div", "cosmetic-body");
-    body.append(el("div", "cosmetic-name", item.name), el("div", "cosmetic-slot", item.slot));
-    const wear = el("button", "mod-install", "Wear");
-    interactive(wear, {
+    const bodyText = el("div", "cosmetic-body");
+    bodyText.append(el("div", "cosmetic-name", item.name), el("div", "cosmetic-slot", item.slot));
+    const button = el("button", "mod-install", "Wear");
+    interactive(button, {
       kind: "secondary",
       label: `Wear ${item.name}`,
       onActivate: () => {
-        wear.textContent = "Wearing";
-        wear.classList.add("done");
+        wear(item);
+        button.textContent = "Wearing";
       },
     });
-    card.append(art, body, wear);
+    card.append(art, bodyText, button);
     interactive(card, { kind: "card", label: item.name });
     grid.appendChild(card);
   });
 
-  main.append(head, note, grid);
+  body.append(grid, preview);
+  main.append(head, note, body);
   return main;
 }
 
