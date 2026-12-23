@@ -171,7 +171,12 @@ fn instance_launch(state: State<AppState>, id: String) -> Result<serde_json::Val
 /// game itself said, rather than what the launcher hopes it said.
 #[tauri::command]
 fn instance_log(id: String, lines: usize) -> Result<String, String> {
-    let path = db::instance_dir(&id).join("logs").join("latest.log");
+    // The game writes logs/latest.log; if it never got that far, the launcher's own
+    // capture of the process output is the thing that says why.
+    let dir = db::instance_dir(&id);
+    let game_log = dir.join("logs").join("latest.log");
+    let our_log = dir.join("aclient-launch.log");
+    let path = if game_log.is_file() { game_log } else { our_log };
     let text = std::fs::read_to_string(&path).map_err(|error| error.to_string())?;
     let all: Vec<&str> = text.lines().collect();
     let start = all.len().saturating_sub(lines.max(1));
