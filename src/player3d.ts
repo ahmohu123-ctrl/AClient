@@ -85,7 +85,7 @@ function platform() {
   return group;
 }
 
-/** The crown: a purple base band with a row of small cyan cubes standing round it. */
+/** The crown: a purple base band with tall cyan spikes standing round it. */
 function crown() {
   const group = new THREE.Group();
   const band = new THREE.Mesh(
@@ -96,24 +96,27 @@ function crown() {
   band.position.y = 7.45;
   group.add(band);
 
-  const cube = neon("#22d0ff", 1.3);
-  const rim = neon("#c8f8ff", 1.2);
-  const count = 20;
+  // Tall spikes with clear gaps between them, so the silhouette reads as a crown
+  // from across the room instead of a bright band.
+  const spike = neon("#22d0ff", 1.4);
+  const rim = neon("#d8fbff", 1.1);
+  const count = 12;
   for (let index = 0; index < count; index += 1) {
     const angle = (index / count) * Math.PI * 2;
     const x = Math.sin(angle) * 6.0;
     const z = Math.cos(angle) * 6.0;
-    const block = new THREE.Mesh(new THREE.BoxGeometry(1.35, 1.35, 1.35), cube);
-    block.position.set(x, 9.15, z);
+    const tall = index % 2 === 0 ? 3.4 : 2.6;
+    const block = new THREE.Mesh(new THREE.BoxGeometry(1.05, tall, 1.05), spike);
+    block.position.set(x, 8.4 + tall / 2, z);
     block.rotation.y = angle;
     group.add(block);
-    const cap = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.3, 1.45), rim);
-    cap.position.set(x, 9.95, z);
-    cap.rotation.y = angle;
-    group.add(cap);
+    const tip = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.36, 0.7), rim);
+    tip.position.set(x, 8.4 + tall + 0.18, z);
+    tip.rotation.y = angle;
+    group.add(tip);
   }
 
-  const shine = new THREE.PointLight(0x6ef8ff, 14, 20);
+  const shine = new THREE.PointLight(0x6ef8ff, 7, 13);
   shine.position.set(0, 10.6, 0);
   group.add(shine);
   return group;
