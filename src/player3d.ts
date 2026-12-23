@@ -55,28 +55,28 @@ function hexRing(radius: number, thickness: number, material: THREE.Material) {
 function platform() {
   const group = new THREE.Group();
   const stone = new THREE.MeshStandardMaterial({ color: "#55658c", roughness: 0.32, metalness: 0.25 });
-  const plate = new THREE.Mesh(new THREE.CylinderGeometry(17, 17.2, 2.8, 6), stone);
+  const plate = new THREE.Mesh(new THREE.CylinderGeometry(20.0, 20.4, 2.8, 6), stone);
   plate.position.y = -1.4;
   plate.rotation.y = Math.PI / 6;
   group.add(plate);
 
   const topFace = new THREE.Mesh(
-    new THREE.CylinderGeometry(16.9, 16.9, 0.12, 6),
+    new THREE.CylinderGeometry(19.9, 19.9, 0.12, 6),
     new THREE.MeshStandardMaterial({ color: "#66779f", roughness: 0.3, metalness: 0.4 }),
   );
   topFace.position.y = 0.02;
   topFace.rotation.y = Math.PI / 6;
   group.add(topFace);
 
-  const cyan = hexRing(13.2, 0.85, neon("#3ff0ff", 1.9));
+  const cyan = hexRing(15.6, 1.0, neon("#3ff0ff", 2.4));
   cyan.position.y = 0.1;
   group.add(cyan);
 
   const purple = new THREE.Mesh(
-    new THREE.CylinderGeometry(17.25, 17.25, 0.55, 6, 1, true),
+    new THREE.CylinderGeometry(20.4, 20.4, 0.55, 6, 1, true),
     neon("#8a5cff", 1.5),
   );
-  const spill = new THREE.PointLight(0x8a5cff, 14, 34);
+  const spill = new THREE.PointLight(0x8a5cff, 34, 56);
   spill.position.set(0, 2.4, 0);
   purple.position.y = -0.35;
   purple.rotation.y = Math.PI / 6;
@@ -287,28 +287,37 @@ export function player3d(options: Options): HTMLCanvasElement | null {
     return null;
   }
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
-  renderer.setClearColor(0x0d1524, 1);
+  renderer.setClearColor(0x1c2836, 1);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.0;
+  renderer.toneMappingExposure = 1.46;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   const scene = new THREE.Scene();
   // A dark blue-grey behind the figure, not pure black: his rail is lit, not void.
-  scene.background = new THREE.Color("#0d1524");
-  canvas.style.background = "#0d1524";
+  scene.background = new THREE.Color("#1c2836");
+  canvas.style.background = "#1c2836";
+  // A backdrop plane, not a clear colour: ACES tone mapping would darken the clear colour,
+  // and his panel is a mid blue-grey.
+  const backdrop = new THREE.Mesh(
+    new THREE.PlaneGeometry(900, 900),
+    new THREE.MeshBasicMaterial({ color: 0x1c2836, toneMapped: false, depthWrite: false }),
+  );
+  backdrop.position.set(0, 24, -70);
+  scene.add(backdrop);
+
   const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 400);
-  camera.position.set(20, 32, 90);
-  camera.lookAt(0, 13, 0);
+  camera.position.set(20.3, 33.2, 91.3);
+  camera.lookAt(0, 14.8, 0);
 
   // Dark and contrasty: a low ambient so the neon carries the figure, one key, one rim.
-  scene.add(new THREE.AmbientLight(0x3c4c72, 1.8));
-  const fill = new THREE.DirectionalLight(0xdce8ff, 0.9);
+  scene.add(new THREE.AmbientLight(0x4a5c84, 2.5));
+  const fill = new THREE.DirectionalLight(0xdce8ff, 1.35);
   fill.position.set(-24, 18, 30);
   scene.add(fill);
-  const key = new THREE.DirectionalLight(0xfff0dc, 2.6);
+  const key = new THREE.DirectionalLight(0xfff2e2, 3.5);
   key.position.set(-20, 38, 30);
   scene.add(key);
-  const rim = new THREE.DirectionalLight(0x9fd8ff, 2.0);
+  const rim = new THREE.DirectionalLight(0x9fd8ff, 2.4);
   rim.position.set(-18, 26, -26);
   scene.add(rim);
 
@@ -335,8 +344,8 @@ export function player3d(options: Options): HTMLCanvasElement | null {
   shaftCanvas.height = 128;
   const shaftCtx = shaftCanvas.getContext("2d")!;
   const shaftPaint = shaftCtx.createRadialGradient(32, 64, 2, 32, 64, 30);
-  shaftPaint.addColorStop(0, "rgba(140, 228, 255, 0.34)");
-  shaftPaint.addColorStop(0.5, "rgba(140, 228, 255, 0.16)");
+  shaftPaint.addColorStop(0, "rgba(150, 232, 255, 0.5)");
+  shaftPaint.addColorStop(0.5, "rgba(150, 232, 255, 0.24)");
   shaftPaint.addColorStop(1, "rgba(130, 226, 255, 0)");
   shaftCtx.fillStyle = shaftPaint;
   shaftCtx.fillRect(0, 0, 64, 128);
