@@ -171,8 +171,15 @@ jobs:
           $bitmap.Save("$PWD\aclient-launch.png", [System.Drawing.Imaging.ImageFormat]::Png)
           $graphics.Dispose(); $bitmap.Dispose()
 
-          Get-ChildItem "$env:APPDATA\AClient\instances" -Recurse -Filter "latest.log" -ErrorAction SilentlyContinue |
-            Select-Object FullName, Length
+          # Keep the launcher's own capture and the game's log with the artifact, so
+          # the reason is in the evidence and not only in a screenshot.
+          Get-ChildItem "$env:APPDATA\AClient\instances" -Recurse -Include "latest.log","aclient-launch.log" -ErrorAction SilentlyContinue |
+            ForEach-Object {
+              Write-Host "Log: $($_.FullName) $($_.Length) bytes"
+              $leaf = Split-Path $_.FullName -Leaf
+              $parent = Split-Path (Split-Path $_.FullName -Parent) -Leaf
+              Copy-Item $_.FullName "$PWD\launch-$parent-$leaf" -Force
+            }
           Get-Process AClient, java, javaw -ErrorAction SilentlyContinue | Stop-Process -Force
 
       - name: Photograph the crash and backup states from real files
@@ -261,6 +268,7 @@ jobs:
             aclient-crash.png
             aclient-profile-state.png
             aclient-launch.png
+            launch-*.log
           if-no-files-found: error
 
       - name: Close the app

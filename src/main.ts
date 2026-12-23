@@ -1250,9 +1250,12 @@ load().then(render).catch(render);
     for (let attempt = 0; attempt < 20; attempt += 1) {
       await new Promise((resolve) => setTimeout(resolve, 3000));
       try {
-        const log = await api.log(id, 6);
-        const last = log.split("\n").filter(Boolean).pop() ?? "";
-        say(`log: ${last.slice(0, 120)}`);
+        const log = await api.log(id, 40);
+        const lines = log.split("\n").map((line) => line.trim()).filter(Boolean);
+        // The interesting line is the one that names the failure, not the last one.
+        const failure = lines.find((line) => /Exception|Error|error:|Failed|fatal/i.test(line));
+        const shown = failure ?? lines[lines.length - 1] ?? "";
+        say(`log: ${shown.slice(0, 150)}`);
         break;
       } catch {
         say(`log ${attempt + 1}: not written yet`);
