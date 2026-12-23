@@ -307,17 +307,31 @@ function cosmeticObject(kind: string): THREE.Object3D | null {
   if (kind === "lantern") {
     const group = new THREE.Group();
     const metal = new THREE.MeshStandardMaterial({ color: "#3a2f22", roughness: 0.45, metalness: 0.75 });
-    const body = new THREE.Mesh(new THREE.BoxGeometry(0.86, 1.24, 0.86), metal);
-    group.add(body);
-    const core = new THREE.Mesh(new THREE.SphereGeometry(0.44, 18, 18), neon("#ffcf72", 2.8));
+    // A lantern is a frame, not a solid box: the flame has to be visible inside it, so
+    // the body is four corner posts between a floor and a roof.
+    const floor = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.12, 0.86), metal);
+    floor.position.y = -0.56;
+    group.add(floor);
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.12, 0.86), metal);
+    roof.position.y = 0.56;
+    group.add(roof);
+    for (const [x, z] of [[-0.37, -0.37], [0.37, -0.37], [-0.37, 0.37], [0.37, 0.37]] as const) {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.11, 1.12, 0.11), metal);
+      post.position.set(x, 0, z);
+      group.add(post);
+    }
+    const core = new THREE.Mesh(new THREE.SphereGeometry(0.3, 20, 20), neon("#ffd27a", 3.4));
     group.add(core);
-    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.52, 8), metal);
-    cap.position.y = 0.86;
+    const flame = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.42, 14), neon("#fff0c2", 3.0));
+    flame.position.y = 0.2;
+    group.add(flame);
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.42, 8), metal);
+    cap.position.y = 0.82;
     group.add(cap);
     const hook = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.045, 8, 16), metal);
-    hook.position.y = 1.2;
+    hook.position.y = 1.12;
     group.add(hook);
-    const light = new THREE.PointLight(0xffc46a, 7, 8);
+    const light = new THREE.PointLight(0xffc46a, 9, 9);
     group.add(light);
     return group;
   }
