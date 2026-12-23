@@ -7,6 +7,8 @@ import net.minecraft.client.gui.screen.TitleScreen;
 import net.minecraft.client.gui.screen.advancement.AdvancementsScreen;
 import net.minecraft.client.gui.screen.multiplayer.MultiplayerScreen;
 import net.minecraft.client.gui.screen.option.OptionsScreen;
+import net.minecraft.client.gui.Click;
+import net.minecraft.client.input.KeyInput;
 import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
@@ -143,7 +145,7 @@ public class AClientPauseScreen extends Screen {
 
     private void click() {
         MinecraftClient.getInstance().getSoundManager()
-                .play(PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK.value(), 1.0F));
+                .play(PositionedSoundInstance.ui(SoundEvents.UI_BUTTON_CLICK, 1.0F));
     }
 
     @Override
@@ -231,26 +233,27 @@ public class AClientPauseScreen extends Screen {
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (button == 0) {
+    public boolean mouseClicked(Click click, boolean doubled) {
+        if (click.button() == 0) {
             for (Item item : items) {
-                if (item.inside(mouseX, mouseY)) {
+                if (item.inside(click.x(), click.y())) {
                     item.action.run();
                     return true;
                 }
             }
         }
-        return super.mouseClicked(mouseX, mouseY, button);
+        return super.mouseClicked(click, doubled);
     }
 
     @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+    public boolean keyPressed(KeyInput input) {
+        int keyCode = input.key();
         if (keyCode == 256) {
             resume();
             return true;
         }
         if (keyCode == 258) {
-            boolean back = (modifiers & 1) != 0;
+            boolean back = (input.modifiers() & 1) != 0;
             selected = back
                     ? (selected <= 0 ? items.size() - 1 : selected - 1)
                     : (selected + 1) % items.size();
@@ -260,6 +263,6 @@ public class AClientPauseScreen extends Screen {
             items.get(selected).action.run();
             return true;
         }
-        return super.keyPressed(keyCode, scanCode, modifiers);
+        return super.keyPressed(input);
     }
 }
