@@ -288,3 +288,13 @@ either screen.
 
 The wardrobe writes the equipped set; the rail figure and Profile read it. If two
 screens ever disagree about what is worn, that is a defect, not a stale render.
+
+## The front end calls Rust, and CI proves it
+
+In the packaged app the screens read the version manifest, the Java runtimes and the
+instances from the Rust commands, and PLAY creates the instance and hands it to Rust to
+resolve, download and launch. The dev proxy is only the browser fallback, and the status
+line says so in amber when the Rust side is not there. The Windows workflow runs a self
+test after the screenshots: the installed app calls the real commands in order and
+writes each answer into the Home status line, which the runner photographs, so the
+invoke path is proven in the installed app rather than in dev.
