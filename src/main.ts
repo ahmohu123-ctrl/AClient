@@ -1287,6 +1287,14 @@ load().then(render).catch(render);
     say(`${backups?.length ?? 0} backups`);
     const check = await api.serverCheck("play.cubecraft.net", state.selectedVersion);
     say(`server ${check.online ? "up" : "down"}: ${check.message}`);
+    // The mods switch is real too: install a Modrinth project into the instance this
+    // test just made and name the file that landed in its mods folder.
+    try {
+      const file = await api.installMod(id, "P7dR8mSH");
+      say(`mod ${file}`);
+    } catch (error) {
+      say(`mod refused: ${error instanceof Error ? error.message : String(error)}`);
+    }
   } catch (error) {
     say(`create refused: ${error instanceof Error ? error.message : String(error)}`);
   }
