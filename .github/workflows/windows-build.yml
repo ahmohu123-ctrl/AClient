@@ -440,13 +440,16 @@ jobs:
           [Microsoft.VisualBasic.Interaction]::AppActivate($game.Id) | Out-Null
           [GameWindow]::SetForegroundWindow($game.MainWindowHandle) | Out-Null
           Start-Sleep -Seconds 3
-          # The keyboard drives the title screen: "Play Demo World" is the button the
-          # game focuses first, so Enter starts it. A mouse click was tried twice and
-          # both times missed, because the window is still resizing when it is measured.
+          # The keyboard drives the game: the first Enter dismisses the first-run
+          # accessibility screen, the second starts "Play Demo World", which the title
+          # screen focuses first. A mouse click was tried twice and missed both times,
+          # because the window is still resizing when it is measured.
           [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
-          Start-Sleep -Seconds 45
+          Start-Sleep -Seconds 8
+          [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
+          Start-Sleep -Seconds 60
           & $shot "$PWD\aclient-title-check.png"
-          Write-Host "Pressed Enter on the title screen"
+          Write-Host "Started the demo world"
           Start-Sleep -Seconds 60
           [System.Windows.Forms.SendKeys]::SendWait("{ESC}")
           Start-Sleep -Seconds 4
