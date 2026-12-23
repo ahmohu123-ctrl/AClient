@@ -429,14 +429,19 @@ pub fn prepare_loaded(summary: &VersionSummary, loader: &str) -> Result<Prepared
         // finds the untouched vanilla jar instead it stops with "does not have a
         // Minecraft-Dists attribute". So the class path is the installer's own list,
         // plus the patched client when the processors have written it.
-        prepared.classpath = crate::install::loader_classpath(&installer_jar, &paths::libraries())?;
+        // The installer's own list goes in front of Mojang's libraries, not in place of
+        // them: FML runs on top of the game, so it still needs the game's logging and
+        // networking jars that the vanilla profile names.
+        let mut merged = crate::install::loader_classpath(&installer_jar, &paths::libraries())?;
         let patched = paths::libraries()
             .join("net").join("neoforged").join("minecraft-client-patched")
             .join(&version)
             .join(format!("minecraft-client-patched-{version}.jar"));
         if patched.is_file() {
-            prepared.classpath.insert(0, patched);
+            merged.insert(0, patched);
         }
+        merged.append(&mut prepared.classpath);
+        prepared.classpath = merged;
         (profile, format!("neoforge {version}"))
     } else if loader.eq_ignore_ascii_case("forge") {
         // Forge numbers its builds <game>-<build>, and a game version it has not

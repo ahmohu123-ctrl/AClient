@@ -91,25 +91,7 @@ pub fn plan(instance: &Instance, account: &Account, prepared: &Prepared, java: &
     let instance_dir = db::instance_dir(&instance.id);
     std::fs::create_dir_all(&instance_dir)?;
 
-    // A Forge-family install carries the class path its own installer wrote, and only
-    // that one has the client's logging and game libraries on it. Reading it here, at
-    // launch, is deliberate: the file does not exist until the install has run.
-    let classpath = prepared
-        .loader
-        .as_deref()
-        .filter(|loader| loader.starts_with("neoforge"))
-        .and_then(|loader| {
-            crate::install::installed_loader_classpath(loader, &paths::root(), &paths::libraries())
-        })
-        .map(|entries| {
-            let separator = if cfg!(windows) { ";" } else { ":" };
-            entries
-                .iter()
-                .map(|path| path.to_string_lossy().to_string())
-                .collect::<Vec<_>>()
-                .join(separator)
-        })
-        .unwrap_or_else(|| classpath_string(prepared));
+    let classpath = classpath_string(prepared);
 
     let version_dir = paths::versions().join(&prepared.version_id);
     let natives_dir = version_dir.join("natives");

@@ -98,45 +98,6 @@ pub fn loader_classpath(jar: &Path, libraries: &Path) -> Result<Vec<PathBuf>> {
     Ok(entries)
 }
 
-/// The class path NeoForge's own *client* launch file names, once its install has written
-/// it. The `data/win_args.txt` inside the installer is the server launch file: its class
-/// path carries no logging or client libraries, so a client started from it dies inside
-/// FML with a missing log4j class. The installer's processors write the client file into
-/// the version's own folder in libraries, and that file is the one a client must use.
-pub fn installed_loader_classpath(loader: &str, root: &Path, libraries: &Path) -> Option<Vec<PathBuf>> {
-    let version = loader.split_whitespace().nth(1)?;
-    let name = if cfg!(windows) { "win_args.txt" } else { "unix_args.txt" };
-    let folder = libraries.join("net").join("neoforged").join("neoforge").join(version);
-    let text = std::fs::read_to_string(folder.join(name)).ok()?;
-    let separator = if cfg!(windows) { ';' } else { ':' };
-    let mut lines = text.lines();
-    while let Some(line) = lines.next() {
-        if line.trim() != "-classpath" {
-            continue;
-        }
-        let next = lines.next()?;
-        let mut entries: Vec<PathBuf> = Vec::new();
-        // The patched client first when the processors wrote it, the way NeoForge's own
-        // launch puts it, so FML loads the client it patched rather than vanilla.
-        let patched = folder.join(format!("minecraft-client-patched-{version}.jar"));
-        if patched.is_file() {
-            entries.push(patched);
-        }
-        for entry in next.split(separator) {
-            let entry = entry.trim();
-            if entry.is_empty() {
-                continue;
-            }
-            let path = Path::new(entry);
-            entries.push(if path.is_absolute() { path.to_path_buf() } else { root.join(path) });
-        }
-        if !entries.is_empty() {
-            return Some(entries);
-        }
-    }
-    None
-}
-
 /// Run the profile's client processors, in the order it lists them.
 pub fn run(installer: &Installer, prepared: &mut Prepared, runtime: &JavaRuntime) -> Result<()> {
     let client = version::http()?;
