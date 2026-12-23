@@ -257,3 +257,34 @@ Nothing goes to Main until it has passed this, on every screen, every time:
 4. The report says which screens were reviewed and what was fixed - never just "done".
 
 Obvious visual defects are ours to catch. He should never have to point one out.
+
+## Cosmetics: his wardrobe (37729), not an invented layout
+
+Title "Cosmetics Wardrobe", sub "Equip capes, wings, hats and custom animations". One
+line holds the filter chips (All, Wings, Head, Capes, Equipped with a live count) and
+the search box. The grid is a responsive column count, art on top of each card, name
+and tier tag beneath it, an Equip button on every card; an equipped card takes the
+accent border. The character in the right rail wears what is equipped - his drawing
+puts the character there, so there is no second preview panel in the page body. The
+footer says how many of the catalogue are equipped and which ones. All six designs are
+AClient's own SVG under GPL-3.0.
+
+## The scroll fold
+
+A card cut by the bottom of a scrolling region reads as a clipped card, so every
+scrolling screen carries a soft fade at the fold: the grid fade on Mods and Cosmetics,
+a sticky fade at the bottom of Settings and Profile. It never takes a click.
+
+## Settings and Profile carry facts, not switches
+
+Both fill the window. Settings: Java, memory, loader, game directory, language; the
+four built-in features with their real state; About with version, licence, loaders and
+the repo address. Profile: account, instances, every equipped piece with slot and tier,
+sign-in state (Microsoft dormant, offline accounts work end to end, what it needs), and
+what happens to the player's data. A control that does nothing does not appear on
+either screen.
+
+## One source for equipped cosmetics
+
+The wardrobe writes the equipped set; the rail figure and Profile read it. If two
+screens ever disagree about what is worn, that is a defect, not a stale render.
