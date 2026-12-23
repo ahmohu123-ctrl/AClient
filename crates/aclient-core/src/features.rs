@@ -385,3 +385,92 @@ pub fn repair(version_id: &str) -> Result<RepairReport> {
         message: format!("{} repaired · {assets} assets checked", prepared.version_id),
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn scratch(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("aclient-test-{name}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    const SAMPLE: &str = "\
+---- Minecraft Crash Report ----
+// Ouch.
+
+Time: 2026-12-23 12:00:00
+Description: Rendering overlay
+
+java.lang.NullPointerException: level is null
+\tat net.caffeinemc.mods.sodium.client.render.SodiumWorldRenderer.begin(SodiumWorldRenderer.java:214)
+\tat net.minecraft.client.renderer.LevelRenderer.renderLevel(LevelRenderer.java:1120)
+
+Suspected Mods: sodium
+";
+
+    #[test]
+    fn crash_reader_names_the_mod_and_its_jar() {
+        let dir = scratch("crash");
+        fs::create_dir_all(dir.join("mods")).unwrap();
+        fs::create_dir_all(dir.join("crash-reports")).unwrap();
+        fs::write(dir.join("mods/sodium-fabric-0.5.8.jar"), b"jar").unwrap();
+        fs::write(dir.join("crash-reports/crash-2026-12-23.txt"), SAMPLE).unwrap();
+
+        let report = latest_crash(&dir).unwrap().expect("a report");
+        assert!(report.named.iter().any(|m| m == "sodium"), "named: {:?}", report.named);
+        assert!(report.culprits.iter().any(|m| m == "sodium"), "culprits: {:?}", report.culprits);
+        assert!(report.culprit_files.iter().any(|f| f == "sodium-fabric-0.5.8.jar"));
+        assert!(report.summary.contains("sodium"), "summary: {}", report.summary);
+        assert_eq!(report.description, "Rendering overlay");
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn no_report_is_not_a_crash() {
+        let dir = scratch("nocrash");
+        assert!(latest_crash(&dir).unwrap().is_none());
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn backup_copies_the_world_and_restore_puts_it_back() {
+        let dir = scratch("backup");
+        fs::create_dir_all(dir.join("saves/Survival")).unwrap();
+        fs::write(dir.join("saves/Survival/level.dat"), b"original").unwrap();
+        let instance = format!("test-{}", std::process::id());
+
+        let made = backup_worlds(&instance, &dir).unwrap();
+        assert_eq!(made.len(), 1, "one world backed up");
+        assert!(made[0].bytes >= 8);
+
+        // The player plays and the world changes, then wants the copy back.
+        fs::write(dir.join("saves/Survival/level.dat"), b"changed").unwrap();
+        restore_backup(&instance, &dir, &made[0].id).unwrap();
+        let text = fs::read_to_string(dir.join("saves/Survival/level.dat")).unwrap();
+        assert_eq!(text, "original");
+
+        let listed = list_backups(&instance).unwrap();
+        assert_eq!(listed.len(), 1);
+
+        let _ = fs::remove_dir_all(&dir);
+        let _ = fs::remove_dir_all(backup_root(&instance));
+    }
+
+    #[test]
+    fn a_mod_can_be_turned_off_and_back_on() {
+        let dir = scratch("mods");
+        fs::create_dir_all(dir.join("mods")).unwrap();
+        fs::write(dir.join("mods/sodium-fabric-0.5.8.jar"), b"jar").unwrap();
+
+        set_mod_enabled(&dir, "sodium-fabric-0.5.8.jar", false).unwrap();
+        assert!(dir.join("mods/sodium-fabric-0.5.8.jar.disabled").is_file());
+        assert!(!dir.join("mods/sodium-fabric-0.5.8.jar").is_file());
+
+        set_mod_enabled(&dir, "sodium-fabric-0.5.8.jar", true).unwrap();
+        assert!(dir.join("mods/sodium-fabric-0.5.8.jar").is_file());
+        let _ = fs::remove_dir_all(&dir);
+    }
+}
