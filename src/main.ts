@@ -31,6 +31,9 @@ const state = {
   mods: [] as ModHit[],
   servers: [] as ServerStatus[],
   selectedVersion: "",
+  // Real instances, once the UI can create them through the Rust side. Empty until
+  // then, and the screens say so instead of showing a placeholder row.
+  instances: [] as { name: string; version: string; loader: string }[],
   screen: "Home" as Screen,
   account: { name: "Player", kind: "offline" as "offline" | "microsoft" },
   // The hero artwork. This is AClient's own drawing, bundled with the app so the
@@ -695,7 +698,7 @@ function cosmetics(): HTMLElement {
 // -------------------------------------------------------------- settings
 
 function settings(): HTMLElement {
-  const main = el("main", "page");
+  const main = el("main", "page page-settings");
   const head = el("div", "page-head");
   head.append(el("h1", "page-title", "Settings"), el("p", "page-sub", "Java, memory and how AClient starts the game"));
 
@@ -717,7 +720,43 @@ function settings(): HTMLElement {
     list.appendChild(row);
   });
 
-  main.append(head, list);
+  // What this build can actually do. Each line is a feature that exists in the
+  // launcher already; nothing here is a switch that does nothing.
+  const built = el("div", "settings-list");
+  const features: [string, string, string][] = [
+    ["Crash reader", "Reads the crash report, names the mod that caused it, offers one-click disable", "Ready"],
+    ["World backup", "Copies the world before every launch, one-click restore", "Ready"],
+    ["Server check", "Pings the server and checks version and loader before joining", "Ready"],
+    ["Repair", "Rebuilds a broken instance from the manifest", "Ready"],
+  ];
+  features.forEach(([title, sub, value]) => {
+    const row = el("div", "settings-row");
+    const text = el("div", "settings-text");
+    text.append(el("div", "settings-title", title), el("div", "settings-sub", sub));
+    row.append(text, el("div", "settings-value ok", value));
+    built.appendChild(row);
+  });
+
+  const about = el("div", "settings-list");
+  [
+    ["Version", "26.4.1"],
+    ["Licence", "GPL-3.0"],
+    ["Loaders", "Fabric, NeoForge, Forge · 1.19 to 26.4.1"],
+    ["Source", "github.com/ahmohu123-ctrl/AClient"],
+  ].forEach(([title, value]) => {
+    const row = el("div", "settings-row");
+    row.append(el("div", "settings-title", title), el("div", "settings-value", value));
+    about.appendChild(row);
+  });
+
+  const left = el("div", "settings-col");
+  left.append(el("h2", "col-title", "Java and the game"), list, el("h2", "col-title", "Built in"), built);
+  const right = el("div", "settings-col");
+  right.append(el("h2", "col-title", "About AClient"), about);
+
+  const grid = el("div", "settings-grid");
+  grid.append(left, right);
+  main.append(head, grid);
   rovingGroup(list);
   return main;
 }
@@ -725,7 +764,7 @@ function settings(): HTMLElement {
 // --------------------------------------------------------------- profile
 
 function profile(): HTMLElement {
-  const main = el("main", "page");
+  const main = el("main", "page page-profile");
   const head = el("div", "page-head");
   head.append(el("h1", "page-title", "Profile"), el("p", "page-sub", "The account AClient launches with"));
 
@@ -734,7 +773,7 @@ function profile(): HTMLElement {
   head2.append(el("div", "account-head big"), el("div", "profile-name", state.account.name));
   const rows: [string, string][] = [
     ["Account type", state.account.kind === "microsoft" ? "Microsoft" : "Offline"],
-    ["Skin", "Your own skin, rendered in 3D on Home"],
+    ["Skin", state.skin ? "Your own skin, rendered on Home" : "Default figure · no PNG chosen yet"],
     ["Capes", "From your cosmetics collection"],
   ];
   const list = el("div", "settings-list");
@@ -744,7 +783,68 @@ function profile(): HTMLElement {
     list.appendChild(row);
   });
   card.append(head2, list);
-  main.append(head, card);
+
+  // What is equipped, read from the wardrobe itself, so the two never disagree.
+  const wornList = el("div", "settings-list");
+  const equipped = COSMETICS.filter(isWorn);
+  if (equipped.length) {
+    equipped.forEach((item) => {
+      const row = el("div", "settings-row");
+      row.append(el("div", "settings-title", item.name),
+        el("div", "settings-value", `${item.slot} · ${item.tier}`));
+      wornList.appendChild(row);
+    });
+  } else {
+    const row = el("div", "settings-row");
+    row.append(el("div", "settings-title", "Nothing equipped yet"),
+      el("div", "settings-value", "Open Cosmetics to pick"));
+    wornList.appendChild(row);
+  }
+
+  const instances = el("div", "settings-list");
+  const instanceRows: [string, string][] = state.instances.length
+    ? state.instances.map((i) => [i.name, `${i.version} · ${i.loader}`] as [string, string])
+    : [["No instance yet", "Create one from Home"]];
+  instanceRows.forEach(([k, v]) => {
+    const row = el("div", "settings-row");
+    row.append(el("div", "settings-title", k), el("div", "settings-value", v));
+    instances.appendChild(row);
+  });
+
+  const left = el("div", "settings-col");
+  left.append(el("h2", "col-title", "Account"), card, el("h2", "col-title", "Instances"), instances);
+  // Honest states: what the build does and does not have, in the same place the
+  // player would look for it, so the column is facts rather than empty floor.
+  const signIn = el("div", "settings-list");
+  [
+    ["Microsoft sign-in", state.account.kind === "microsoft" ? "Signed in" : "Dormant in this build"],
+    ["Offline accounts", "Work end to end: name, skin, launch"],
+    ["Needs", "A client id registered in Azure"],
+  ].forEach(([k, v]) => {
+    const row = el("div", "settings-row");
+    row.append(el("div", "settings-title", k), el("div", "settings-value", v));
+    signIn.appendChild(row);
+  });
+
+  const data = el("div", "settings-list");
+  [
+    ["Instances, mods, worlds", "Not set yet"],
+    ["Crash reports", "Read locally, never uploaded"],
+    ["Cosmetics", "Drawn by AClient, no account needed"],
+  ].forEach(([k, v]) => {
+    const row = el("div", "settings-row");
+    row.append(el("div", "settings-title", k), el("div", "settings-value", v));
+    data.appendChild(row);
+  });
+
+  const right = el("div", "settings-col");
+  right.append(el("h2", "col-title", "Equipped"), wornList,
+    el("h2", "col-title", "Sign-in"), signIn,
+    el("h2", "col-title", "Your data"), data);
+
+  const grid = el("div", "settings-grid");
+  grid.append(left, right);
+  main.append(head, grid);
   return main;
 }
 
