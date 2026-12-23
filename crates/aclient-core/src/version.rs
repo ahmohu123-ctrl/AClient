@@ -423,6 +423,12 @@ pub fn prepare_loaded(summary: &VersionSummary, loader: &str) -> Result<Prepared
             jar,
             maven: NEOFORGE_MAVEN.to_string(),
         });
+        // FML looks for the loader's own jar on the class path and the installer
+        // profile does not list it, so it is fetched here.
+        let universal = format!("net.neoforged:neoforge:{version}:universal");
+        let target = library_path(&universal)?;
+        download(&client, &maven_url(NEOFORGE_MAVEN, &maven_path(&universal)?), &target)?;
+        prepared.classpath.insert(0, target);
         (profile, format!("neoforge {version}"))
     } else if loader.eq_ignore_ascii_case("forge") {
         // Forge numbers its builds <game>-<build>, and a game version it has not
