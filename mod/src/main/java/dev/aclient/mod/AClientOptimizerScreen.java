@@ -151,6 +151,7 @@ public class AClientOptimizerScreen extends Screen {
             fpsBefore = MinecraftClient.getInstance().getCurrentFps();
         }
         focus = Math.min(focus, items.size() - 1);
+        AClientHud.log("AClient optimizer panel opened");
     }
 
     /* ---- the real settings behind the toggles ---- */

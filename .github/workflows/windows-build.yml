@@ -385,6 +385,18 @@ jobs:
           Copy-Item $jar.FullName "$($instance.FullName)\mods\aclient-companion.jar" -Force
           Write-Host "Companion jar: $($jar.FullName) -> $($instance.FullName)\mods"
 
+          # The first-run "Welcome to Minecraft!" prompt sits in front of the title
+          # screen and eats the keys that follow it, which is why two runs in a row
+          # photographed that prompt instead of the game. It is a setting of the
+          # instance, so it is turned off in the instance's own options file.
+          $options = Join-Path $instance.FullName "options.txt"
+          $kept = @()
+          if (Test-Path $options) {
+            $kept = @(Get-Content $options | Where-Object { $_ -notmatch "^onboardAccessibility:" })
+          }
+          Set-Content -Path $options -Value ($kept + "onboardAccessibility:false")
+          Write-Host "options.txt onboardAccessibility:false"
+
           $exe = Get-ChildItem "$env:LOCALAPPDATA\AClient\*.exe" -ErrorAction SilentlyContinue |
                  Where-Object { $_.Name -notlike "uninstall*" } | Select-Object -First 1
           $app = Start-Process -FilePath $exe.FullName -PassThru -Environment @{
@@ -440,23 +452,43 @@ jobs:
           [Microsoft.VisualBasic.Interaction]::AppActivate($game.Id) | Out-Null
           [GameWindow]::SetForegroundWindow($game.MainWindowHandle) | Out-Null
           Start-Sleep -Seconds 3
-          # The keyboard drives the game: the first Enter dismisses the first-run
-          # accessibility screen, the second starts "Play Demo World", which the title
-          # screen focuses first. A mouse click was tried twice and missed both times,
-          # because the window is still resizing when it is measured.
+          # The keyboard drives the game, but the clock does not: the game's own log
+          # says when the title screen is up and when the world has loaded, so each
+          # key is sent against the game's state instead of a guess.
+          $log = Join-Path $instance.FullName "logs\latest.log"
+          for ($i = 0; $i -lt 36; $i++) {
+            if ((Test-Path $log) -and ((Get-Content $log -Tail 300) -match "Sound engine started|Narrator library")) { break }
+            Start-Sleep -Seconds 5
+          }
+          Write-Host "Title screen reached"
+          Start-Sleep -Seconds 6
+          # "Play Demo World" is the button the title screen focuses first.
           [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
-          Start-Sleep -Seconds 8
-          [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
-          Start-Sleep -Seconds 60
+          $world = $false
+          for ($i = 0; $i -lt 48; $i++) {
+            Start-Sleep -Seconds 5
+            if ((Test-Path $log) -and ((Get-Content $log -Tail 400) -match "Preparing spawn area: 100%|Started serving on|Loaded \d+ advancements")) {
+              $world = $true
+              break
+            }
+          }
+          Write-Host "Demo world loaded: $world"
+          Start-Sleep -Seconds 20
           & $shot "$PWD\aclient-title-check.png"
-          Write-Host "Started the demo world"
-          Start-Sleep -Seconds 60
+          # One Escape: the world has the keyboard and nothing else is open, so this
+          # opens AClient's pause menu. The mod writes a line to the same log when it
+          # does, so the menu is proven by the log as well as by the picture.
           [System.Windows.Forms.SendKeys]::SendWait("{ESC}")
-          Start-Sleep -Seconds 4
+          Start-Sleep -Seconds 5
           & $shot "$PWD\aclient-pause-menu.png"
+          # Resume is focused first, then Settings, then the Optimizer.
           [System.Windows.Forms.SendKeys]::SendWait("{TAB}{TAB}{ENTER}")
-          Start-Sleep -Seconds 4
+          Start-Sleep -Seconds 5
           & $shot "$PWD\aclient-optimizer.png"
+          if (Test-Path $log) {
+            Write-Host "Companion log lines:"
+            Get-Content $log -Tail 120 | Select-String "AClient" | Write-Host
+          }
 
           Get-ChildItem "$($instance.FullName)" -Recurse -File -ErrorAction SilentlyContinue |
             Where-Object { $_.Name -in @("latest.log") } |

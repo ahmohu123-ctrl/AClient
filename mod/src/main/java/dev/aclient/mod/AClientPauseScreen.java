@@ -42,6 +42,7 @@ public class AClientPauseScreen extends Screen {
     private int panelY;
     private int panelH;
     private int selected = -1;
+    private int hovered = -1;
 
     private static final class Item {
         final String label;
@@ -95,6 +96,9 @@ public class AClientPauseScreen extends Screen {
         y += ROW_H + GAP;
 
         items.add(row("Disconnect", KIND_DANGER, x, y, w, this::disconnect));
+
+        selected = 0;
+        AClientHud.log("AClient pause menu opened with " + items.size() + " rows");
     }
 
     private Item row(String label, int kind, int x, int y, int w, Runnable action) {
@@ -179,10 +183,20 @@ public class AClientPauseScreen extends Screen {
         context.drawText(this.textRenderer, "GAME PAUSED", logoX + 36, logoY + 16, AClientStyle.MUTED, false);
         context.fill(panelX + 14, panelY + 50, panelX + PANEL_W - 14, panelY + 51, 0x33FFFFFF);
 
-        for (Item item : items) {
+        int under = -1;
+        for (int i = 0; i < items.size(); i++) {
+            Item item = items.get(i);
             item.hot = item.inside(mouseX, mouseY);
+            if (item.hot) {
+                under = i;
+            }
             drawItem(context, item);
         }
+        if (under >= 0 && under != hovered) {
+            MinecraftClient.getInstance().getSoundManager()
+                    .play(PositionedSoundInstance.ui(SoundEvents.UI_BUTTON_CLICK, 0.35F));
+        }
+        hovered = under;
 
         String version = "v" + AClientCompanion.VERSION;
         AClientStyle.centred(context, this.textRenderer, version, panelX, PANEL_W, panelY + panelH - 16, AClientStyle.MUTED);
