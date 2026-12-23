@@ -39,6 +39,9 @@ const state = {
   screenshot: stageArt as string | null,
   // The player's own skin texture, as a data URL. Read from a PNG the player
   // picks, so the figure on the pedestal is their real skin and never stock art.
+  // What the player has equipped, by slot. Persisted, because the figure in the
+  // rail wears it on every screen, not only while the wardrobe is open.
+  worn: (JSON.parse(localStorage.getItem("aclient.worn") || "{}") as Record<string, string>),
   skin: (localStorage.getItem("aclient.skin")
     // Dev preview only, like the stage photograph: ?skin shows the figure with a
     // sample texture so the slicing can be checked. The shipped build reads the
@@ -501,16 +504,35 @@ function servers(): HTMLElement {
 
 // ------------------------------------------------------------- cosmetics
 
-type Cosmetic = { id: string; name: string; slot: string; art: string };
+type Cosmetic = {
+  id: string; name: string; slot: string; art: string;
+  // Our own catalogue, so the tier is our own label, not a marketplace claim.
+  tier: "Common" | "Rare" | "Epic" | "Legendary";
+  group: "Wings" | "Head" | "Capes";
+};
 
 // Our own designs, drawn here as SVG so the licence is ours: AClient originals
 // under GPL-3.0. Nothing is traced from another client's store.
 const COSMETICS: Cosmetic[] = [
-  { id: "aurora-wings", name: "Aurora wings", slot: "Back", art: "wings" },
-  { id: "circuit-halo", name: "Circuit halo", slot: "Head", art: "halo" },
-  { id: "violet-crown", name: "Violet crown", slot: "Head", art: "crown" },
-  { id: "signal-cape", name: "Signal cape", slot: "Cape", art: "cape" },
+  { id: "aurora-wings", name: "Aurora wings", slot: "Back", art: "wings", tier: "Legendary", group: "Wings" },
+  { id: "circuit-halo", name: "Circuit halo", slot: "Head", art: "halo", tier: "Rare", group: "Head" },
+  { id: "violet-crown", name: "Violet crown", slot: "Head", art: "crown", tier: "Epic", group: "Head" },
+  { id: "lantern-wisp", name: "Lantern wisp", slot: "Head", art: "lantern", tier: "Common", group: "Head" },
+  { id: "signal-cape", name: "Signal cape", slot: "Cape", art: "cape", tier: "Rare", group: "Capes" },
+  { id: "midnight-cloak", name: "Midnight cloak", slot: "Cape", art: "cloak", tier: "Epic", group: "Capes" },
 ];
+
+// Dev preview only: ?equip=aurora-wings,violet-crown shows the wardrobe with gear on,
+// so the equipped state can be photographed without clicking.
+if (import.meta.env.DEV) {
+  const equip = new URLSearchParams(location.search).get("equip");
+  if (equip) {
+    equip.split(",").forEach((id) => {
+      const item = COSMETICS.find((c) => c.id === id.trim());
+      if (item) state.worn[item.slot] = item.id;
+    });
+  }
+}
 
 function cosmeticArt(kind: string): string {
   if (kind === "wings") {
@@ -531,67 +553,142 @@ function cosmeticArt(kind: string): string {
       <path d="M28 62 24 26l16 14 20-22 20 22 16-14-4 36z" fill="url(#c1)"/>
       <circle cx="60" cy="30" r="4" fill="#8ffcff"/></svg>`;
   }
+  if (kind === "lantern") {
+    return `<svg viewBox="0 0 120 90"><defs><radialGradient id="l1" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#ffe9a8" stop-opacity=".95"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient></defs>
+      <circle cx="60" cy="44" r="30" fill="url(#l1)"/>
+      <rect x="48" y="26" width="24" height="32" rx="5" fill="#2b3a4b" stroke="#ffcf6b" stroke-width="2"/>
+      <rect x="53" y="31" width="14" height="22" rx="3" fill="#ffe9a8" opacity=".9"/>
+      <path d="M54 22h12" stroke="#8ffcff" stroke-width="3" stroke-linecap="round"/></svg>`;
+  }
+  if (kind === "cloak") {
+    return `<svg viewBox="0 0 120 90"><defs><linearGradient id="m1" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2b2360"/><stop offset="1" stop-color="#0e1030"/></linearGradient></defs>
+      <path d="M32 16h56v56c-10-7-18-10-28-10s-18 3-28 10z" fill="url(#m1)" stroke="#57f7f9" stroke-opacity=".35" stroke-width="1.5"/>
+      <circle cx="46" cy="34" r="1.8" fill="#8ffcff"/><circle cx="70" cy="26" r="1.4" fill="#ffffff" opacity=".85"/>
+      <circle cx="62" cy="46" r="1.6" fill="#8ffcff" opacity=".8"/><circle cx="52" cy="58" r="1.2" fill="#ffffff" opacity=".6"/></svg>`;
+  }
   return `<svg viewBox="0 0 120 90"><defs><linearGradient id="k1" x1="0" y1="0" x2="0" y2="1">
     <stop offset="0" stop-color="#29c9df"/><stop offset="1" stop-color="#4a1f8f"/></linearGradient></defs>
     <path d="M34 18h52v54c-8-6-16-9-26-9s-18 3-26 9z" fill="url(#k1)"/>
     <path d="M60 22v44" stroke="#0d1218" stroke-width="2" opacity=".35"/></svg>`;
 }
 
+// His cosmetics wardrobe (37729): filter chips and a search box on one line, a grid
+// of cards with the art on top and an equip button on each, the character in the
+// rail wearing whatever is equipped, and a footer that says what is on.
+const isWorn = (item: Cosmetic) => state.worn[item.slot] === item.id;
+
+function wornArt(): string {
+  const parts = ["Head", "Back", "Cape"]
+    .map((slot) => COSMETICS.find((c) => state.worn[slot] === c.id))
+    .filter(Boolean) as Cosmetic[];
+  return parts.map((c) => `<span class="worn-piece slot-${c.slot.toLowerCase()}">${cosmeticArt(c.art)}</span>`).join("");
+}
+
 function cosmetics(): HTMLElement {
-  const main = el("main", "page");
+  const main = el("main", "page page-cosmetics");
   const head = el("div", "page-head");
-  head.append(el("h1", "page-title", "Cosmetics"),
-    el("p", "page-sub", "Designed for AClient, free, and rendered by our own mod"));
+  const titles = el("div", "page-titles");
+  titles.append(el("h1", "page-title", "Cosmetics Wardrobe"),
+    el("p", "page-sub", "Equip capes, wings, hats and custom animations"));
+  head.append(titles, accountChip());
 
-  const note = el("div", "notice",
-    "Cosmetics are drawn on your character by AClient. Other players see them when they also run AClient - no client can show cosmetics to players who do not have it.");
+  const bar = el("div", "cosmetics-bar");
+  const chips = el("div", "chips");
+  const search = el("input", "search cosmetics-search") as HTMLInputElement;
+  search.placeholder = "Search cosmetics…";
+  search.type = "search";
+  bar.append(chips, search);
 
-  const body = el("div", "cosmetics-body");
   const grid = el("div", "cosmetic-grid");
+  const footer = el("div", "page-footer cosmetics-foot");
 
-  // The preview wears whatever is picked, on the same figure the Home rail draws:
-  // the player's own skin when they have one, our default when they do not.
-  const preview = el("div", "cosmetic-preview");
-  const stage = el("div", "preview-stage");
-  const figure = playerFigure(state.skin ?? defaultSkin());
-  const overlay = el("div", "preview-overlay");
-  stage.append(overlay, figure, el("div", "platform"));
-  const worn = el("div", "preview-worn", "Nothing worn");
-  preview.append(el("div", "preview-title", "Your character"), stage, worn);
+  let group = "All";
+  let query = "";
 
-  const wear = (item: Cosmetic | null) => {
-    overlay.innerHTML = "";
-    overlay.className = "preview-overlay" + (item ? ` slot-${item.slot.toLowerCase()}` : "");
-    if (item) overlay.innerHTML = cosmeticArt(item.art);
-    worn.textContent = item ? `${item.name} · ${item.slot}` : "Nothing worn";
-    grid.querySelectorAll(".cosmetic-card").forEach((node) => {
-      node.classList.toggle("worn", node.getAttribute("data-id") === item?.id);
+  const draw = () => {
+    const equipped = COSMETICS.filter(isWorn);
+    const shown = COSMETICS.filter((item) => {
+      const inGroup = group === "All"
+        || (group === "Equipped" ? isWorn(item) : item.group === group);
+      const inSearch = !query
+        || item.name.toLowerCase().includes(query)
+        || item.tier.toLowerCase().includes(query);
+      return inGroup && inSearch;
     });
+
+    grid.innerHTML = "";
+    shown.forEach((item) => {
+      const card = el("article", "cosmetic-card" + (isWorn(item) ? " worn" : ""));
+      card.setAttribute("data-id", item.id);
+      const art = el("div", "cosmetic-art");
+      art.innerHTML = cosmeticArt(item.art);
+
+      const foot = el("div", "cosmetic-foot");
+      const info = el("div", "cosmetic-info");
+      info.append(el("div", "cosmetic-name", item.name),
+        el("span", `cosmetic-tier tier-${item.tier.toLowerCase()}`, item.tier));
+
+      const button = el("button", "cosmetic-equip" + (isWorn(item) ? " on" : ""),
+        isWorn(item) ? "Equipped" : "Equip");
+      interactive(button, {
+        kind: "secondary",
+        label: `${isWorn(item) ? "Take off" : "Equip"} ${item.name}`,
+        onActivate: () => {
+          if (isWorn(item)) delete state.worn[item.slot];
+          else state.worn[item.slot] = item.id;
+          try { localStorage.setItem("aclient.worn", JSON.stringify(state.worn)); } catch { /* private mode */ }
+          draw();
+          // the rail draws the same figure, so it is redrawn with the new gear
+          render();
+        },
+      });
+
+      foot.append(info, button);
+      card.append(art, foot);
+      interactive(card, { kind: "card", label: item.name });
+      grid.appendChild(card);
+    });
+
+    if (!shown.length) {
+      grid.appendChild(el("div", "cosmetics-empty",
+        "Nothing in this filter yet. AClient's own designs are the only cosmetics it ships with."));
+    }
+
+    if (equippedChip) equippedChip.textContent = `Equipped (${equipped.length})`;
+    footer.innerHTML = "";
+    footer.append(
+      el("span", "", `${equipped.length} of ${COSMETICS.length} equipped`),
+      el("span", "sep", "•"),
+      el("span", "", equipped.length ? `Wearing: ${equipped.map((c) => c.name).join(", ")}` : "Nothing equipped"),
+    );
   };
 
-  COSMETICS.forEach((item) => {
-    const card = el("article", "cosmetic-card");
-    card.setAttribute("data-id", item.id);
-    const art = el("div", "cosmetic-art");
-    art.innerHTML = cosmeticArt(item.art);
-    const bodyText = el("div", "cosmetic-body");
-    bodyText.append(el("div", "cosmetic-name", item.name), el("div", "cosmetic-slot", item.slot));
-    const button = el("button", "mod-install", "Wear");
-    interactive(button, {
-      kind: "secondary",
-      label: `Wear ${item.name}`,
+  let equippedChip: HTMLElement | null = null;
+  ["All", "Wings", "Head", "Capes", "Equipped"].forEach((label, index) => {
+    const chip = el("button", "filter-chip" + (index === 0 ? " active" : ""), label);
+    if (label === "Equipped") equippedChip = chip;
+    interactive(chip, {
+      kind: "chip",
+      label,
       onActivate: () => {
-        wear(item);
-        button.textContent = "Wearing";
+        group = label;
+        chips.querySelectorAll(".filter-chip").forEach((node) => node.classList.remove("active"));
+        chip.classList.add("active");
+        draw();
       },
     });
-    card.append(art, bodyText, button);
-    interactive(card, { kind: "card", label: item.name });
-    grid.appendChild(card);
+    chips.appendChild(chip);
   });
 
-  body.append(grid, preview);
-  main.append(head, note, body);
+  search.addEventListener("input", () => {
+    query = search.value.trim().toLowerCase();
+    draw();
+  });
+
+  draw();
+  main.append(head, bar, grid, footer);
   return main;
 }
 
@@ -719,7 +816,10 @@ function defaultSkin(): string {
 function characterPanel(): HTMLElement {
   const character = el("div", "character");
   const stage = el("div", "character-stage");
-  stage.append(playerFigure(state.skin ?? defaultSkin()), el("div", "platform"));
+  // The figure wears whatever is equipped in the wardrobe, on every screen.
+  const gear = el("div", "worn-layer");
+  gear.innerHTML = wornArt();
+  stage.append(gear, playerFigure(state.skin ?? defaultSkin()), el("div", "platform"));
 
   const name = el("div", "character-name", state.account.name);
   const note = el("div", "character-note",

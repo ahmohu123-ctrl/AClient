@@ -368,6 +368,7 @@ body {
 }
 
 /* the player on the pedestal, built from their own skin texture */
+.character-stage > .figure { position: relative; z-index: 1; }
 .character-stage { position: relative; display: grid; place-items: center; padding-bottom: 30px; }
 
 .figure {
@@ -464,8 +465,6 @@ body {
 .page {
   position: relative;
   overflow-y: auto;
-  display: flex;
-  flex-direction: column;
   padding: 22px 26px 26px;
   background:
     radial-gradient(120% 90% at 50% 0%, rgba(41, 201, 223, 0.08), transparent 60%),
@@ -776,9 +775,11 @@ body {
   min-height: 0;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  grid-auto-rows: minmax(96px, 1fr);
+  /* rows are as tall as their cards: a fixed 1fr row let a card overflow above and
+     below it, so the first and last rows were clipped by the scroll box */
+  grid-auto-rows: auto;
   gap: 14px;
-  align-content: stretch;
+  align-content: start;
   overflow-y: auto;
 }
 
@@ -916,32 +917,36 @@ body {
 
 .server-join { align-self: flex-start; margin-top: 2px; }
 
-/* Cosmetics: the cards own the left of the page and a live preview fills the right,
-   so the screen has no empty floor under a row of four small cards. */
-.cosmetics-body {
-  flex: 1;
-  min-height: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 288px;
-  grid-template-rows: 1fr;
-  gap: 16px;
-  align-items: stretch;
+/* Cosmetics wardrobe (37729): chips and search on one line, a grid of cards with
+   the art on top, the character in the rail wearing what is equipped, and a footer
+   that says what is on. The grid scrolls; the page itself never does. */
+.page-cosmetics {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
 }
 
+.cosmetics-bar { display: flex; align-items: center; gap: 12px; margin: 4px 0 14px; }
+.cosmetics-search { margin-left: auto; width: 232px; }
+
 .cosmetic-grid {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(202px, 1fr));
+  align-content: start;
+  gap: 12px;
+  padding-right: 4px;
+  scrollbar-width: thin;
 }
 
 .cosmetic-card {
-  display: grid;
-  grid-template-columns: 124px minmax(0, 1fr);
-  grid-template-rows: auto auto;
-  gap: 6px 16px;
-  align-content: center;
-  align-items: center;
-  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px 11px;
   border-radius: 12px;
   border: 1px solid rgba(255, 255, 255, 0.07);
   background: linear-gradient(180deg, rgba(23, 34, 46, 0.9), rgba(15, 22, 31, 0.9));
@@ -951,32 +956,47 @@ body {
 .cosmetic-card.is-hover { border-color: rgba(87, 247, 249, 0.4); transform: translateY(-1px); }
 .cosmetic-card.worn { border-color: rgba(87, 247, 249, 0.55); }
 
-.cosmetic-art { grid-row: 1 / span 2; display: grid; place-items: center; }
-.cosmetic-art svg { width: 112px; height: 112px; }
-.cosmetic-body { display: flex; flex-direction: column; gap: 2px; }
-.cosmetic-name { font-size: 15px; font-weight: 600; }
-.cosmetic-slot { font-size: 11px; color: #7d8b9c; }
-.cosmetic-card .mod-install { justify-self: start; }
-
-.cosmetic-preview {
-  position: relative;
-  height: 100%;
-  justify-content: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  padding: 16px 14px 18px;
-  border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  background: radial-gradient(120% 80% at 50% 0%, rgba(41, 201, 223, 0.1), transparent 70%), rgba(12, 18, 26, 0.85);
+.cosmetic-art {
+  height: 84px;
+  display: grid;
+  place-items: center;
 }
+.cosmetic-art svg { width: 88px; height: 66px; }
 
-.preview-title { font-size: 11px; letter-spacing: 0.13em; text-transform: uppercase; color: #9fb0c4; }
-.preview-stage { position: relative; display: grid; place-items: center; padding-bottom: 26px; }
-.preview-stage .platform { width: 168px; height: 44px; }
-.preview-overlay { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; z-index: 2; }
-.preview-overlay svg { max-width: 150px; max-height: 150px; }
-.preview-overlay.slot-head { align-items: start; padding-top: 4px; }
-.preview-overlay.slot-cape { align-items: center; padding-top: 30px; }
-.preview-worn { font-size: 11.5px; color: #8f9fb1; text-align: center; }
+.cosmetic-foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; }
+.cosmetic-info { min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.cosmetic-name { font-size: 13px; font-weight: 650; overflow-wrap: anywhere; }
+.cosmetic-tier {
+  font-size: 9.5px; letter-spacing: 0.08em; text-transform: uppercase;
+  padding: 2px 6px; border-radius: 5px; border: 1px solid currentColor; width: fit-content;
+  color: #9fb0c4;
+}
+.tier-rare { color: #57f7f9; }
+.tier-epic { color: #a06bff; }
+.tier-legendary { color: #ffcf6b; }
+
+.cosmetic-equip {
+  height: 28px; padding: 0 12px; border-radius: 8px; font: inherit; font-size: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.12); background: rgba(255, 255, 255, 0.06);
+  color: #e6eef6; cursor: pointer; white-space: nowrap;
+  transition: border-color 140ms ease, color 140ms ease, background 140ms ease;
+}
+.cosmetic-equip:hover { border-color: rgba(255, 255, 255, 0.22); }
+.cosmetic-equip.on { border-color: rgba(87, 247, 249, 0.55); color: #8ffcff; background: rgba(41, 201, 223, 0.12); }
+
+.cosmetics-foot { margin-top: 12px; }
+.cosmetics-empty { grid-column: 1 / -1; font-size: 12px; color: #8d9bab; padding: 18px 0; }
+
+/* the rail's figure wears the equipped cosmetics */
+.worn-layer { position: absolute; inset: 0; pointer-events: none; }
+.worn-piece { position: absolute; left: 50%; transform: translateX(-50%); display: grid; place-items: center; }
+.worn-piece svg { width: 104px; height: 78px; }
+/* behind the figure: wings spread from the shoulders, the cape hangs from them */
+.worn-piece.slot-back, .worn-piece.slot-cape { top: 16px; z-index: 0; }
+/* wider than the figure, so the spread shows either side of the shoulders */
+.worn-piece.slot-back svg { width: 210px; height: 158px; }
+.worn-piece.slot-cape { top: 58px; }
+.worn-piece.slot-cape svg { width: 150px; height: 112px; }
+/* on the head: the crown sits just above the hairline */
+.worn-piece.slot-head { top: -40px; z-index: 3; }
+.worn-piece.slot-head svg { width: 86px; height: 64px; }
