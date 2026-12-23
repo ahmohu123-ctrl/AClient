@@ -189,6 +189,45 @@ jobs:
           Get-Process java, javaw -ErrorAction SilentlyContinue | Select-Object Id, ProcessName, StartTime | Write-Host
           Get-Process AClient, java, javaw -ErrorAction SilentlyContinue | Stop-Process -Force
 
+          # The runner has no GPU, so the game above stopped at "no OpenGL context".
+          # That is the machine, not the launcher. Give the game a software OpenGL and
+          # launch again, so the photograph is Minecraft's own window rather than a
+          # claim about it. Nothing here is part of what AClient ships.
+          $javaBin = Get-ChildItem "$env:APPDATA\AClient\java" -Recurse -Filter "javaw.exe" -ErrorAction SilentlyContinue |
+                     Select-Object -First 1 | Split-Path -Parent
+          if (-not $javaBin) { throw "No Java runtime was downloaded, so the launch never reached the game" }
+          Write-Host "Java runtime: $javaBin"
+          Invoke-WebRequest "https://github.com/pal1000/mesa-dist-win/releases/download/26.3.2/mesa3d-26.3.2-release-msvc.7z" -OutFile mesa.7z
+          7z x mesa.7z -omesa -y | Out-Null
+          Copy-Item mesa\x64\*.dll $javaBin -Force
+          Get-ChildItem $javaBin -Filter "*.dll" | Select-Object -First 12 Name, Length | Write-Host
+
+          Start-Sleep -Seconds 2
+          $app = Start-Process -FilePath $exe.FullName -PassThru -Environment @{
+            ACLIENT_SCREEN = "Home"
+            ACLIENT_LAUNCH_TEST = "1"
+            GALLIUM_DRIVER = "llvmpipe"
+            LIBGL_ALWAYS_SOFTWARE = "1"
+            MESA_GL_VERSION_OVERRIDE = "4.6"
+          }
+          Start-Sleep -Seconds 240
+          $bitmap = New-Object System.Drawing.Bitmap $screen.Width, $screen.Height
+          $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+          $graphics.CopyFromScreen($screen.X, $screen.Y, 0, 0, (New-Object System.Drawing.Size $screen.Width, $screen.Height))
+          $bitmap.Save("$PWD\aclient-launch-gl.png", [System.Drawing.Imaging.ImageFormat]::Png)
+          $graphics.Dispose(); $bitmap.Dispose()
+          Get-Process java, javaw -ErrorAction SilentlyContinue | Select-Object Id, ProcessName | Write-Host
+          Get-ChildItem "$env:APPDATA\AClient\instances\*" -Recurse -File -ErrorAction SilentlyContinue |
+            Where-Object { $_.Name -in @("latest.log", "aclient-launch.log") } |
+            Sort-Object LastWriteTime -Descending |
+            Select-Object -First 1 |
+            ForEach-Object {
+              Write-Host "== newest log: $($_.FullName) $($_.Length) bytes"
+              Get-Content $_.FullName -Tail 40 | Write-Host
+              Copy-Item $_.FullName "$PWD\launch-gl.log" -Force
+            }
+          Get-Process AClient, java, javaw -ErrorAction SilentlyContinue | Stop-Process -Force
+
       - name: Photograph the crash and backup states from real files
         shell: pwsh
         run: |
@@ -275,6 +314,8 @@ jobs:
             aclient-crash.png
             aclient-profile-state.png
             aclient-launch.png
+            aclient-launch-gl.png
+            launch-gl.log
             launch-*.log
           if-no-files-found: error
 
