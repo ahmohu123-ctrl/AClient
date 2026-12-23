@@ -79,7 +79,7 @@ pub fn run(installer: &Installer, prepared: &Prepared, runtime: &JavaRuntime) ->
         for coordinate in &processor.classpath {
             let target = version::library_path(coordinate)?;
             let relative = version::maven_path(coordinate)?;
-            version::download(&client, &format!("{}{relative}", installer.maven), &target)?;
+            version::download(&client, &version::maven_url(&installer.maven, &relative), &target)?;
             if !classpath.contains(&target) {
                 classpath.push(target);
             }
@@ -88,7 +88,7 @@ pub fn run(installer: &Installer, prepared: &Prepared, runtime: &JavaRuntime) ->
         // in its class path.
         let jar = version::library_path(&processor.jar)?;
         let relative = version::maven_path(&processor.jar)?;
-        version::download(&client, &format!("{}{relative}", installer.maven), &jar)?;
+        version::download(&client, &version::maven_url(&installer.maven, &relative), &jar)?;
         if !classpath.contains(&jar) {
             classpath.push(jar.clone());
         }

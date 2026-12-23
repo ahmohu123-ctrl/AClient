@@ -273,6 +273,12 @@ pub fn fabric_loader_version() -> Result<String> {
         .ok_or_else(|| Error::msg("Fabric did not list a loader version"))
 }
 
+/// A maven base and a relative path joined with exactly one slash, whichever way the
+/// base was written. A missing slash here is a 404 that looks like a missing artifact.
+pub(crate) fn maven_url(base: &str, relative: &str) -> String {
+    format!("{}/{}", base.trim_end_matches('/'), relative.trim_start_matches('/'))
+}
+
 pub(crate) fn maven_path(name: &str) -> Result<String> {
     let parts: Vec<&str> = name.split(':').collect();
     if parts.len() < 3 {
@@ -511,7 +517,7 @@ fn lay_profile(
         if let Some(artifact) = library.downloads.as_ref().and_then(|downloads| downloads.artifact.as_ref()) {
             download(client, &artifact.url, &target)?;
         } else if let Some(base) = &library.url {
-            download(client, &format!("{base}{}", maven_path(&library.name)?), &target)?;
+            download(client, &maven_url(base, &maven_path(&library.name)?), &target)?;
         } else {
             continue;
         }
