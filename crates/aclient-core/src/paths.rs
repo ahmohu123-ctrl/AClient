@@ -20,7 +20,13 @@ pub fn long(path: &std::path::Path) -> PathBuf {
     #[cfg(windows)]
     {
         let text = path.to_string_lossy();
-        if !path.is_absolute() || text.starts_with("\\\\?\\") || text.starts_with("\\\\") {
+        // Only the paths that would actually break get the prefix: everything else keeps
+        // the plain form it has always used, so nothing that works today changes.
+        if !path.is_absolute()
+            || text.starts_with("\\\\?\\")
+            || text.starts_with("\\\\")
+            || text.len() < 240
+        {
             return path.to_path_buf();
         }
         return PathBuf::from(format!("\\\\?\\{text}"));
