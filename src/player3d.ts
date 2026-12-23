@@ -404,15 +404,46 @@ export function cosmeticRender(kind: string): string | null {
     composer.addPass(new UnrealBloomPass(buffer.clone(), tune.bloom, 0.45, tune.threshold));
     composer.render();
 
-    // The bloom renders on black; add it over the card's own colour, so the glow spills
-    // onto the card instead of sitting in a dark rectangle.
+    // Two passes into one picture: the bloomed frame supplies the glow, and a plain
+    // render of the same scene supplies the object itself at full strength. The glow is
+    // masked away before the frame's edge, so no card ever shows a lit rectangle, while
+    // the object on top stays exactly as bright as it is.
+    const glow = document.createElement("canvas");
+    glow.width = buffer.x;
+    glow.height = buffer.y;
+    glow.getContext("2d")!.drawImage(renderer.domElement, 0, 0, glow.width, glow.height);
+
+    renderer.setClearColor(0x000000, 0);
+    renderer.clear();
+    renderer.render(scene, camera);
+
     const flat = document.createElement("canvas");
     flat.width = buffer.x;
     flat.height = buffer.y;
     const context = flat.getContext("2d")!;
     context.fillStyle = "#141d28";
     context.fillRect(0, 0, flat.width, flat.height);
+
+    const mask = context.createRadialGradient(
+      flat.width / 2, flat.height / 2, Math.min(flat.width, flat.height) * 0.34,
+      flat.width / 2, flat.height / 2, Math.min(flat.width, flat.height) * 0.62,
+    );
+    mask.addColorStop(0, "rgba(0, 0, 0, 1)");
+    mask.addColorStop(0.7, "rgba(0, 0, 0, 0.75)");
+    mask.addColorStop(1, "rgba(0, 0, 0, 0)");
+
+    const glowLayer = document.createElement("canvas");
+    glowLayer.width = flat.width;
+    glowLayer.height = flat.height;
+    const glowContext = glowLayer.getContext("2d")!;
+    glowContext.drawImage(glow, 0, 0);
+    glowContext.globalCompositeOperation = "destination-in";
+    glowContext.fillStyle = mask;
+    glowContext.fillRect(0, 0, flat.width, flat.height);
+
     context.globalCompositeOperation = "lighter";
+    context.drawImage(glowLayer, 0, 0);
+    context.globalCompositeOperation = "source-over";
     context.drawImage(renderer.domElement, 0, 0, flat.width, flat.height);
     const url = flat.toDataURL("image/png");
     artCache.set(kind, url);
@@ -485,6 +516,11 @@ export function player3d(options: Options): HTMLCanvasElement | null {
   const rim = new THREE.DirectionalLight(0x9fd8ff, 2.4);
   rim.position.set(-18, 26, -26);
   scene.add(rim);
+  // Every light came from the left, so the right arm's outer face rendered almost black
+  // and read as a gap between the arm and the torso. This fills that side.
+  const side = new THREE.DirectionalLight(0xd6ecff, 1.9);
+  side.position.set(30, 22, 16);
+  scene.add(side);
 
   const figure = new THREE.Group();
   scene.add(figure);
@@ -494,6 +530,22 @@ export function player3d(options: Options): HTMLCanvasElement | null {
   // No cape mesh unless a cape is equipped: its blank texture showed as a pale
   // sliver at the shoulder.
   player.cape.visible = false;
+  // The skin's outer layer draws a second box round every limb. On the rail that box's
+  // inner face read as a pale gap between the arm and the torso, so the figure wears the
+  // base layer only and stays one solid body at this size.
+  // Setting the skin's texture rebuilds every body part, so this has to run again
+  // after the texture loads, not only once at construction.
+  const flatSkin = () => {
+    // The cape is part of the same object graph and comes back with it, so it is hidden
+    // here too: a blank cape texture is what showed as the pale sliver at the shoulder.
+    player.cape.visible = false;
+    const skin = player.skin as unknown as Record<string, { outerLayer?: { visible: boolean } }>;
+    for (const part of ["head", "body", "rightArm", "leftArm", "rightLeg", "leftLeg"]) {
+      const limb = skin[part];
+      if (limb?.outerLayer) limb.outerLayer.visible = false;
+    }
+  };
+  flatSkin();
   player.position.y = 16;
   // skinview3d carries its own copy of three's types, so the object graphs are cast at the seam.
   figure.add(player as unknown as any);
@@ -579,6 +631,7 @@ export function player3d(options: Options): HTMLCanvasElement | null {
   };
 
   const draw = () => {
+    flatSkin();
     figure.rotation.y = yaw;
     composer.render();
   };
@@ -628,6 +681,7 @@ export function player3d(options: Options): HTMLCanvasElement | null {
     texture.colorSpace = THREE.SRGBColorSpace;
     texture.needsUpdate = true;
     (player.skin as unknown as { map: any }).map = texture;
+    flatSkin();
     resize();
     draw();
     if (!reduceMotion()) requestAnimationFrame(frame);
