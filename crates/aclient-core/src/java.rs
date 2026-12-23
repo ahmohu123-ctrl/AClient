@@ -159,7 +159,77 @@ pub fn find_for(major: u32) -> Result<JavaRuntime> {
     if let Some(newer) = runtimes.iter().filter(|runtime| runtime.major >= major).min_by_key(|runtime| runtime.major) {
         return Ok(newer.clone());
     }
-    Err(Error::msg(format!(
-        "No Java {major} runtime found. AClient downloads one when it is needed."
-    )))
+    Err(Error::msg(format!("No Java {major} runtime on this machine")))
+}
+
+/// The runtime a version needs: the one on the machine if it fits, otherwise one
+/// downloaded from Adoptium and kept inside AClient's own folder, so the player
+/// never installs Java by hand.
+pub fn ensure_for(major: u32) -> Result<JavaRuntime> {
+    if let Ok(runtime) = find_for(major) {
+        return Ok(runtime);
+    }
+    download(major)
+}
+
+fn adoptium_url(major: u32) -> String {
+    let (os, arch) = if cfg!(target_os = "windows") {
+        ("windows", "x64")
+    } else if cfg!(target_os = "macos") {
+        ("mac", if cfg!(target_arch = "aarch64") { "aarch64" } else { "x64" })
+    } else {
+        ("linux", if cfg!(target_arch = "aarch64") { "aarch64" } else { "x64" })
+    };
+    format!(
+        "https://api.adoptium.net/v3/assets/latest/{major}/hotspot?architecture={arch}&image_type=jdk&os={os}&vendor=eclipse"
+    )
+}
+
+/// Fetch the JRE/JDK for this major from Adoptium, unpack it under AClient's own
+/// java folder, and prove it runs before reporting it.
+fn download(major: u32) -> Result<JavaRuntime> {
+    let client = reqwest::blocking::Client::builder()
+        .user_agent("AClient/0.1 (launcher)")
+        .build()?;
+    let assets: serde_json::Value = client.get(adoptium_url(major)).send()?.json()?;
+    let package = assets
+        .get(0)
+        .and_then(|entry| entry.get("binary"))
+        .and_then(|binary| binary.get("package"))
+        .ok_or_else(|| Error::msg(format!("Adoptium has no Java {major} for this platform")))?;
+    let link = package
+        .get("link")
+        .and_then(|value| value.as_str())
+        .ok_or_else(|| Error::msg("Adoptium did not give a download link"))?;
+
+    std::fs::create_dir_all(paths::java())?;
+    let archive_path = paths::java().join(format!("java-{major}.zip"));
+    let bytes = client.get(link).send()?.bytes()?;
+    std::fs::write(&archive_path, &bytes)?;
+
+    let unpacked = paths::java().join(format!("unpacked-{major}"));
+    let _ = std::fs::remove_dir_all(&unpacked);
+    std::fs::create_dir_all(&unpacked)?;
+    let file = std::fs::File::open(&archive_path)?;
+    let mut archive = zip::ZipArchive::new(file)?;
+    archive.extract(&unpacked)?;
+
+    // The archive holds one top-level folder; that folder becomes the runtime.
+    let target = paths::java().join(major.to_string());
+    let _ = std::fs::remove_dir_all(&target);
+    let inner = std::fs::read_dir(&unpacked)?
+        .filter_map(|entry| entry.ok())
+        .map(|entry| entry.path())
+        .find(|path| path.is_dir())
+        .ok_or_else(|| Error::msg("the Java archive had no folder inside it"))?;
+    std::fs::rename(&inner, &target)?;
+    let _ = std::fs::remove_dir_all(&unpacked);
+    let _ = std::fs::remove_file(&archive_path);
+
+    let exe = if cfg!(target_os = "windows") { "java.exe" } else { "java" };
+    let path = target.join("bin").join(exe);
+    let mut runtime = read_runtime(&path)
+        .ok_or_else(|| Error::msg(format!("the downloaded Java {major} will not run")))?;
+    runtime.source = "downloaded".to_string();
+    Ok(runtime)
 }

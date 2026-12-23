@@ -149,7 +149,9 @@ fn instance_launch(state: State<AppState>, id: String) -> Result<serde_json::Val
         .map_err(|error| error.to_string())?;
 
     let prepared = version::prepare(&summary).map_err(|error| error.to_string())?;
-    let runtime = java::find_for(prepared.java_major).map_err(|error| error.to_string())?;
+    // The runtime this version needs, downloaded into AClient's own folder when the
+    // machine does not have it.
+    let runtime = java::ensure_for(prepared.java_major).map_err(|error| error.to_string())?;
     let plan = launch::plan(&instance, &account, &prepared, &runtime).map_err(|error| error.to_string())?;
     let child = launch::start(&plan).map_err(|error| error.to_string())?;
 
