@@ -299,39 +299,33 @@ function cosmeticQuads(worn: Worn[]): Quad[] {
       quads.push(...solidBox([1.5, 1.7, 1.5], [5.55, 27.8, -0.75], colour));
     } else if (item.art === "wings") {
       const wingStart = quads.length;
-      // Cyber dragon wings, as his picture draws them: a wide membrane level with the
-      // chest, finger-bones showing, and veins of light inside the membrane. Each side
-      // is a fan of panels between the bones, rooted at the upper back.
+      // Cyber dragon wings, as his picture draws them: a fan of membrane panels rising
+      // beside the head, each finger a glowing spar, the membrane lit from inside.
       for (const side of [-1, 1] as const) {
-        const root: [number, number] = [side * 3.4, 27.0];
+        const root: [number, number] = [side * 3.2, 26.6];
         const tips: [number, number][] = [
-          [side * 5.0, 32.4],
-          [side * 9.2, 33.4],
-          [side * 12.8, 31.4],
-          [side * 13.6, 27.4],
-          [side * 11.2, 23.6],
-          [side * 6.4, 22.4],
+          [side * 5.4, 31.6],
+          [side * 8.6, 32.4],
+          [side * 11.4, 30.6],
+          [side * 11.8, 27.0],
+          [side * 9.6, 23.8],
+          [side * 6.2, 22.8],
         ];
         const z = -4.4;
         for (let index = 0; index < tips.length - 1; index += 1) {
-          quads.push(...panel([root, tips[index], tips[index + 1]], z, 0.3, colour));
-          for (const quad of quads.slice(-5)) quad.glow = "rgba(96, 60, 190, 0.35)";
+          quads.push(...panel([root, tips[index], tips[index + 1]], z, 0.3, "#3a2a72"));
+          for (const quad of quads.slice(-5)) quad.glow = "rgba(120, 80, 220, 0.30)";
         }
-        // The bones: the leading spar and each finger.
+        // Each finger is a spar with a vein of light running down it.
         for (const tip of tips) {
-          quads.push(...bar(root, tip, 0.55, z + 0.35, "#241a44"));
+          quads.push(...bar(root, tip, 0.5, z + 0.3, "#1d1436"));
+          quads.push(...bar(root, tip, 0.16, z + 0.5, NEON, "rgba(87, 247, 249, 0.85)"));
         }
-        quads.push(...bar(root, tips[0], 0.9, z + 0.5, NEON, "rgba(87, 247, 249, 0.75)"));
-        // Veins inside the membrane, brighter than the membrane and lit.
-        for (let index = 1; index < tips.length - 1; index += 1) {
-          const [tx, ty] = tips[index];
-          const mid: [number, number] = [root[0] + (tx - root[0]) * 0.45, root[1] + (ty - root[1]) * 0.45];
-          quads.push(...bar(root, mid, 0.22, z + 0.4, NEON, "rgba(87, 247, 249, 0.8)"));
-          const next = tips[index + 1];
-          quads.push(...bar(mid, [mid[0] + (next[0] - mid[0]) * 0.45, mid[1] + (next[1] - mid[1]) * 0.45], 0.18, z + 0.4, NEON, "rgba(87, 247, 249, 0.65)"));
+        // The outline of the whole wing, so the membrane reads as one shape.
+        const edge: [number, number][] = [root, ...tips, root];
+        for (let index = 0; index < edge.length - 1; index += 1) {
+          quads.push(...bar(edge[index], edge[index + 1], 0.3, z + 0.35, "#6b4fd0", "rgba(150, 110, 255, 0.55)"));
         }
-        // The trailing edge of the whole wing, so the membrane reads as one shape.
-        quads.push(...bar(tips[0], tips[tips.length - 1], 0.3, z + 0.35, "#3a2a6b"));
       }
       for (const quad of quads.slice(wingStart)) quad.bias = -4.5;
     } else if (item.art === "cape") {
@@ -489,10 +483,10 @@ function draw(model: Live) {
   ctx.clearRect(0, 0, width, height);
 
   // The model is 40 units tall (feet at 0, halo above 38); fit it with a margin.
-  const scale = Math.min(height / 44, width / 29);
+  const scale = Math.min(height / 47, width / 31);
   const centreX = width / 2;
   // The feet sit on the pedestal: the model is 40 units tall with the halo above it.
-  const groundY = height * 0.88;
+  const groundY = height * 0.86;
 
   // The stage his panel draws: a beam of light rising from a neon hexagon, with the
   // figure lit from below by it.
