@@ -418,17 +418,25 @@ pub fn prepare_loaded(summary: &VersionSummary, loader: &str) -> Result<Prepared
         )?;
         let installer = format!("{NEOFORGE_MAVEN}/net/neoforged/neoforge/{version}/neoforge-{version}-installer.jar");
         let (profile, jar) = profile_from_installer(&client, &installer, &format!("neoforge-{version}"))?;
+        let installer_jar = jar.clone();
         install = Some(crate::install::Installer {
             profile: crate::install::read_profile(&jar)?,
             jar,
             maven: NEOFORGE_MAVEN.to_string(),
         });
-        // FML looks for the loader's own jar on the class path and the installer
-        // profile does not list it, so it is fetched here.
-        let universal = format!("net.neoforged:neoforge:{version}:universal");
-        let target = library_path(&universal)?;
-        download(&client, &maven_url(NEOFORGE_MAVEN, &maven_path(&universal)?), &target)?;
-        prepared.classpath.insert(0, target);
+        // NeoForge 26 launches with the class path its own installer wrote, not the
+        // vanilla one. FML loads the patched client the installer produced, and when it
+        // finds the untouched vanilla jar instead it stops with "does not have a
+        // Minecraft-Dists attribute". So the class path is the installer's own list,
+        // plus the patched client when the processors have written it.
+        prepared.classpath = crate::install::loader_classpath(&installer_jar, &paths::libraries())?;
+        let patched = paths::libraries()
+            .join("net").join("neoforged").join("minecraft-client-patched")
+            .join(&version)
+            .join(format!("minecraft-client-patched-{version}.jar"));
+        if patched.is_file() {
+            prepared.classpath.insert(0, patched);
+        }
         (profile, format!("neoforge {version}"))
     } else if loader.eq_ignore_ascii_case("forge") {
         // Forge numbers its builds <game>-<build>, and a game version it has not

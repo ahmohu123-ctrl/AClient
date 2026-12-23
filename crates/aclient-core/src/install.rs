@@ -55,6 +55,49 @@ pub fn read_profile(jar: &Path) -> Result<InstallProfile> {
     Ok(serde_json::from_str(&text)?)
 }
 
+/// A text file the installer carries, such as the argument list it writes for the
+/// loader's own launch. Read straight out of the jar, so nothing has to be unpacked
+/// first and nothing is guessed from the file name.
+pub fn installer_text(jar: &Path, name: &str) -> Result<String> {
+    let file = std::fs::File::open(jar)?;
+    let mut zip = zip::ZipArchive::new(file)?;
+    let mut entry = zip
+        .by_name(name)
+        .map_err(|_| Error::msg(format!("this installer carries no {name}")))?;
+    let mut text = String::new();
+    entry.read_to_string(&mut text)?;
+    Ok(text)
+}
+
+/// The class path NeoForge's own launch file names, one jar per entry, with the
+/// relative `libraries/...` paths resolved against this machine's libraries folder.
+pub fn loader_classpath(jar: &Path, libraries: &Path) -> Result<Vec<PathBuf>> {
+    let name = if cfg!(windows) { "data/win_args.txt" } else { "data/unix_args.txt" };
+    let text = installer_text(jar, name)?;
+    let separator = if cfg!(windows) { ';' } else { ':' };
+    let mut entries = Vec::new();
+    let mut lines = text.lines();
+    while let Some(line) = lines.next() {
+        if line.trim() != "-classpath" {
+            continue;
+        }
+        let Some(next) = lines.next() else { break };
+        for entry in next.split(separator) {
+            let entry = entry.trim();
+            if entry.is_empty() {
+                continue;
+            }
+            let path = Path::new(entry);
+            entries.push(if path.is_absolute() { path.to_path_buf() } else { libraries.join(path) });
+        }
+        break;
+    }
+    if entries.is_empty() {
+        return Err(Error::msg("this loader's launch file names no class path"));
+    }
+    Ok(entries)
+}
+
 /// Run the profile's client processors, in the order it lists them.
 pub fn run(installer: &Installer, prepared: &mut Prepared, runtime: &JavaRuntime) -> Result<()> {
     let client = version::http()?;
