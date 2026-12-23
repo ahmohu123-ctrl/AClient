@@ -394,34 +394,23 @@ body {
   padding: 18px 16px 20px;
 }
 
-/* the player on the pedestal, built from their own skin texture */
-.character-stage > .figure { position: relative; z-index: 1; }
+/* the player on the pedestal: a box model drawn on a canvas */
 .character-stage { position: relative; display: grid; place-items: center; padding-bottom: 30px; }
 
-.figure {
+.model-canvas {
   position: relative;
   z-index: 1;
-  width: 112px;
-  height: 224px;
+  width: 160px;
+  height: 236px;
+  cursor: grab;
+  touch-action: none;
   filter: drop-shadow(0 14px 20px rgba(0, 0, 0, 0.45));
+  border-radius: 10px;
+  outline: none;
 }
 
-.part {
-  position: absolute;
-  image-rendering: pixelated;
-  background-repeat: no-repeat;
-}
-
-/* a little depth so the flat front faces do not read as plain rectangles */
-.part::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg, rgba(0, 0, 0, 0.22) 0%, transparent 22%, transparent 78%, rgba(0, 0, 0, 0.22) 100%);
-  pointer-events: none;
-}
-
-.figure-empty { opacity: 0.9; }
+.model-canvas.is-turning { cursor: grabbing; }
+.model-canvas:focus-visible { box-shadow: 0 0 0 2px rgba(87, 247, 249, 0.55); }
 
 .character-name { font-size: 13px; font-weight: 600; color: #e8eef6; margin-top: 6px; }
 .character-note { font-size: 11px; line-height: 1.4; color: #7d8b9c; text-align: center; max-width: 200px; }

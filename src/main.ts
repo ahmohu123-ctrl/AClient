@@ -13,6 +13,7 @@ import stageArt from "./art/stage-default.svg?url";
 import { interactive, rovingGroup } from "./interaction";
 import { screenChange } from "./vfx";
 import { api, inTauri, type Instance } from "./api";
+import { playerModel } from "./skin3d";
 
 type McVersion = { id: string; type: string; releaseTime: string };
 type ModHit = {
@@ -772,13 +773,6 @@ function cosmeticArt(kind: string): string {
 // rail wearing whatever is equipped, and a footer that says what is on.
 const isWorn = (item: Cosmetic) => state.worn[item.slot] === item.id;
 
-function wornArt(): string {
-  const parts = ["Head", "Back", "Cape"]
-    .map((slot) => COSMETICS.find((c) => state.worn[slot] === c.id))
-    .filter(Boolean) as Cosmetic[];
-  return parts.map((c) => `<span class="worn-piece slot-${c.slot.toLowerCase()}">${cosmeticArt(c.art)}</span>`).join("");
-}
-
 function cosmetics(): HTMLElement {
   const main = el("main", "page page-cosmetics");
   const head = el("div", "page-head");
@@ -1108,76 +1102,17 @@ function profile(): HTMLElement {
 
 // ---------------------------------------------------------------- shell
 
-// The player on the pedestal is drawn from the player's own skin texture: the
-// standard 64x64 layout, cut into the front faces of head, torso, arms and legs.
-// Nothing here is a Mojang asset - the pixels are whatever skin the player picked.
-function playerFigure(skin: string): HTMLElement {
-  const figure = el("div", "figure");
-  const scale = 7;
-  const part = (cls: string, w: number, h: number, x: number, y: number, left: number, top: number) => {
-    const node = el("div", `part ${cls}`);
-    node.style.width = `${w * scale}px`;
-    node.style.height = `${h * scale}px`;
-    node.style.left = `${left * scale}px`;
-    node.style.top = `${top * scale}px`;
-    node.style.backgroundImage = `url(${skin})`;
-    node.style.backgroundSize = `${64 * scale}px ${64 * scale}px`;
-    node.style.backgroundPosition = `${-x * scale}px ${-y * scale}px`;
-    return node;
-  };
-  figure.append(
-    part("skin-head", 8, 8, 8, 8, 4, 0),
-    part("skin-arm", 4, 12, 44, 20, 0, 8),
-    part("skin-arm", 4, 12, 36, 52, 12, 8),
-    part("skin-torso", 8, 12, 20, 20, 4, 8),
-    part("skin-leg", 4, 12, 4, 20, 4, 20),
-    part("skin-leg", 4, 12, 20, 52, 8, 20),
-  );
-  return figure;
-}
-
-// No skin picked yet: our own default skin, drawn once into a real 64x64 texture
-// and cut by the same layout as a player's skin. Minecraft-shaped, our colours,
-// nothing traced from Mojang's own default.
-function defaultSkin(): string {
-  const canvas = document.createElement("canvas");
-  canvas.width = 64;
-  canvas.height = 64;
-  const ctx = canvas.getContext("2d")!;
-  const fill = (x: number, y: number, w: number, h: number, colour: string) => {
-    ctx.fillStyle = colour;
-    ctx.fillRect(x, y, w, h);
-  };
-  // head front (8,8) 8x8: face, hairline, eyes
-  fill(8, 8, 8, 8, "#d8b08c");
-  fill(8, 8, 8, 3, "#243040");
-  fill(9, 11, 1, 1, "#1b2430");
-  fill(13, 11, 1, 1, "#1b2430");
-  fill(8, 14, 8, 2, "#c79c78");
-  // torso front (20,20) 8x12: jacket with a lighter chest
-  fill(20, 20, 8, 12, "#1f3346");
-  fill(22, 20, 4, 12, "#2f7f96");
-  fill(20, 20, 8, 1, "#16232f");
-  // arms front
-  fill(44, 20, 4, 12, "#1f3346");
-  fill(36, 52, 4, 12, "#1f3346");
-  fill(44, 28, 4, 4, "#d8b08c");
-  fill(36, 60, 4, 4, "#d8b08c");
-  // legs front
-  fill(4, 20, 4, 12, "#26303c");
-  fill(20, 52, 4, 12, "#26303c");
-  fill(4, 30, 4, 2, "#161d26");
-  fill(20, 62, 4, 2, "#161d26");
-  return canvas.toDataURL("image/png");
-}
-
 function characterPanel(): HTMLElement {
   const character = el("div", "character");
   const stage = el("div", "character-stage");
   // The figure wears whatever is equipped in the wardrobe, on every screen.
-  const gear = el("div", "worn-layer");
-  gear.innerHTML = wornArt();
-  stage.append(gear, playerFigure(state.skin ?? defaultSkin()), el("div", "platform"));
+  // The figure is a real box model now: it wears the equipped cosmetics in 3D and
+  // turns, so it reads as a model rather than a picture.
+  const worn = ["Head", "Back", "Cape"]
+    .map((slot) => COSMETICS.find((c) => state.worn[slot] === c.id))
+    .filter(Boolean)
+    .map((c) => ({ slot: (c as Cosmetic).slot, art: (c as Cosmetic).art }));
+  stage.append(playerModel({ skin: state.skin, worn }), el("div", "platform"));
 
   const name = el("div", "character-name", state.account.name);
   const note = el("div", "character-note",
