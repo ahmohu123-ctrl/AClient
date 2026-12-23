@@ -28,6 +28,18 @@ pub fn offline_uuid(name: &str) -> String {
     format!("{}-{}-{}-{}-{}", &hex[0..8], &hex[8..12], &hex[12..16], &hex[16..20], &hex[20..32])
 }
 
+/// An argument is only passed when its own rules allow this machine. Mojang gates
+/// macOS-only switches such as -XstartOnFirstThread this way, and a JVM handed one of
+/// those refuses to start at all - which reads as the launcher being broken.
+fn argument_allowed(object: &serde_json::Map<String, serde_json::Value>) -> bool {
+    let Some(rules) = object.get("rules") else { return true };
+    match serde_json::from_value::<Vec<crate::version::Rule>>(rules.clone()) {
+        Ok(rules) => crate::version::allowed(&rules),
+        // A rule shape we cannot read is not a licence to pass the argument.
+        Err(_) => false,
+    }
+}
+
 fn substitute(value: &str, instance: &Instance, account: &Account, prepared: &Prepared,
               assets_dir: &str, version_dir: &str, libraries_dir: &str) -> String {
     value
@@ -88,6 +100,9 @@ pub fn plan(instance: &Instance, account: &Account, prepared: &Prepared, java: &
                 serde_json::Value::String(text) => args.push(substitute(
                     text, instance, account, prepared, &assets_dir, &version_dir_text, &libraries_dir)),
                 serde_json::Value::Object(object) => {
+                    if !argument_allowed(object) {
+                        continue;
+                    }
                     if let Some(text) = object.get("value") {
                         match text {
                             serde_json::Value::String(single) => args.push(substitute(
@@ -113,6 +128,9 @@ pub fn plan(instance: &Instance, account: &Account, prepared: &Prepared, java: &
                 serde_json::Value::String(text) => game_args.push(substitute(
                     text, instance, account, prepared, &assets_dir, &version_dir_text, &libraries_dir)),
                 serde_json::Value::Object(object) => {
+                    if !argument_allowed(object) {
+                        continue;
+                    }
                     if let Some(serde_json::Value::String(single)) = object.get("value") {
                         game_args.push(substitute(single, instance, account, prepared,
                             &assets_dir, &version_dir_text, &libraries_dir));
@@ -158,11 +176,38 @@ pub fn start(plan: &LaunchPlan) -> Result<Child> {
 
 #[cfg(test)]
 mod tests {
-    use super::offline_uuid;
+    use super::*;
 
     #[test]
     fn offline_uuid_matches_java() {
         // Java: UUID.nameUUIDFromBytes("OfflinePlayer:Notch".getBytes())
         assert_eq!(offline_uuid("Notch"), "b50ad385-829d-3141-a216-7e7d7539ba7f");
+    }
+
+    fn object(json: &str) -> serde_json::Map<String, serde_json::Value> {
+        serde_json::from_str::<serde_json::Value>(json)
+            .unwrap()
+            .as_object()
+            .unwrap()
+            .clone()
+    }
+
+    #[test]
+    fn an_argument_without_rules_is_passed() {
+        assert!(argument_allowed(&object(r#"{"value":"-Xmx2048M"}"#)));
+    }
+
+    #[test]
+    fn a_macos_only_argument_is_dropped_here() {
+        // This is the shape Mojang uses for -XstartOnFirstThread. On a runner that is
+        // not a Mac the JVM must never see it.
+        let macos = object(r#"{"rules":[{"action":"allow","os":{"name":"osx"}}],"value":"-XstartOnFirstThread"}"#);
+        assert_eq!(argument_allowed(&macos), cfg!(target_os = "macos"));
+    }
+
+    #[test]
+    fn a_windows_argument_survives() {
+        let windows = object(r#"{"rules":[{"action":"allow","os":{"name":"windows"}}],"value":"-XX:+UseG1GC"}"#);
+        assert_eq!(argument_allowed(&windows), cfg!(windows));
     }
 }

@@ -145,7 +145,9 @@ impl Rule {
 
 /// A library is allowed when its rules say so: no rules means always, otherwise
 /// the last matching rule wins.
-fn allowed(rules: &[Rule]) -> bool {
+/// Whether this machine is allowed by a set of Mojang rules. Used for libraries and
+/// for arguments alike: both gate entries on the operating system.
+pub fn allowed(rules: &[Rule]) -> bool {
     if rules.is_empty() {
         return true;
     }
