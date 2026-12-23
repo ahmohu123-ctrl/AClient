@@ -22,6 +22,7 @@ const neon = (colour: string, intensity = 1.4) =>
     emissiveIntensity: intensity,
     roughness: 0.4,
     metalness: 0.1,
+    toneMapped: false,
   });
 
 /** A flat hexagonal band, laid on the platform's top face, that reads as one bright line. */
@@ -53,7 +54,7 @@ function hexRing(radius: number, thickness: number, material: THREE.Material) {
 /** The platform: a raised hexagon plate, a cyan ring inset on top, a purple ring round the edge. */
 function platform() {
   const group = new THREE.Group();
-  const stone = new THREE.MeshStandardMaterial({ color: "#232e4a", roughness: 0.4, metalness: 0.45 });
+  const stone = new THREE.MeshStandardMaterial({ color: "#2a3554", roughness: 0.38, metalness: 0.4 });
   const plate = new THREE.Mesh(new THREE.CylinderGeometry(17, 17.2, 2.8, 6), stone);
   plate.position.y = -1.4;
   plate.rotation.y = Math.PI / 6;
@@ -89,7 +90,7 @@ function crown() {
     neon("#4a2ba8", 0.5),
   );
   band.material.side = THREE.DoubleSide;
-  band.position.y = 8.4;
+  band.position.y = 8.3;
   group.add(band);
 
   const cube = neon("#22c8f0", 0.85);
@@ -99,12 +100,12 @@ function crown() {
     const angle = (index / count) * Math.PI * 2;
     const x = Math.sin(angle) * 4.7;
     const z = Math.cos(angle) * 4.7;
-    const block = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.85, 0.85), cube);
-    block.position.set(x, 9.25, z);
+    const block = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.95, 0.95), cube);
+    block.position.set(x, 9.15, z);
     block.rotation.y = angle;
     group.add(block);
     const cap = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.22, 0.95), rim);
-    cap.position.set(x, 9.72, z);
+    cap.position.set(x, 9.68, z);
     cap.rotation.y = angle;
     group.add(cap);
   }
@@ -126,9 +127,9 @@ function wings() {
     canvas.height = 4;
     const ctx = canvas.getContext("2d")!;
     const paint = ctx.createLinearGradient(0, 0, 64, 0);
-    paint.addColorStop(0, "#1aa8c8");
-    paint.addColorStop(0.55, "#5fe0f2");
-    paint.addColorStop(1, "#d6faff");
+    paint.addColorStop(0, "#14a0c4");
+    paint.addColorStop(0.6, "#3fd4ec");
+    paint.addColorStop(1, "#cdf6ff");
     ctx.fillStyle = paint;
     ctx.fillRect(0, 0, 64, 4);
     const texture = new THREE.CanvasTexture(canvas);
@@ -170,19 +171,25 @@ function wings() {
       const t0 = fingers[index][2];
       const a1 = fingers[index + 1][0];
       const t1 = fingers[index + 1][2];
+      // The bottom edge sags between the fingers, so the membrane scallops the way his does.
+      const sagX = (t0[0] + t1[0]) / 2;
+      const sagY = Math.max(t0[1], t1[1]) + 0.9;
       push(a0[0], a0[1]);
       push(a1[0], a1[1]);
-      push(t1[0], t1[1]);
+      push(sagX, sagY);
       push(a0[0], a0[1]);
-      push(t1[0], t1[1]);
+      push(sagX, sagY);
       push(t0[0], t0[1]);
+      push(a1[0], a1[1]);
+      push(t1[0], t1[1]);
+      push(sagX, sagY);
     }
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
     geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
     const membrane = new THREE.Mesh(
       geometry,
-      new THREE.MeshBasicMaterial({ map: gradient, side: THREE.DoubleSide, transparent: true, opacity: 0.96 }),
+      new THREE.MeshBasicMaterial({ map: gradient, side: THREE.DoubleSide, transparent: true, opacity: 0.96, toneMapped: false }),
     );
     membrane.position.z = -2.95;
     wing.add(membrane);
