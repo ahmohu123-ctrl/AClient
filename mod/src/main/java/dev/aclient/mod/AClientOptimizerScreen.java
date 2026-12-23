@@ -147,9 +147,11 @@ public class AClientOptimizerScreen extends Screen {
         boost.y = y;
         items.add(boost);
 
-        if (fpsBefore < 0) {
-            fpsBefore = MinecraftClient.getInstance().getCurrentFps();
-        }
+        // The panel opens on a fresh measurement, so a second visit never shows the
+        // frame rate from the last one as if it were this one.
+        fpsBefore = MinecraftClient.getInstance().getCurrentFps();
+        fpsAfter = -1;
+        appliedAt = 0L;
         focus = Math.min(focus, items.size() - 1);
         AClientHud.log("AClient optimizer panel opened");
     }
@@ -176,6 +178,7 @@ public class AClientOptimizerScreen extends Screen {
 
     private void flipToggle(int index) {
         GameOptions o = options();
+        fpsBefore = MinecraftClient.getInstance().getCurrentFps();
         boolean on = !toggleOn(index);
         switch (index) {
             case TOGGLE_ENTITY:
@@ -202,6 +205,7 @@ public class AClientOptimizerScreen extends Screen {
     /** Applies a preset: the same settings the toggles show, set together. */
     private void applyPreset(int index) {
         GameOptions o = options();
+        fpsBefore = MinecraftClient.getInstance().getCurrentFps();
         preset = index;
         switch (index) {
             case PRESET_BALANCED:
@@ -237,9 +241,6 @@ public class AClientOptimizerScreen extends Screen {
      * not a claim.
      */
     private void markApplied() {
-        if (fpsBefore < 0) {
-            fpsBefore = MinecraftClient.getInstance().getCurrentFps();
-        }
         fpsAfter = -1;
         appliedAt = System.currentTimeMillis();
     }

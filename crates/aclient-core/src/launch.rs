@@ -90,6 +90,12 @@ fn classpath_string(prepared: &Prepared) -> String {
 /// Appends one line to the instance's own launch log. A launch that stops halfway -
 /// while the loader installs, before java is ever started - says so in the file the
 /// launcher and CI both read, instead of only in the window that was watching.
+/// Empties the instance's launch log at the start of a launch, so what the file says
+/// belongs to this attempt. Everything after this point appends.
+pub fn restart_log(instance_dir: &std::path::Path) {
+    let _ = std::fs::write(instance_dir.join("aclient-launch.log"), b"");
+}
+
 pub fn note(instance_dir: &std::path::Path, line: &str) {
     use std::io::Write;
     let path = instance_dir.join("aclient-launch.log");
@@ -188,18 +194,77 @@ pub fn plan(instance: &Instance, account: &Account, prepared: &Prepared, java: &
 
 pub fn start(plan: &LaunchPlan) -> Result<Child> {
     let log_path = plan.working_dir.join("aclient-launch.log");
-    let log = paths::touch(&log_path, |p| std::fs::File::create(p))?;
+    // Appended, not created: the steps the launcher wrote before this point are the
+    // evidence for what happened, and creating the file would throw them away.
+    let log = paths::touch(&log_path, |p| {
+        std::fs::OpenOptions::new().create(true).append(true).open(p)
+    })?;
     let errors = log.try_clone()?;
 
-    let child = Command::new(&plan.program)
-        .args(&plan.args)
+    // Windows gives a process a command line of at most 32767 characters, and a
+    // loader's class path and argument list can pass that. Java reads its arguments
+    // from a file instead, so past that length the game is started that way.
+    let command_len: usize = plan.program.len()
+        + plan.args.iter().map(|argument| argument.len() + 3).sum::<usize>();
+    let mut command = Command::new(&plan.program);
+    if command_len > 30_000 {
+        let args_file = plan.working_dir.join("aclient-java-args.txt");
+        let text = plan
+            .args
+            .iter()
+            .map(|argument| argfile_line(argument))
+            .collect::<Vec<_>>()
+            .join("\n");
+        paths::touch(&args_file, |p| std::fs::write(p, &text))?;
+        note(
+            &plan.working_dir,
+            &format!(
+                "AClient: {command_len} characters of arguments, handed to Java in {}",
+                args_file.display()
+            ),
+        );
+        command.arg(format!("@{}", args_file.display()));
+    } else {
+        command.args(&plan.args);
+    }
+
+    let child = command
         .current_dir(&plan.working_dir)
         .stdout(Stdio::from(log))
         .stderr(Stdio::from(errors))
         .stdin(Stdio::null())
-        .spawn()?;
+        .spawn()
+        .map_err(|error| {
+            Error::msg(format!(
+                "cannot start {} ({command_len} characters of arguments): {error}",
+                plan.program
+            ))
+        })?;
 
     Ok(child)
+}
+
+/// One line of a Java argument file. An argument with a space in it is quoted, and a
+/// backslash or a quote inside a quoted argument is escaped, which is how java reads
+/// an argument file back.
+fn argfile_line(argument: &str) -> String {
+    let needs_quotes = argument.is_empty()
+        || argument
+            .chars()
+            .any(|c| c.is_whitespace() || c == '"' || c == '#' || c == '\\');
+    if !needs_quotes {
+        return argument.to_string();
+    }
+    let mut out = String::with_capacity(argument.len() + 2);
+    out.push('"');
+    for c in argument.chars() {
+        if c == '\\' || c == '"' {
+            out.push('\\');
+        }
+        out.push(c);
+    }
+    out.push('"');
+    out
 }
 
 #[cfg(test)]
