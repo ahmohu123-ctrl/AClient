@@ -94,10 +94,20 @@ fn analyse_crash(instance_dir: &Path, path: &Path, text: &str) -> CrashReport {
     let culprits: Vec<String> = hits.iter().map(|(id, _, _)| id.clone()).collect();
     let culprit_files: Vec<String> = hits.into_iter().map(|(_, file, _)| file).collect();
 
-    let summary = if let Some(first) = named.first().or_else(|| culprits.first()) {
-        let rest = named.len() + culprits.len();
-        if rest > 1 {
-            format!("{first} and {} other mod{} appear in this crash", rest - 1, if rest == 2 { "" } else { "s" })
+    // One mod can be both named and seen in the stack; count it once.
+    let mut involved: Vec<String> = Vec::new();
+    for id in named.iter().chain(culprits.iter()) {
+        if !involved.contains(id) {
+            involved.push(id.clone());
+        }
+    }
+    let summary = if let Some(first) = involved.first() {
+        if involved.len() > 1 {
+            format!(
+                "{first} and {} other mod{} appear in this crash",
+                involved.len() - 1,
+                if involved.len() == 2 { "" } else { "s" }
+            )
         } else {
             format!("{first} appears in this crash")
         }

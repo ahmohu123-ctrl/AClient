@@ -230,7 +230,9 @@ pub fn run() {
             // CI also asks for a self test: the packaged front end calls the real
             // commands and writes what they returned into the Home status line, so
             // the invoke path is proven in the installed app, not just in dev.
-            if std::env::var("ACLIENT_SELFTEST").is_ok() {
+            // Only the exact value "1" runs the chain: any other value is a CI
+            // photograph of the ordinary screens, with no developer readout.
+            if std::env::var("ACLIENT_SELFTEST").as_deref() == Ok("1") {
                 // The webview needs a moment before the front end has loaded, so the
                 // call is made from a thread against a cloned app handle.
                 let handle = app.handle().clone();

@@ -131,6 +131,82 @@ jobs:
           $graphics.Dispose(); $bitmap.Dispose()
           Get-Process AClient -ErrorAction SilentlyContinue | Stop-Process -Force
 
+      - name: Photograph the crash and backup states from real files
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Windows.Forms
+          Add-Type -AssemblyName System.Drawing
+          Add-Type -TypeDefinition @"
+          using System;
+          using System.Runtime.InteropServices;
+          public class NativeWindow3 {
+            [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
+          }
+          "@
+
+          $exe = Get-ChildItem "$env:LOCALAPPDATA\AClient\*.exe" -ErrorAction SilentlyContinue |
+                 Where-Object { $_.Name -notlike "uninstall*" } | Select-Object -First 1
+          if (-not $exe) { throw "AClient executable was not installed" }
+
+          # The self test above created one instance. A crash report, a world and a mod
+          # jar are written into it so the reader, the backup and the strip run on real
+          # files on disk - the app is not told anything is a fixture.
+          $instance = Get-ChildItem "$env:APPDATA\AClient\instances" -Directory -ErrorAction SilentlyContinue |
+                      Sort-Object LastWriteTime -Descending | Select-Object -First 1
+          if (-not $instance) { throw "no instance folder to photograph" }
+          Write-Host "Instance: $($instance.FullName)"
+
+          New-Item -ItemType Directory -Force -Path "$($instance.FullName)\crash-reports" | Out-Null
+          New-Item -ItemType Directory -Force -Path "$($instance.FullName)\mods" | Out-Null
+          New-Item -ItemType Directory -Force -Path "$($instance.FullName)\saves\Survival" | Out-Null
+
+          @'
+          ---- Minecraft Crash Report ----
+          // Ouch.
+
+          Time: 2026-12-23 12:00:00
+          Description: Rendering overlay
+
+          java.lang.NullPointerException: Cannot invoke "net.minecraft.world.level.Level.dimension()" because "level" is null
+          	at net.caffeinemc.mods.sodium.client.render.SodiumWorldRenderer.begin(SodiumWorldRenderer.java:214)
+          	at net.caffeinemc.mods.sodium.client.render.SodiumWorldRenderer.setupTerrain(SodiumWorldRenderer.java:131)
+          	at net.minecraft.client.renderer.LevelRenderer.renderLevel(LevelRenderer.java:1120)
+
+          Suspected Mods: sodium
+          '@ | Set-Content -Path "$($instance.FullName)\crash-reports\crash-2026-12-23_12.00.00-client.txt"
+          Set-Content -Path "$($instance.FullName)\mods\sodium-fabric-0.5.8.jar" -Value "test fixture"
+          Set-Content -Path "$($instance.FullName)\saves\Survival\level.dat" -Value "test fixture"
+
+          Get-Process AClient -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Sleep -Seconds 2
+
+          $screen = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
+          $app = Start-Process -FilePath $exe.FullName -PassThru -Environment @{ ACLIENT_SCREEN = "Home" }
+          Start-Sleep -Seconds 16
+          if ($app.HasExited) { throw "AClient exited with code $($app.ExitCode) opening the crash state" }
+
+          $handle = (Get-Process -Id $app.Id).MainWindowHandle
+          [NativeWindow3]::ShowWindow($handle, 3) | Out-Null
+          Start-Sleep -Seconds 3
+          $bitmap = New-Object System.Drawing.Bitmap $screen.Width, $screen.Height
+          $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+          $graphics.CopyFromScreen($screen.X, $screen.Y, 0, 0, (New-Object System.Drawing.Size $screen.Width, $screen.Height))
+          $bitmap.Save("$PWD\aclient-crash.png", [System.Drawing.Imaging.ImageFormat]::Png)
+          $graphics.Dispose(); $bitmap.Dispose()
+
+          # Profile shows the same instance's backups once a launch has made one.
+          $app2 = Start-Process -FilePath $exe.FullName -PassThru -Environment @{ ACLIENT_SCREEN = "Profile" }
+          Start-Sleep -Seconds 16
+          $handle2 = (Get-Process -Id $app2.Id).MainWindowHandle
+          [NativeWindow3]::ShowWindow($handle2, 3) | Out-Null
+          Start-Sleep -Seconds 3
+          $bitmap2 = New-Object System.Drawing.Bitmap $screen.Width, $screen.Height
+          $graphics2 = [System.Drawing.Graphics]::FromImage($bitmap2)
+          $graphics2.CopyFromScreen($screen.X, $screen.Y, 0, 0, (New-Object System.Drawing.Size $screen.Width, $screen.Height))
+          $bitmap2.Save("$PWD\aclient-profile-state.png", [System.Drawing.Imaging.ImageFormat]::Png)
+          $graphics2.Dispose(); $bitmap2.Dispose()
+          Get-Process AClient -ErrorAction SilentlyContinue | Stop-Process -Force
+
       - name: Upload the screenshot
         uses: actions/upload-artifact@v4
         with:
@@ -138,6 +214,8 @@ jobs:
           path: |
             aclient-window*.png
             aclient-selftest.png
+            aclient-crash.png
+            aclient-profile-state.png
           if-no-files-found: error
 
       - name: Close the app

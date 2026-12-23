@@ -857,7 +857,34 @@ function settings(): HTMLElement {
     const row = el("div", "settings-row");
     const text = el("div", "settings-text");
     text.append(el("div", "settings-title", title), el("div", "settings-sub", sub));
-    row.append(text, el("div", "settings-value ok", value));
+    const state_ = el("div", "settings-value ok", value);
+    row.append(text, state_);
+    // Repair is the one of the four that a person starts by hand, so it is a real
+    // control here and not a description.
+    if (title === "Repair") {
+      const run = el("button", "button", "Repair now");
+      interactive(run, {
+        kind: "secondary",
+        label: "Repair the selected version",
+        onActivate: () => {
+          if (!inTauri()) {
+            state_.textContent = "Needs the Rust side";
+            state_.classList.add("bad");
+            return;
+          }
+          state_.textContent = "Repairing…";
+          state_.classList.remove("ok");
+          api
+            .repair(state.selectedVersion)
+            .then((report) => { state_.textContent = report.message; })
+            .catch((error) => {
+              state_.textContent = String(error instanceof Error ? error.message : error);
+              state_.classList.add("bad");
+            });
+        },
+      });
+      row.append(run);
+    }
     built.appendChild(row);
   });
 
@@ -1167,6 +1194,9 @@ load().then(render).catch(render);
 // into the Home status line, which the runner photographs. It never runs on its own.
 (window as unknown as { __aclientSelftest: () => Promise<string> }).__aclientSelftest = async () => {
   const steps: string[] = [];
+  // The readout only exists while the self test is running: it is not part of the
+  // player's status line and never appears in an ordinary launch.
+  document.body.classList.add("selftest");
   const say = (text: string) => {
     steps.push(text);
     const line = document.querySelector(".stage-status");

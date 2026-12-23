@@ -1070,5 +1070,17 @@ body {
 .server-check { font-size: 11px; color: #8d9bab; }
 .server-check.bad { color: #ffb4a2; }
 
-/* the self-test line can be long: it wraps inside the stage instead of running off it */
-.stage-status { max-width: 620px; line-height: 1.5; text-align: center; }
+/* the status line stays inside the content column and wraps there */
+.stage-status {
+  max-width: 100%;
+  line-height: 1.5;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+/* The self-test readout is a developer line: it exists only while the self test
+   runs, and it wraps inside the column rather than bleeding into the sidebar. */
+body:not(.selftest) .stage-status { max-width: 560px; }
+.selftest .stage-center { max-width: 100%; padding-inline: 18px; }
+.selftest .stage-status { font-size: 10.5px; letter-spacing: 0.04em; }
+.settings-value.bad { color: #ffb4a2; }
