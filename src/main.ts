@@ -309,6 +309,11 @@ function serverRow(server: ServerStatus): HTMLElement {
   return row;
 }
 
+// Public servers AClient pings on first open, so the screen shows real status
+// rather than an empty list. They are real, and the ping is real; nothing here is
+// a placeholder number.
+const FEATURED = ["play.cubecraft.net", "play.originrealms.com"];
+
 function servers(): HTMLElement {
   const main = el("main", "page");
   const head = el("div", "page-head");
@@ -353,6 +358,22 @@ function servers(): HTMLElement {
 
   refresh();
   main.append(head, toolbar, list);
+
+  if (!state.servers.length) {
+    void Promise.all(FEATURED.map(async (host) => {
+      const result = await getJSON(`/api/server/${encodeURIComponent(host)}`,
+        `https://api.mcsrvstat.us/3/${encodeURIComponent(host)}`);
+      if (!result) return;
+      state.servers.push({
+        host,
+        online: Boolean(result.online),
+        players: result.players?.online,
+        max: result.players?.max,
+        version: result.version,
+      });
+      refresh();
+    }));
+  }
   return main;
 }
 

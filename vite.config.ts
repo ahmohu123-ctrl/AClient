@@ -26,6 +26,18 @@ function liveData(): Plugin {
         await json(res, "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json", {});
       });
 
+      // A real ping, proxied so the browser is not blocked by CORS in dev. The
+      // packaged app does the same call from Rust.
+      server.middlewares.use("/api/server", async (req, res) => {
+        const host = (req.url ?? "").replace(/^\//, "").split("?")[0];
+        if (!host) {
+          res.statusCode = 400;
+          res.end(JSON.stringify({ error: "no host" }));
+          return;
+        }
+        await json(res, `https://api.mcsrvstat.us/3/${encodeURIComponent(host)}`, {});
+      });
+
       server.middlewares.use("/api/modrinth/mods", async (req, res) => {
         const url = new URL(req.url ?? "/", "http://localhost");
         const version = url.searchParams.get("version");
