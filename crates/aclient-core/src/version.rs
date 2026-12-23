@@ -125,6 +125,10 @@ pub struct Rule {
 pub struct RuleOs {
     #[serde(default)]
     pub name: Option<String>,
+    /// "x86" for a 32-bit machine, "arm64" for Apple silicon. A rule that names an
+    /// architecture must not apply to a machine with another one.
+    #[serde(default)]
+    pub arch: Option<String>,
 }
 
 impl Rule {
@@ -136,8 +140,19 @@ impl Rule {
         } else {
             "linux"
         };
+        let current_arch = if cfg!(target_arch = "x86") {
+            "x86"
+        } else if cfg!(target_arch = "aarch64") {
+            "arm64"
+        } else {
+            "x86_64"
+        };
         match &self.os {
-            Some(os) => os.name.as_deref().map(|name| name == current).unwrap_or(true),
+            Some(os) => {
+                let os_matches = os.name.as_deref().map(|name| name == current).unwrap_or(true);
+                let arch_matches = os.arch.as_deref().map(|arch| arch == current_arch).unwrap_or(true);
+                os_matches && arch_matches
+            }
             None => true,
         }
     }
@@ -304,13 +319,13 @@ pub fn prepare(summary: &VersionSummary) -> Result<Prepared> {
             let target = library_path(&library.name)?;
             download(&client, &artifact.url, &target)?;
             // From 1.19 on, the native libraries are not a separate "natives" map: each
-            // one is its own library with a natives-<os> classifier. Those jars belong on
-            // the library path unpacked, not on the class path.
+            // one is its own library with a natives-<os> classifier. They are unpacked
+            // where the library path looks, and also kept on the class path, because
+            // newer versions bootstrap their natives from there themselves.
             if library.name.split(':').nth(3).is_some_and(|classifier| classifier.starts_with("natives")) {
                 extract_natives(&target, &natives_dir)?;
-            } else {
-                classpath.push(target);
             }
+            classpath.push(target);
         }
 
         // Native libraries are shipped as classifiers and unpacked into the version
@@ -333,6 +348,8 @@ pub fn prepare(summary: &VersionSummary) -> Result<Prepared> {
             }
         }
     }
+
+    mirror_natives(&natives_dir)?;
 
     let asset_index = version
         .asset_index
@@ -397,6 +414,29 @@ pub fn prepare_loaded(summary: &VersionSummary, loader: &str) -> Result<Prepared
         prepared.loader = Some(format!("fabric {loader_version}"));
     }
     Ok(prepared)
+}
+
+/// From 26.x on, a version's arguments point java.library.path at `<natives>/java`
+/// while older versions point it at `<natives>` itself. The same files answer both,
+/// so they are unpacked once and mirrored into the subfolder.
+fn mirror_natives(natives_dir: &Path) -> Result<()> {
+    let java_dir = natives_dir.join("java");
+    if !natives_dir.is_dir() {
+        return Ok(());
+    }
+    std::fs::create_dir_all(&java_dir)?;
+    for entry in std::fs::read_dir(natives_dir)? {
+        let entry = entry?;
+        if !entry.file_type()?.is_file() {
+            continue;
+        }
+        let target = java_dir.join(entry.file_name());
+        if target.is_file() {
+            continue;
+        }
+        std::fs::copy(entry.path(), &target)?;
+    }
+    Ok(())
 }
 
 fn extract_natives(archive: &Path, target: &Path) -> Result<()> {
