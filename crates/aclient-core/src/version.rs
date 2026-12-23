@@ -200,14 +200,14 @@ pub(crate) fn download(client: &reqwest::blocking::Client, url: &str, target: &P
         return Ok(());
     }
     if let Some(parent) = target.parent() {
-        std::fs::create_dir_all(parent)?;
+        std::fs::create_dir_all(paths::long(parent))?;
     }
     let mut response = client.get(url).send()?.error_for_status()?;
     let temp = target.with_extension("part");
-    let mut file = std::fs::File::create(&temp)?;
+    let mut file = std::fs::File::create(paths::long(&temp))?;
     std::io::copy(&mut response, &mut file)?;
     file.flush()?;
-    std::fs::rename(&temp, target)?;
+    std::fs::rename(paths::long(&temp), paths::long(target))?;
     Ok(())
 }
 

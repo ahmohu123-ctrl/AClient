@@ -102,7 +102,7 @@ pub fn loader_classpath(jar: &Path, libraries: &Path) -> Result<Vec<PathBuf>> {
 pub fn run(installer: &Installer, prepared: &mut Prepared, runtime: &JavaRuntime) -> Result<()> {
     let client = version::http()?;
     let temp = paths::root().join("installer-temp");
-    std::fs::create_dir_all(&temp)?;
+    std::fs::create_dir_all(paths::long(&temp))?;
 
     let mut data: HashMap<String, String> = HashMap::new();
     for (key, sides) in &installer.profile.data {
@@ -180,9 +180,9 @@ pub fn run(installer: &Installer, prepared: &mut Prepared, runtime: &JavaRuntime
             if let Some(patched) = data.get("PATCHED").map(PathBuf::from) {
                 if patched.is_file() {
                     if let Some(parent) = wanted.parent() {
-                        std::fs::create_dir_all(parent)?;
+                        std::fs::create_dir_all(paths::long(parent))?;
                     }
-                    std::fs::copy(&patched, &wanted)?;
+                    std::fs::copy(paths::long(&patched), paths::long(&wanted))?;
                 }
             }
             if !wanted.is_file() {
