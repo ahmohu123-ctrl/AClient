@@ -240,37 +240,67 @@ function modCard(mod: ModHit): HTMLElement {
   icon.loading = "lazy";
 
   const body = el("div", "mod-body");
-  body.append(el("div", "mod-title", mod.title),
-    el("div", "mod-author", `by ${mod.author}`),
-    el("div", "mod-desc", mod.description || ""),
-    el("div", "mod-meta", `${compact(mod.downloads)} downloads`));
+  const titleRow = el("div", "mod-title-row");
+  titleRow.append(el("span", "mod-title", mod.title),
+    el("span", "mod-version", state.selectedVersion + " · mod"));
+  body.append(titleRow, el("div", "mod-desc", mod.description || ""));
 
-  const action = el("button", "mod-install", "Install");
-  interactive(action, {
-    kind: "secondary",
-    label: `Install ${mod.title}`,
+  const controls = el("div", "mod-controls");
+  const gear = el("button", "mod-gear", "⚙");
+  interactive(gear, { kind: "secondary", label: `Settings for ${mod.title}` });
+  const toggle = el("button", "mod-toggle", "");
+  toggle.setAttribute("role", "switch");
+  toggle.setAttribute("aria-checked", "false");
+  interactive(toggle, {
+    kind: "toggle",
+    label: `Enable ${mod.title}`,
     onActivate: () => {
-      action.textContent = "Installed";
-      action.classList.add("done");
+      const on = toggle.classList.toggle("on");
+      toggle.setAttribute("aria-checked", on ? "true" : "false");
     },
   });
+  controls.append(gear, toggle);
 
-  card.append(icon, body, action);
+  card.append(icon, body, controls);
   interactive(card, { kind: "card", label: mod.title });
   return card;
 }
 
 function mods(): HTMLElement {
-  const main = el("main", "page");
-  const head = el("div", "page-head");
-  head.append(el("h1", "page-title", "Mods"), el("p", "page-sub", "Real projects from Modrinth, for the version you have selected"));
+  // His Mods Manager (37727): the artwork runs edge to edge behind everything, the
+  // title and account chip sit on it, then the search row, the filter chips, and a
+  // grid that fills the window - cards wide and short, no dead space at the sides or
+  // the bottom.
+  const main = el("main", "page page-fill page-mods");
+  if (state.screenshot) main.style.setProperty("--stage-image", `url(${state.screenshot})`);
 
-  const search = el("input", "search") as HTMLInputElement;
-  search.placeholder = "Search Modrinth";
-  search.type = "search";
+  const head = el("div", "page-head page-head-fill");
+  const titles = el("div", "page-titles");
+  titles.append(el("h1", "page-title", "Mods Manager"),
+    el("p", "page-sub", "Manage your installed mods and client-side enhancements"));
+  head.append(titles, accountChip());
 
   const toolbar = el("div", "toolbar");
-  toolbar.append(search, el("span", "chip", "Fabric"), el("span", "chip", state.selectedVersion));
+  const search = el("input", "search") as HTMLInputElement;
+  search.placeholder = "Search mods…";
+  search.type = "search";
+  const add = el("button", "add-mod", "+  Add Mod");
+  interactive(add, { kind: "primary", label: "Add a mod" });
+  toolbar.append(search, add);
+
+  const chips = el("div", "chips");
+  ["All Mods", "Performance", "PvP", "HUD", "Visuals", "Installed"].forEach((label, index) => {
+    const chip = el("button", "filter-chip" + (index === 0 ? " active" : ""), label);
+    interactive(chip, {
+      kind: "chip",
+      label,
+      onActivate: () => {
+        chips.querySelectorAll(".filter-chip").forEach((node) => node.classList.remove("active"));
+        chip.classList.add("active");
+      },
+    });
+    chips.appendChild(chip);
+  });
 
   const grid = el("div", "mod-grid");
   state.mods.forEach((mod) => grid.appendChild(modCard(mod)));
@@ -283,16 +313,13 @@ function mods(): HTMLElement {
       .forEach((m) => grid.appendChild(modCard(m)));
   });
 
-  main.append(head, toolbar, grid);
-  return main;
-}
+  const footer = el("div", "page-footer");
+  footer.append(el("span", "", `${state.mods.length} mods listed`),
+    el("span", "sep", "•"), el("span", "", `Fabric ${state.selectedVersion}`),
+    el("span", "sep", "•"), el("span", "", "Check for Updates"));
 
-function modsPanel(): HTMLElement {
-  const panel = el("aside", "panel panel-plain");
-  const head = el("div", "panel-head");
-  head.append(el("span", "panel-title", "Installed"), el("span", "panel-count", "0"));
-  panel.append(head, el("div", "panel-empty", "Nothing installed in this instance yet. Installed mods appear here with their version and whether an update exists."));
-  return panel;
+  main.append(head, toolbar, chips, grid, footer);
+  return main;
 }
 
 // -------------------------------------------------------------- servers
@@ -507,9 +534,7 @@ function profile(): HTMLElement {
 
 // ---------------------------------------------------------------- shell
 
-function panelFor(screen: Screen): HTMLElement {
-  if (screen === "Mods") return modsPanel();
-
+function panelFor(_screen: Screen): HTMLElement {
   const panel = el("aside", "panel");
   const character = el("div", "character");
   character.append(el("div", "character-empty", "Your skin appears here"), el("div", "platform"));

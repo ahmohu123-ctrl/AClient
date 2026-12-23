@@ -608,3 +608,126 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .vfx-screen { display: none; }
 }
+
+/* --------------------------------------------------- fill-the-window pages */
+
+.page-fill {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+  background-image:
+    linear-gradient(180deg, rgba(8, 14, 22, 0.72), rgba(6, 10, 16, 0.88)),
+    var(--stage-image, none);
+  background-size: cover;
+  background-position: center;
+}
+
+.page-head-fill { align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.page-titles { display: flex; flex-direction: column; gap: 2px; }
+.page-head-fill .account { position: static; }
+
+.page-mods .toolbar { margin-bottom: 12px; gap: 14px; }
+.page-mods .search { flex: 0 1 340px; height: 36px; border-radius: 10px; }
+
+.add-mod {
+  margin-left: auto;
+  height: 36px;
+  padding: 0 18px;
+  border-radius: 10px;
+  border: 0;
+  color: #fff;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  background: linear-gradient(96deg, #29c9df 0%, #4f8fe6 45%, #8341dc 100%);
+  box-shadow: 0 6px 20px rgba(41, 201, 223, 0.28);
+}
+
+.chips { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+
+.filter-chip {
+  height: 30px;
+  padding: 0 14px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(255, 255, 255, 0.045);
+  color: #b9c6d4;
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.filter-chip.active {
+  color: #8ffcff;
+  border-color: rgba(87, 247, 249, 0.55);
+  background: rgba(41, 201, 223, 0.12);
+}
+
+/* the grid takes every pixel that is left: columns fill the width, rows fill the
+   height, so there is no dead space at the sides or the bottom */
+.mod-grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  grid-auto-rows: minmax(96px, 1fr);
+  gap: 14px;
+  align-content: stretch;
+  overflow-y: auto;
+}
+
+.mod-card {
+  display: grid;
+  grid-template-columns: 52px 1fr auto;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 13px;
+  background: rgba(18, 25, 36, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.mod-icon { width: 52px; height: 52px; border-radius: 10px; object-fit: cover; background: #16202c; }
+.mod-body { min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.mod-title-row { display: flex; align-items: baseline; gap: 8px; }
+.mod-title { font-size: 14px; font-weight: 700; }
+.mod-version { font-size: 11.5px; color: #8d9bab; }
+.mod-desc { font-size: 12px; line-height: 1.4; color: #8b98a6;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+.mod-controls { display: flex; align-items: center; gap: 10px; }
+.mod-gear {
+  width: 26px; height: 26px; border-radius: 7px; border: 0; cursor: pointer;
+  background: transparent; color: #93a2b1; font-size: 15px; line-height: 1;
+}
+
+.mod-toggle {
+  width: 34px; height: 18px; border-radius: 9px; border: 1px solid rgba(255,255,255,0.12);
+  background: rgba(255,255,255,0.10); cursor: pointer; position: relative; padding: 0;
+}
+
+.mod-toggle::after {
+  content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px;
+  border-radius: 50%; background: #cfdae6; transition: transform 160ms cubic-bezier(0.22,0.61,0.36,1), background 160ms;
+}
+
+.mod-toggle.on { background: rgba(41, 201, 223, 0.35); border-color: rgba(87,247,249,0.6); }
+.mod-toggle.on::after { transform: translateX(16px); background: #8ffcff; }
+
+.page-footer {
+  display: flex; align-items: center; gap: 8px; padding-top: 10px;
+  font-size: 11.5px; color: #8d9bab;
+}
+
+.page-footer .sep { color: #4d5a68; }
+
+/* title and version never wrap: the title truncates first */
+.mod-title-row { flex-wrap: nowrap; min-width: 0; }
+.mod-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mod-version { white-space: nowrap; flex: none; }
+
+/* a row that runs past the fold reads as "more below" rather than as a clipped card */
+.mod-grid { -webkit-mask-image: linear-gradient(180deg, #000 0, #000 calc(100% - 18px), transparent 100%);
+  mask-image: linear-gradient(180deg, #000 0, #000 calc(100% - 18px), transparent 100%); }
