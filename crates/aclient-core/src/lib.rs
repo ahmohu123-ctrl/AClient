@@ -7,6 +7,7 @@
 pub mod auth;
 pub mod db;
 pub mod features;
+pub mod install;
 pub mod java;
 pub mod launch;
 pub mod paths;

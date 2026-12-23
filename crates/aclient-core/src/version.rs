@@ -178,7 +178,7 @@ pub fn allowed(rules: &[Rule]) -> bool {
         .unwrap_or(false)
 }
 
-fn http() -> Result<reqwest::blocking::Client> {
+pub(crate) fn http() -> Result<reqwest::blocking::Client> {
     reqwest::blocking::Client::builder()
         .user_agent("AClient/0.1 (launcher)")
         .build()
@@ -195,7 +195,7 @@ pub fn version_json(url: &str) -> Result<VersionJson> {
     Ok(client.get(url).send()?.error_for_status()?.json()?)
 }
 
-fn download(client: &reqwest::blocking::Client, url: &str, target: &Path) -> Result<()> {
+pub(crate) fn download(client: &reqwest::blocking::Client, url: &str, target: &Path) -> Result<()> {
     if target.is_file() {
         return Ok(());
     }
@@ -211,7 +211,7 @@ fn download(client: &reqwest::blocking::Client, url: &str, target: &Path) -> Res
     Ok(())
 }
 
-fn library_path(name: &str) -> Result<PathBuf> {
+pub(crate) fn library_path(name: &str) -> Result<PathBuf> {
     // group:artifact:version[:classifier]
     let parts: Vec<&str> = name.split(':').collect();
     if parts.len() < 3 {
@@ -273,7 +273,7 @@ pub fn fabric_loader_version() -> Result<String> {
         .ok_or_else(|| Error::msg("Fabric did not list a loader version"))
 }
 
-fn maven_path(name: &str) -> Result<String> {
+pub(crate) fn maven_path(name: &str) -> Result<String> {
     let parts: Vec<&str> = name.split(':').collect();
     if parts.len() < 3 {
         return Err(Error::msg(format!("unexpected library name {name}")));
@@ -298,6 +298,9 @@ pub struct Prepared {
     pub version: VersionJson,
     /// "fabric 0.16.9" once a loader is laid on top of the vanilla version.
     pub loader: Option<String>,
+    /// Set when the loader's install is a program to run, the way Forge and NeoForge
+    /// do it; Fabric needs none.
+    pub loader_install: Option<crate::install::Installer>,
 }
 
 pub fn prepare(summary: &VersionSummary) -> Result<Prepared> {
@@ -378,6 +381,7 @@ pub fn prepare(summary: &VersionSummary) -> Result<Prepared> {
         java_major,
         version,
         loader: None,
+        loader_install: None,
     })
 }
 
@@ -390,6 +394,7 @@ pub fn prepare_loaded(summary: &VersionSummary, loader: &str) -> Result<Prepared
     let client = http()?;
     let game = prepared.version_id.clone();
 
+    let mut install: Option<crate::install::Installer> = None;
     let (profile, label) = if loader.eq_ignore_ascii_case("fabric") {
         let version = fabric_loader_version()?;
         let url = format!("{FABRIC_META}/versions/loader/{game}/{version}/profile/json");
@@ -406,7 +411,12 @@ pub fn prepare_loaded(summary: &VersionSummary, loader: &str) -> Result<Prepared
             &game,
         )?;
         let installer = format!("{NEOFORGE_MAVEN}/net/neoforged/neoforge/{version}/neoforge-{version}-installer.jar");
-        let profile = profile_from_installer(&client, &installer, &format!("neoforge-{version}"))?;
+        let (profile, jar) = profile_from_installer(&client, &installer, &format!("neoforge-{version}"))?;
+        install = Some(crate::install::Installer {
+            profile: crate::install::read_profile(&jar)?,
+            jar,
+            maven: NEOFORGE_MAVEN.to_string(),
+        });
         (profile, format!("neoforge {version}"))
     } else if loader.eq_ignore_ascii_case("forge") {
         // Forge numbers its builds <game>-<build>, and a game version it has not
@@ -420,13 +430,19 @@ pub fn prepare_loaded(summary: &VersionSummary, loader: &str) -> Result<Prepared
             &game,
         )?;
         let installer = format!("{FORGE_MAVEN}/net/minecraftforge/forge/{version}/forge-{version}-installer.jar");
-        let profile = profile_from_installer(&client, &installer, &format!("forge-{version}"))?;
+        let (profile, jar) = profile_from_installer(&client, &installer, &format!("forge-{version}"))?;
+        install = Some(crate::install::Installer {
+            profile: crate::install::read_profile(&jar)?,
+            jar,
+            maven: FORGE_MAVEN.to_string(),
+        });
         (profile, format!("forge {version}"))
     } else {
         return Ok(prepared);
     };
 
     lay_profile(&client, &mut prepared, profile, label)?;
+    prepared.loader_install = install;
     Ok(prepared)
 }
 
@@ -467,7 +483,7 @@ fn profile_from_installer(
     client: &reqwest::blocking::Client,
     installer_url: &str,
     file_name: &str,
-) -> Result<LoaderProfile> {
+) -> Result<(LoaderProfile, PathBuf)> {
     let target = paths::libraries().join("loaders").join(format!("{file_name}.jar"));
     download(client, installer_url, &target)?;
     let archive = std::fs::File::open(&target)?;
@@ -477,7 +493,7 @@ fn profile_from_installer(
         .map_err(|_| Error::msg(format!("{file_name} carries no version profile")))?;
     let mut text = String::new();
     std::io::Read::read_to_string(&mut entry, &mut text)?;
-    Ok(serde_json::from_str(&text)?)
+    Ok((serde_json::from_str(&text)?, target))
 }
 
 fn lay_profile(

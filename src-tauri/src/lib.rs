@@ -3,7 +3,7 @@
 //! The shell is a thin translation layer: every command here is one user-visible
 //! operation and does its work in `aclient-core`, which knows nothing about Tauri.
 
-use aclient_core::{auth, db, features, java, launch, version};
+use aclient_core::{install, auth, db, features, java, launch, version};
 use chrono::Utc;
 use serde::Serialize;
 use std::sync::Mutex;
@@ -153,6 +153,11 @@ fn instance_launch(state: State<AppState>, id: String) -> Result<serde_json::Val
     // The runtime this version needs, downloaded into AClient's own folder when the
     // machine does not have it.
     let runtime = java::ensure_for(prepared.java_major).map_err(|error| error.to_string())?;
+    // A Forge-family loader installs by running the installer's own programs on the
+    // vanilla jar; until that has happened the loader will not start.
+    if let Some(installer) = &prepared.loader_install {
+        install::run(installer, &prepared, &runtime).map_err(|error| error.to_string())?;
+    }
     let plan = launch::plan(&instance, &account, &prepared, &runtime).map_err(|error| error.to_string())?;
     let child = launch::start(&plan).map_err(|error| error.to_string())?;
 
