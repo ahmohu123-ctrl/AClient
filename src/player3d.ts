@@ -55,29 +55,29 @@ function hexRing(radius: number, thickness: number, material: THREE.Material) {
 function platform() {
   const group = new THREE.Group();
   const stone = new THREE.MeshStandardMaterial({ color: "#55658c", roughness: 0.32, metalness: 0.25 });
-  const plate = new THREE.Mesh(new THREE.CylinderGeometry(20.0, 20.4, 2.8, 6), stone);
-  plate.position.y = -1.4;
+  const plate = new THREE.Mesh(new THREE.CylinderGeometry(14.2, 14.6, 2.2, 6), stone);
+  plate.position.y = -1.1;
   plate.rotation.y = Math.PI / 6;
   group.add(plate);
 
   const topFace = new THREE.Mesh(
-    new THREE.CylinderGeometry(19.9, 19.9, 0.12, 6),
+    new THREE.CylinderGeometry(14.1, 14.1, 0.12, 6),
     new THREE.MeshStandardMaterial({ color: "#66779f", roughness: 0.3, metalness: 0.4 }),
   );
   topFace.position.y = 0.02;
   topFace.rotation.y = Math.PI / 6;
   group.add(topFace);
 
-  const cyan = hexRing(15.6, 1.0, neon("#3ff0ff", 2.4));
+  const cyan = hexRing(10.9, 0.8, neon("#3ff0ff", 2.4));
   cyan.position.y = 0.1;
   group.add(cyan);
 
   const purple = new THREE.Mesh(
-    new THREE.CylinderGeometry(20.4, 20.4, 0.55, 6, 1, true),
+    new THREE.CylinderGeometry(14.6, 14.6, 0.45, 6, 1, true),
     neon("#8a5cff", 1.5),
   );
-  const spill = new THREE.PointLight(0x8a5cff, 34, 56);
-  spill.position.set(0, 2.4, 0);
+  const spill = new THREE.PointLight(0x8a5cff, 26, 44);
+  spill.position.set(0, 1.8, 0);
   purple.position.y = -0.35;
   purple.rotation.y = Math.PI / 6;
   group.add(purple);
@@ -86,7 +86,7 @@ function platform() {
 }
 
 /** The crown: a purple base band with tall cyan spikes standing round it. */
-function crown() {
+function crown(card = false) {
   const group = new THREE.Group();
   const band = new THREE.Mesh(
     new THREE.CylinderGeometry(5.9, 6.0, 2.2, 22, 1, true),
@@ -98,8 +98,10 @@ function crown() {
 
   // Tall spikes with clear gaps between them, so the silhouette reads as a crown
   // from across the room instead of a bright band.
-  const spike = neon("#22d0ff", 1.4);
-  const rim = neon("#d8fbff", 1.1);
+  // On the rail the spikes are the bright cyan ones. On the card the same crown has to
+  // read as violet, so its spikes lose most of the emissive and keep the base colour.
+  const spike = card ? neon("#6b3cf0", 0.28) : neon("#22d0ff", 1.4);
+  const rim = card ? neon("#b79bff", 0.4) : neon("#d8fbff", 1.1);
   const count = 10;
   for (let index = 0; index < count; index += 1) {
     const angle = (index / count) * Math.PI * 2;
@@ -116,14 +118,16 @@ function crown() {
     group.add(tip);
   }
 
-  const shine = new THREE.PointLight(0x6ef8ff, 7, 13);
-  shine.position.set(0, 10.6, 0);
-  group.add(shine);
+  if (!card) {
+    const shine = new THREE.PointLight(0x6ef8ff, 7, 13);
+    shine.position.set(0, 10.6, 0);
+    group.add(shine);
+  }
   return group;
 }
 
 /** The wings: a dark arm along the top edge, four curved fingers, glowing membrane between. */
-function wings() {
+function wings(card = false) {
   const group = new THREE.Group();
   const spine = new THREE.MeshStandardMaterial({ color: "#120c26", roughness: 0.65, metalness: 0.2 });
   const tipGlow = neon("#e070ff", 2.2);
@@ -133,10 +137,19 @@ function wings() {
     canvas.height = 4;
     const ctx = canvas.getContext("2d")!;
     const paint = ctx.createLinearGradient(0, 0, 64, 0);
-    paint.addColorStop(0, "#9fe6f2");
-    paint.addColorStop(0.34, "#3b8fc8");
-    paint.addColorStop(0.62, "#7fdcf0");
-    paint.addColorStop(1, "#c2f4fc");
+    // The card's wings need deeper colour than the rail's: the same membrane washed out
+    // to near-white against the dark card, so the card uses a saturated version.
+    if (card) {
+      paint.addColorStop(0, "#6fd8ee");
+      paint.addColorStop(0.34, "#1c6fa8");
+      paint.addColorStop(0.62, "#3fb8dc");
+      paint.addColorStop(1, "#8fe8f8");
+    } else {
+      paint.addColorStop(0, "#9fe6f2");
+      paint.addColorStop(0.34, "#3b8fc8");
+      paint.addColorStop(0.62, "#7fdcf0");
+      paint.addColorStop(1, "#c2f4fc");
+    }
     ctx.fillStyle = paint;
     ctx.fillRect(0, 0, 64, 4);
     const texture = new THREE.CanvasTexture(canvas);
@@ -262,13 +275,26 @@ function wings() {
   return group;
 }
 
+/** How each cosmetic is lit for its card: bright enough to read, not blown to white. */
+const ART_TUNE: Record<string, { exposure: number; bloom: number; threshold: number }> = {
+  wings: { exposure: 1.2, bloom: 0.5, threshold: 1.0 },
+  crown: { exposure: 1.5, bloom: 0.5, threshold: 0.95 },
+  halo: { exposure: 1.5, bloom: 0.9, threshold: 0.85 },
+  lantern: { exposure: 1.9, bloom: 1.1, threshold: 0.8 },
+  cape: { exposure: 1.7, bloom: 0.6, threshold: 0.9 },
+  cloak: { exposure: 1.8, bloom: 0.7, threshold: 0.85 },
+};
+
+/** How much of the card each object should fill: a wide pair of wings can go bigger than a cube. */
+const ART_FILL: Record<string, number> = { wings: 2.15, crown: 1.85, halo: 1.8, cape: 1.7, cloak: 1.6 };
+
 /** One shared cache of cosmetic card art: the same geometry, lit the same way. */
 const artCache = new Map<string, string>();
 
 /** The object a cosmetic is, in 3D, for its card art. */
 function cosmeticObject(kind: string): THREE.Object3D | null {
-  if (kind === "wings") return wings();
-  if (kind === "crown") return crown();
+  if (kind === "wings") return wings(true);
+  if (kind === "crown") return crown(true);
   if (kind === "halo") {
     const group = new THREE.Group();
     const ring = new THREE.Mesh(new THREE.TorusGeometry(1, 0.11, 14, 48), neon("#57f7f9", 2.4));
@@ -342,7 +368,8 @@ export function cosmeticRender(kind: string): string | null {
     renderer.setSize(220, 165, false);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.75;
+    const tune = ART_TUNE[kind] ?? { exposure: 1.75, bloom: 1.0, threshold: 0.8 };
+    renderer.toneMappingExposure = tune.exposure;
     renderer.setClearColor(0x000000, 1);
 
     const scene = new THREE.Scene();
@@ -359,7 +386,8 @@ export function cosmeticRender(kind: string): string | null {
     const size = first.getSize(new THREE.Vector3());
     // Width and height decide the framing: depth only tilts the object, and a wing's
     // depth would otherwise shrink it to nothing.
-    object.scale.multiplyScalar(1.7 / Math.max(size.x, size.y));
+    const fill = ART_FILL[kind] ?? 1.7;
+    object.scale.multiplyScalar(fill / Math.max(size.x, size.y));
     object.updateMatrixWorld(true);
     const second = new THREE.Box3().setFromObject(object);
     object.position.sub(second.getCenter(new THREE.Vector3()));
@@ -373,7 +401,7 @@ export function cosmeticRender(kind: string): string | null {
     composer.setSize(220, 165);
     composer.addPass(new RenderPass(scene, camera));
     const buffer = renderer.getDrawingBufferSize(new THREE.Vector2());
-    composer.addPass(new UnrealBloomPass(buffer.clone(), 1.0, 0.45, 0.8));
+    composer.addPass(new UnrealBloomPass(buffer.clone(), tune.bloom, 0.45, tune.threshold));
     composer.render();
 
     // The bloom renders on black; add it over the card's own colour, so the glow spills
@@ -414,7 +442,7 @@ function shadowTexture() {
 /** A three.js render of the player model. Returns null when WebGL is not available. */
 export function player3d(options: Options): HTMLCanvasElement | null {
   const canvas = document.createElement("canvas");
-  canvas.className = "model-canvas";
+  canvas.className = "model-canvas model-canvas-3d";
   canvas.tabIndex = 0;
   let renderer: THREE.WebGLRenderer;
   try {
@@ -437,14 +465,14 @@ export function player3d(options: Options): HTMLCanvasElement | null {
   // and his panel is a mid blue-grey.
   const backdrop = new THREE.Mesh(
     new THREE.PlaneGeometry(900, 900),
-    new THREE.MeshBasicMaterial({ color: 0x1c2836, toneMapped: false, depthWrite: false }),
+    new THREE.MeshBasicMaterial({ color: 0x262d36, toneMapped: false, depthWrite: false }),
   );
   backdrop.position.set(0, 24, -70);
   scene.add(backdrop);
 
   const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 400);
-  camera.position.set(20.3, 33.2, 91.3);
-  camera.lookAt(0, 14.8, 0);
+  camera.position.set(9, 28, 74);
+  camera.lookAt(0, 15, 0);
 
   // Dark and contrasty: a low ambient so the neon carries the figure, one key, one rim.
   scene.add(new THREE.AmbientLight(0x4a5c84, 2.5));
@@ -463,7 +491,10 @@ export function player3d(options: Options): HTMLCanvasElement | null {
 
   const player = new PlayerObject();
   player.skin.modelType = "default";
-  player.position.y = 18;
+  // No cape mesh unless a cape is equipped: its blank texture showed as a pale
+  // sliver at the shoulder.
+  player.cape.visible = false;
+  player.position.y = 16;
   // skinview3d carries its own copy of three's types, so the object graphs are cast at the seam.
   figure.add(player as unknown as any);
 
@@ -475,28 +506,50 @@ export function player3d(options: Options): HTMLCanvasElement | null {
   const stage = new THREE.Group();
   stage.add(platform());
 
-  // A soft shaft of light behind the figure, the way his has one.
+  // A soft cone of light standing on the plate behind the figure, the way his has one.
   const shaftCanvas = document.createElement("canvas");
   shaftCanvas.width = 64;
   shaftCanvas.height = 128;
   const shaftCtx = shaftCanvas.getContext("2d")!;
-  const shaftPaint = shaftCtx.createRadialGradient(32, 64, 2, 32, 64, 30);
-  shaftPaint.addColorStop(0, "rgba(150, 232, 255, 0.5)");
-  shaftPaint.addColorStop(0.5, "rgba(150, 232, 255, 0.24)");
-  shaftPaint.addColorStop(1, "rgba(130, 226, 255, 0)");
+  const shaftPaint = shaftCtx.createLinearGradient(0, 128, 0, 0);
+  shaftPaint.addColorStop(0, "rgba(150, 232, 255, 0.30)");
+  shaftPaint.addColorStop(0.35, "rgba(150, 232, 255, 0.13)");
+  shaftPaint.addColorStop(1, "rgba(140, 226, 255, 0)");
   shaftCtx.fillStyle = shaftPaint;
   shaftCtx.fillRect(0, 0, 64, 128);
+  const shaftSide = shaftCtx.createLinearGradient(0, 0, 64, 0);
+  shaftSide.addColorStop(0, "rgba(0,0,0,0)");
+  shaftSide.addColorStop(0.3, "rgba(0,0,0,1)");
+  shaftSide.addColorStop(0.7, "rgba(0,0,0,1)");
+  shaftSide.addColorStop(1, "rgba(0,0,0,0)");
+  shaftCtx.globalCompositeOperation = "destination-in";
+  shaftCtx.fillStyle = shaftSide;
+  shaftCtx.fillRect(0, 0, 64, 128);
+
+  const shaftHalfBottom = 12.6;
+  const shaftHalfTop = 4.4;
+  const shaftHeight = 34;
+  const shaftGeo = new THREE.BufferGeometry();
+  shaftGeo.setAttribute("position", new THREE.Float32BufferAttribute([
+    -shaftHalfBottom, 0, 0,
+    shaftHalfBottom, 0, 0,
+    shaftHalfTop, shaftHeight, 0,
+    -shaftHalfTop, shaftHeight, 0,
+  ], 3));
+  shaftGeo.setAttribute("uv", new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2));
+  shaftGeo.setIndex([0, 1, 2, 0, 2, 3]);
   const shaft = new THREE.Mesh(
-    new THREE.PlaneGeometry(20, 40),
+    shaftGeo,
     new THREE.MeshBasicMaterial({
       map: new THREE.CanvasTexture(shaftCanvas),
       transparent: true,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
       toneMapped: false,
+      side: THREE.DoubleSide,
     }),
   );
-  shaft.position.set(0, 22, -10);
+  shaft.position.set(0, -0.4, -12.5);
   scene.add(shaft);
   const shadow = new THREE.Mesh(
     new THREE.PlaneGeometry(24, 24),

@@ -380,7 +380,8 @@ body {
 /* ------------------------------------------------------------------ panel */
 
 .panel {
-  background: var(--color-panel);
+  /* His rail is a lit blue-grey panel, not black: the figure stands on it. */
+  background: #1c2836;
   border-left: 1px solid rgba(255, 255, 255, 0.045);
   display: flex;
   flex-direction: column;
@@ -389,9 +390,9 @@ body {
 
 .character {
   position: relative;
-  /* His rail is a lit blue-grey panel, not black: the figure sits in it, it is not a card on it. */
-  background: #1c2836;
-  border-radius: 10px;
+  /* The rail itself is the lit panel, so the figure stands on it with nothing
+     drawn around it. */
+  background: transparent;
   flex: 1;
   min-height: 0;
   display: flex;
@@ -404,6 +405,14 @@ body {
 
 /* the player on the pedestal: a box model drawn on a canvas */
 .character-stage { position: relative; display: grid; place-items: center; padding-bottom: 30px; }
+
+/* The 3D figure stands on the rail itself: no rounded card, and it fills the column. */
+.model-canvas.model-canvas-3d {
+  width: 100%;
+  max-width: 236px;
+  height: 302px;
+  border-radius: 0;
+}
 
 .model-canvas {
   position: relative;
