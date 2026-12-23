@@ -173,6 +173,12 @@ function sidebar(): HTMLElement {
   return nav;
 }
 
+// A soft fade at the bottom of a scrolling region, so a card cut by the fold reads
+// as "more below" rather than as a card that is clipped. It never eats a click.
+function foldFade(sticky: boolean): HTMLElement {
+  return el("div", sticky ? "fold fold-sticky" : "fold");
+}
+
 function accountChip(): HTMLElement {
   const chip = el("div", "account");
   const head = el("div", "account-head");
@@ -370,7 +376,7 @@ function mods(): HTMLElement {
     el("span", "sep", "•"), el("span", "", `Fabric ${state.selectedVersion}`),
     el("span", "sep", "•"), el("span", "", "Check for Updates"));
 
-  main.append(head, toolbar, chips, grid, footer);
+  main.append(head, toolbar, chips, grid, foldFade(false), footer);
   return main;
 }
 
@@ -691,7 +697,7 @@ function cosmetics(): HTMLElement {
   });
 
   draw();
-  main.append(head, bar, grid, footer);
+  main.append(head, bar, grid, foldFade(false), footer);
   return main;
 }
 
@@ -756,7 +762,7 @@ function settings(): HTMLElement {
 
   const grid = el("div", "settings-grid");
   grid.append(left, right);
-  main.append(head, grid);
+  main.append(head, grid, foldFade(true));
   rovingGroup(list);
   return main;
 }
@@ -844,7 +850,7 @@ function profile(): HTMLElement {
 
   const grid = el("div", "settings-grid");
   grid.append(left, right);
-  main.append(head, grid);
+  main.append(head, grid, foldFade(true));
   return main;
 }
 
