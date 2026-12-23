@@ -98,6 +98,10 @@ pub struct AssetIndex {
 #[derive(Debug, Clone, Deserialize)]
 pub struct Library {
     pub name: String,
+    /// A loader's profile may give a maven base instead of a download: the file is
+    /// then addressed by the library's own name.
+    #[serde(default)]
+    pub url: Option<String>,
     #[serde(default)]
     pub downloads: Option<LibraryDownloads>,
     #[serde(default)]
@@ -225,22 +229,19 @@ fn library_path(name: &str) -> Result<PathBuf> {
     Ok(paths::libraries().join(group).join(artifact).join(version).join(file))
 }
 
+/// What every loader's own version profile has in common: the class to start, the
+/// libraries it adds, and the arguments it needs. Fabric, NeoForge and Forge all
+/// publish one, so the work of laying it on the vanilla version is the same.
 #[derive(Debug, Clone, Deserialize)]
-struct FabricProfile {
+struct LoaderProfile {
     #[serde(rename = "mainClass")]
     main_class: String,
     #[serde(default)]
-    libraries: Vec<FabricLibrary>,
-    /// The profile carries its own arguments; `-DFabricMcEmu` in there is how the
-    /// loader is told which class to hand the game to.
+    libraries: Vec<Library>,
+    /// `-DFabricMcEmu` and `--fml.neoForgeVersion` live here: the loader is told which
+    /// game it is loading through its own arguments, not through ours.
     #[serde(default)]
     arguments: Option<Arguments>,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-struct FabricLibrary {
-    name: String,
-    url: Option<String>,
 }
 
 const FABRIC_META: &str = "https://meta.fabricmc.net/v2";
@@ -279,7 +280,11 @@ fn maven_path(name: &str) -> Result<String> {
     }
     let group = parts[0].replace('.', "/");
     let (artifact, version) = (parts[1], parts[2]);
-    Ok(format!("{group}/{artifact}/{version}/{artifact}-{version}.jar"))
+    let file = match parts.get(3) {
+        Some(classifier) => format!("{artifact}-{version}-{classifier}.jar"),
+        None => format!("{artifact}-{version}.jar"),
+    };
+    Ok(format!("{group}/{artifact}/{version}/{file}"))
 }
 
 /// Everything a version needs to run, downloaded and ready.
@@ -376,44 +381,134 @@ pub fn prepare(summary: &VersionSummary) -> Result<Prepared> {
     })
 }
 
-/// The same preparation, with the instance's loader laid on top. Fabric's own
-/// profile supplies the main class and its libraries, which are downloaded from
-/// Fabric's maven next to Mojang's.
+/// The same preparation, with the instance's loader laid on top. Each loader
+/// publishes a profile of its own - the class to start, the libraries it adds and the
+/// arguments it needs - and laying that on the vanilla version is the same work for
+/// all of them.
 pub fn prepare_loaded(summary: &VersionSummary, loader: &str) -> Result<Prepared> {
     let mut prepared = prepare(summary)?;
-    if loader.eq_ignore_ascii_case("fabric") {
-        let client = http()?;
-        let loader_version = fabric_loader_version()?;
-        let url = format!(
-            "{FABRIC_META}/versions/loader/{}/{}/profile/json",
-            prepared.version_id, loader_version
-        );
-        let profile: FabricProfile = client.get(&url).send()?.error_for_status()?.json()?;
-        let mut loader_classpath = Vec::new();
-        for library in &profile.libraries {
-            let target = library_path(&library.name)?;
-            let base = library
-                .url
-                .clone()
-                .unwrap_or_else(|| "https://maven.fabricmc.net/".to_string());
-            let relative = maven_path(&library.name)?;
-            download(&client, &format!("{base}{relative}"), &target)?;
-            loader_classpath.push(target);
+    let client = http()?;
+    let game = prepared.version_id.clone();
+
+    let (profile, label) = if loader.eq_ignore_ascii_case("fabric") {
+        let version = fabric_loader_version()?;
+        let url = format!("{FABRIC_META}/versions/loader/{game}/{version}/profile/json");
+        let profile: LoaderProfile = client.get(&url).send()?.error_for_status()?.json()?;
+        (profile, format!("fabric {version}"))
+    } else if loader.eq_ignore_ascii_case("neoforge") {
+        // NeoForge's own version number starts with the game version it is built for.
+        let version = newest_loader(
+            &client,
+            NEOFORGE_MAVEN,
+            "net/neoforged/neoforge",
+            &format!("{game}."),
+            "NeoForge",
+            &game,
+        )?;
+        let installer = format!("{NEOFORGE_MAVEN}/net/neoforged/neoforge/{version}/neoforge-{version}-installer.jar");
+        let profile = profile_from_installer(&client, &installer, &format!("neoforge-{version}"))?;
+        (profile, format!("neoforge {version}"))
+    } else if loader.eq_ignore_ascii_case("forge") {
+        // Forge numbers its builds <game>-<build>, and a game version it has not
+        // built for is a plain answer, not a failure to hide.
+        let version = newest_loader(
+            &client,
+            FORGE_MAVEN,
+            "net/minecraftforge/forge",
+            &format!("{game}-"),
+            "Forge",
+            &game,
+        )?;
+        let installer = format!("{FORGE_MAVEN}/net/minecraftforge/forge/{version}/forge-{version}-installer.jar");
+        let profile = profile_from_installer(&client, &installer, &format!("forge-{version}"))?;
+        (profile, format!("forge {version}"))
+    } else {
+        return Ok(prepared);
+    };
+
+    lay_profile(&client, &mut prepared, profile, label)
+}
+
+const NEOFORGE_MAVEN: &str = "https://maven.neoforged.net/releases";
+const FORGE_MAVEN: &str = "https://maven.minecraftforge.net";
+
+/// The newest build a loader lists for this game version.
+fn newest_loader(
+    client: &reqwest::blocking::Client,
+    maven: &str,
+    path: &str,
+    prefix: &str,
+    name: &str,
+    game: &str,
+) -> Result<String> {
+    let url = format!("{maven}/api/maven/versions/releases/{path}");
+    let list: serde_json::Value = client.get(&url).send()?.error_for_status()?.json()?;
+    list.get("versions")
+        .and_then(|versions| versions.as_array())
+        .and_then(|versions| {
+            versions
+                .iter()
+                .rev()
+                .filter_map(|version| version.as_str())
+                .find(|version| version.starts_with(prefix))
+        })
+        .map(str::to_string)
+        .ok_or_else(|| Error::msg(format!("{name} has no build for Minecraft {game} yet")))
+}
+
+/// A loader's installer jar carries the profile the launcher needs, so the installer
+/// never has to run: the jar is fetched and read.
+fn profile_from_installer(
+    client: &reqwest::blocking::Client,
+    installer_url: &str,
+    file_name: &str,
+) -> Result<LoaderProfile> {
+    let target = paths::libraries().join("loaders").join(format!("{file_name}.jar"));
+    download(client, installer_url, &target)?;
+    let archive = std::fs::File::open(&target)?;
+    let mut zip = zip::ZipArchive::new(archive)?;
+    let mut entry = zip
+        .by_name("version.json")
+        .map_err(|_| Error::msg(format!("{file_name} carries no version profile")))?;
+    let mut text = String::new();
+    std::io::Read::read_to_string(&mut entry, &mut text)?;
+    Ok(serde_json::from_str(&text)?)
+}
+
+fn lay_profile(
+    client: &reqwest::blocking::Client,
+    prepared: &mut Prepared,
+    profile: LoaderProfile,
+    label: String,
+) -> Result<Prepared> {
+    let mut loader_classpath = Vec::new();
+    for library in &profile.libraries {
+        if !allowed(&library.rules) {
+            continue;
         }
-        // The loader's own libraries lead the class path, the order its profile lists
-        // them in, so its classes win over anything Mojang ships with the same name.
-        loader_classpath.append(&mut prepared.classpath);
-        prepared.classpath = loader_classpath;
-        prepared.version.main_class = profile.main_class;
-        if let Some(arguments) = profile.arguments {
-            let mut merged = prepared.version.arguments.take().unwrap_or_default();
-            merged.jvm.extend(arguments.jvm);
-            merged.game.extend(arguments.game);
-            prepared.version.arguments = Some(merged);
+        let target = library_path(&library.name)?;
+        if let Some(artifact) = library.downloads.as_ref().and_then(|downloads| downloads.artifact.as_ref()) {
+            download(client, &artifact.url, &target)?;
+        } else if let Some(base) = &library.url {
+            download(client, &format!("{base}{}", maven_path(&library.name)?), &target)?;
+        } else {
+            continue;
         }
-        prepared.loader = Some(format!("fabric {loader_version}"));
+        loader_classpath.push(target);
     }
-    Ok(prepared)
+    // The loader's own libraries lead the class path, the order its profile lists them
+    // in, so its classes win over anything Mojang ships with the same name.
+    loader_classpath.append(&mut prepared.classpath);
+    prepared.classpath = loader_classpath;
+    prepared.version.main_class = profile.main_class;
+    if let Some(arguments) = profile.arguments {
+        let mut merged = prepared.version.arguments.take().unwrap_or_default();
+        merged.jvm.extend(arguments.jvm);
+        merged.game.extend(arguments.game);
+        prepared.version.arguments = Some(merged);
+    }
+    prepared.loader = Some(label);
+    Ok(())
 }
 
 /// From 26.x on, a version's arguments point java.library.path at `<natives>/java`

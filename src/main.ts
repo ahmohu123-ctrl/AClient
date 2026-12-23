@@ -32,6 +32,9 @@ const state = {
   mods: [] as ModHit[],
   servers: [] as ServerStatus[],
   selectedVersion: "",
+  // The loader the player picked in the version pill. Fabric is the one this build
+  // has proved end to end, so it is the default the pill starts on.
+  loader: "fabric",
   // Real instances, once the UI can create them through the Rust side. Empty until
   // then, and the screens say so instead of showing a placeholder row.
   instances: [] as Instance[],
@@ -211,6 +214,10 @@ function accountChip(): HTMLElement {
 
 // ---------------------------------------------------------------- home
 
+function loaderName(): string {
+  return state.loader === "neoforge" ? "NeoForge" : state.loader === "forge" ? "Forge" : "Fabric";
+}
+
 function homeStage(): HTMLElement {
   const wrap = el("div", "stage-center");
   const title = el("h1", "stage-title");
@@ -228,11 +235,26 @@ function homeStage(): HTMLElement {
   state.releases.forEach((v) => {
     const option = el("option") as HTMLOptionElement;
     option.value = v.id;
-    option.textContent = `${v.id} · Fabric`;
+    option.textContent = v.id;
     option.selected = v.id === state.selectedVersion;
     picker.appendChild(option);
   });
-  pill.appendChild(picker);
+  // The loader is a real choice, not a label: the same pill his mockup draws, with
+  // the word after the dot made selectable.
+  const separator = el("span", "pill-sep", "·");
+  const loaderPicker = el("select", "loader-select") as HTMLSelectElement;
+  [["fabric", "Fabric"], ["neoforge", "NeoForge"], ["forge", "Forge"]].forEach(([value, label]) => {
+    const option = el("option") as HTMLOptionElement;
+    option.value = value;
+    option.textContent = label;
+    option.selected = value === state.loader;
+    loaderPicker.appendChild(option);
+  });
+  loaderPicker.addEventListener("change", () => {
+    state.loader = loaderPicker.value;
+    refresh();
+  });
+  pill.append(picker, separator, loaderPicker);
   interactive(pill, { kind: "chip", label: "Minecraft version and loader" });
 
   const status = el("div", "stage-status");
@@ -240,7 +262,7 @@ function homeStage(): HTMLElement {
     // The instance name once, then the version: "AClient · 26.4.1", never
     // "AClient Client · Update ..." twice over.
     title.textContent = `${state.account.name === "Player" ? "AClient" : state.account.name} · ${state.selectedVersion}`;
-    status.innerHTML = `<i class="dot"></i> Fabric ${state.selectedVersion} <span class="sep">•</span> Ready to play`;
+    status.innerHTML = `<i class="dot"></i> ${loaderName()} ${state.selectedVersion} <span class="sep">•</span> Ready to play`;
   };
   picker.addEventListener("change", () => {
     state.selectedVersion = picker.value;
@@ -261,15 +283,16 @@ function homeStage(): HTMLElement {
     play.classList.add("busy");
     try {
       let instance = state.instances.find(
-        (i) => i.version === state.selectedVersion && i.loader.toLowerCase() === "fabric");
+        (i) => i.version === state.selectedVersion && i.loader.toLowerCase() === state.loader);
       if (!instance) {
-        status.innerHTML = `<i class="dot"></i> Creating Fabric ${state.selectedVersion}…`;
-        const id = await api.createInstance(`Fabric ${state.selectedVersion}`, state.selectedVersion, "fabric");
+        status.innerHTML = `<i class="dot"></i> Creating ${loaderName()} ${state.selectedVersion}…`;
+        const id = await api.createInstance(
+          `${loaderName()} ${state.selectedVersion}`, state.selectedVersion, state.loader);
         state.instances = (await api.instances()) ?? state.instances;
         instance = state.instances.find((i) => i.id === id);
       }
       if (!instance) throw new Error("AClient created the instance but could not read it back.");
-      status.innerHTML = `<i class="dot"></i> Launching Fabric ${instance.version}…`;
+      status.innerHTML = `<i class="dot"></i> Launching ${loaderName()} ${instance.version}…`;
       const result = await api.launch(instance.id);
       play.textContent = "PLAY";
       play.classList.remove("busy");

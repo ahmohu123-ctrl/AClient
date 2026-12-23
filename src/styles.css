@@ -206,6 +206,7 @@ body {
 
 .version-pill {
   width: 183px;
+  gap: 6px;
   height: 41px;
   border-radius: 10px;
   background: rgba(13, 21, 31, 0.62);
@@ -217,7 +218,8 @@ body {
 }
 
 .version-select {
-  width: 100%;
+  flex: 1 1 auto;
+  min-width: 0;
   background: transparent;
   border: 0;
   color: #e3ebf4;
@@ -229,6 +231,22 @@ body {
 }
 
 .version-select option { background: #111a24; color: #e3ebf4; }
+
+.pill-sep { color: rgba(227, 235, 244, 0.5); font-size: 14px; }
+
+.loader-select {
+  background: transparent;
+  border: 0;
+  color: #e3ebf4;
+  font: inherit;
+  font-size: 14px;
+  outline: none;
+  cursor: pointer;
+  appearance: none;
+  padding-right: 2px;
+}
+
+.loader-select option { background: #111a24; color: #e3ebf4; }
 
 .stage-status {
   margin-top: 16px;
