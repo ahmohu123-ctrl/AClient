@@ -182,6 +182,9 @@ jobs:
               $parent = Split-Path (Split-Path $_.FullName -Parent) -Leaf
               Copy-Item $_.FullName "$PWD\launch-$parent-$leaf" -Force
             }
+          Write-Host "Natives on disk:"
+          Get-ChildItem "$env:APPDATA\AClient\versions\*\natives" -Recurse -File -ErrorAction SilentlyContinue |
+            Select-Object -First 40 | ForEach-Object { Write-Host "  $($_.FullName) $($_.Length)" }
           Write-Host "Java processes:"
           Get-Process java, javaw -ErrorAction SilentlyContinue | Select-Object Id, ProcessName, StartTime | Write-Host
           Get-Process AClient, java, javaw -ErrorAction SilentlyContinue | Stop-Process -Force
