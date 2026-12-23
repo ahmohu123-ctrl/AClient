@@ -210,16 +210,16 @@ function cosmeticQuads(worn: Worn[]): Quad[] {
     if (item.art === "crown") {
       // A band around the head, a bright rim, and five spikes standing on the rim in a
       // ring - one front, one back, one each side, one centre - of different heights.
-      quads.push(...taper(rect(-4.9, 4.9, -4.9, 4.9), rect(-4.7, 4.7, -4.7, 4.7), 32.1, 33.4, colour));
-      quads.push(...taper(rect(-5.0, 5.0, -5.0, 5.0), rect(-5.0, 5.0, -5.0, 5.0), 33.4, 33.9, "#c9a6ff"));
+      quads.push(...taper(rect(-4.5, 4.5, -4.5, 4.5), rect(-4.4, 4.4, -4.4, 4.4), 32.0, 33.8, colour));
+      quads.push(...taper(rect(-4.8, 4.8, -4.8, 4.8), rect(-4.8, 4.8, -4.8, 4.8), 33.8, 34.2, "#c9a6ff"));
       const spikes: [number, number, number][] = [
-        [0, 0, 5.2], [-3.7, 0, 3.4], [3.7, 0, 3.4], [0, -3.7, 3.0], [0, 3.7, 2.6],
+        [0, 0, 2.8], [-3.2, 0, 2.2], [3.2, 0, 2.2], [0, -3.2, 2.0], [0, 3.2, 1.8],
       ];
       for (const [x, z, height] of spikes) {
         quads.push(...taper(
-          rect(x - 0.95, x + 0.95, z - 0.95, z + 0.95),
-          rect(x - 0.45, x + 0.45, z - 0.45, z + 0.45),
-          33.9, 33.9 + height, "#b98cff"));
+          rect(x - 1.0, x + 1.0, z - 1.0, z + 1.0),
+          rect(x - 0.6, x + 0.6, z - 0.6, z + 0.6),
+          34.2, 34.2 + height, "#b98cff"));
       }
       quads.push(...solidBox([1.5, 1.5, 1.5], [-0.75, 33.2, -5.4], "#8ffcff"));
     } else if (item.art === "halo") {
@@ -232,27 +232,31 @@ function cosmeticQuads(worn: Worn[]): Quad[] {
       // tapered, so from the front they rise behind the shoulders rather than beside
       // the hands.
       for (const side of [-1, 1] as const) {
-        const root = side * 2.0;
+        const root = side * 2.2;
         const feathers: [number, number, number, number][] = [
-          [1.2, 4.8, 24.4, 31.4],
-          [2.0, 6.6, 19.6, 28.4],
-          [2.8, 8.4, 15.4, 24.4],
+          [1.0, 7.4, 25.4, 32.4],
+          [2.0, 10.2, 20.4, 29.6],
+          [3.0, 12.6, 15.4, 26.4],
         ];
         for (const [near, far, yLow, yHigh] of feathers) {
           const nearX = root + side * near;
           const farX = root + side * far;
           quads.push(...taper(
-            rect(nearX - 0.9, nearX + 0.9, -4.4, -1.6),
-            rect(farX - 0.5, farX + 0.5, -6.8, -4.4),
+            rect(nearX - 0.9, nearX + 0.9, -4.2, -1.8),
+            rect(farX - 0.6, farX + 0.6, -5.6, -3.4),
             yLow, yHigh, colour));
         }
       }
     } else if (item.art === "cape") {
       // From the shoulders to the knees, wider than the body and flared, so its edges
       // show from the front as well as the back.
-      quads.push(...taper(rect(-7.6, 7.6, -4.6, -3.6), rect(-5.4, 5.4, -3.6, -2.9), 5.4, 24.4, colour));
+      // Two halves rather than one sheet, so each side is sorted and drawn on its own
+      // and both edges show from the front.
+      quads.push(...taper(rect(-10.6, -0.4, -5.6, -4.2), rect(-4.4, -0.2, -3.8, -3.0), 4.4, 24.6, colour));
+      quads.push(...taper(rect(0.4, 10.6, -5.6, -4.2), rect(0.2, 4.4, -3.8, -3.0), 4.4, 24.6, colour));
     } else if (item.art === "cloak") {
-      quads.push(...taper(rect(-8.2, 8.2, -4.8, -3.7), rect(-5.6, 5.6, -3.7, -3.0), 3.4, 24.6, colour));
+      quads.push(...taper(rect(-9.8, -0.4, -5.2, -3.9), rect(-4.6, -0.2, -3.9, -3.1), 2.6, 24.8, colour));
+      quads.push(...taper(rect(0.4, 9.8, -5.2, -3.9), rect(0.2, 4.6, -3.9, -3.1), 2.6, 24.8, colour));
     }
   }
   return quads;
@@ -322,10 +326,10 @@ function draw(model: Live) {
   ctx.clearRect(0, 0, width, height);
 
   // The model is 40 units tall (feet at 0, halo above 38); fit it with a margin.
-  const scale = Math.min(height / 43, width / 27);
+  const scale = Math.min(height / 50, width / 34);
   const centreX = width / 2;
   // The feet sit on the pedestal: the model is 40 units tall with the halo above it.
-  const groundY = height * 0.97;
+  const groundY = height * 0.88;
 
   const quads: { quad: Quad; depth: number; projected: [number, number][] }[] = [];
   const all = [...modelBoxes(model.oldLayout).flatMap(boxQuads), ...cosmeticQuads(model.worn)];

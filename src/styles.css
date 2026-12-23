@@ -400,8 +400,9 @@ body {
 .model-canvas {
   position: relative;
   z-index: 1;
-  width: 160px;
-  height: 236px;
+  width: 186px;
+  height: 262px;
+  margin: 0 auto;
   cursor: grab;
   touch-action: none;
   filter: drop-shadow(0 14px 20px rgba(0, 0, 0, 0.45));
