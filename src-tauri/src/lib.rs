@@ -13,7 +13,7 @@ struct AppState {
     connection: Mutex<rusqlite::Connection>,
 }
 
-fn connection(state: &State<AppState>) -> Result<std::sync::MutexGuard<'_, rusqlite::Connection>, String> {
+fn connection<'a>(state: &'a State<'_, AppState>) -> Result<std::sync::MutexGuard<'a, rusqlite::Connection>, String> {
     state.connection.lock().map_err(|error| error.to_string())
 }
 
