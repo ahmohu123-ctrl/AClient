@@ -1,0 +1,30 @@
+name: companion mod
+
+# The companion mod builds on its own runner, apart from the launcher build, so a
+# change to one never hides a failure in the other.
+on:
+  push:
+    paths: ["mod/**", ".github/workflows/mod-build.yml"]
+  workflow_dispatch:
+
+jobs:
+  fabric:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.12"
+      - name: build the fabric jar
+        working-directory: mod
+        run: gradle build --no-daemon --stacktrace
+      - name: keep the jar
+        uses: actions/upload-artifact@v4
+        with:
+          name: aclient-companion-fabric
+          path: mod/build/libs/*.jar
+          if-no-files-found: error
