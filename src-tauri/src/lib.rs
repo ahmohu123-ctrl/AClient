@@ -3,7 +3,7 @@
 //! The shell is a thin translation layer: every command here is one user-visible
 //! operation and does its work in `aclient-core`, which knows nothing about Tauri.
 
-use aclient_core::{auth, db, java, launch, version};
+use aclient_core::{auth, db, features, java, launch, version};
 use chrono::Utc;
 use serde::Serialize;
 use std::sync::Mutex;
@@ -142,6 +142,12 @@ fn instance_launch(state: State<AppState>, id: String) -> Result<serde_json::Val
         .ok_or_else(|| format!("Mojang does not list version {}", instance.version))?
         .clone();
 
+    // The world is copied before the game can touch it: a crash mid-session never
+    // costs the player their build.
+    let instance_dir = db::instance_dir(&instance.id);
+    let backups = features::backup_worlds(&instance.id, &instance_dir)
+        .map_err(|error| error.to_string())?;
+
     let prepared = version::prepare(&summary).map_err(|error| error.to_string())?;
     let runtime = java::find_for(prepared.java_major).map_err(|error| error.to_string())?;
     let plan = launch::plan(&instance, &account, &prepared, &runtime).map_err(|error| error.to_string())?;
@@ -155,7 +161,43 @@ fn instance_launch(state: State<AppState>, id: String) -> Result<serde_json::Val
         "java": plan.program,
         "version": prepared.version_id,
         "assets_downloaded": version::download_assets(&prepared.asset_index).map_err(|error| error.to_string())?,
+        "worlds_backed_up": backups.len(),
     }))
+}
+
+#[tauri::command]
+fn crash_latest(id: String) -> Result<Option<features::CrashReport>, String> {
+    features::latest_crash(&db::instance_dir(&id)).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+fn mod_set_enabled(id: String, file: String, enabled: bool) -> Result<String, String> {
+    features::set_mod_enabled(&db::instance_dir(&id), &file, enabled).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+fn backups_list(id: String) -> Result<Vec<features::Backup>, String> {
+    features::list_backups(&id).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+fn backup_worlds(id: String) -> Result<Vec<features::Backup>, String> {
+    features::backup_worlds(&id, &db::instance_dir(&id)).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+fn restore_backup(id: String, backup: String) -> Result<String, String> {
+    features::restore_backup(&id, &db::instance_dir(&id), &backup).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+fn server_check(host: String, version: String) -> Result<features::ServerCheck, String> {
+    features::check_server(&host, &version).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+fn instance_repair(version: String) -> Result<features::RepairReport, String> {
+    features::repair(&version).map_err(|error| error.to_string())
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -174,6 +216,13 @@ pub fn run() {
             account_active,
             microsoft_begin_login,
             instance_launch,
+            crash_latest,
+            mod_set_enabled,
+            backups_list,
+            backup_worlds,
+            restore_backup,
+            server_check,
+            instance_repair,
         ])
         .setup(|app| {
             // CI opens one screen per run so every screen can be photographed in the

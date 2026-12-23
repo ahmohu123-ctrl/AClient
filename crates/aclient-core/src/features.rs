@@ -1,0 +1,361 @@
+//! The four things AClient does beyond launching: read the crash report and name the
+//! mod that caused it, back a world up before a launch and put it back on request,
+//! check a server before joining, and repair an instance whose files went missing.
+//!
+//! Each one works on real files in the instance directory and says plainly when it
+//! finds nothing, so the screens never show an invented crash or a made-up backup.
+
+use crate::{paths, version, Error, Result};
+use serde::Serialize;
+use std::fs;
+use std::path::{Path, PathBuf};
+
+// ---------------------------------------------------------------- crash reader
+
+#[derive(Debug, Clone, Serialize)]
+pub struct CrashReport {
+    /// The report file, so the player can open the whole thing.
+    pub file: String,
+    pub happened: String,
+    pub description: String,
+    /// Mods the report names itself, in its "Suspected Mods" line.
+    pub named: Vec<String>,
+    /// Mods whose own code appears in the failing stack, most frames first.
+    pub culprits: Vec<String>,
+    pub summary: String,
+}
+
+/// The newest crash report in the instance, read and matched against the mods that
+/// are actually installed. `None` when the instance has never crashed.
+pub fn latest_crash(instance_dir: &Path) -> Result<Option<CrashReport>> {
+    let dir = instance_dir.join("crash-reports");
+    if !dir.is_dir() {
+        return Ok(None);
+    }
+    let newest = fs::read_dir(&dir)?
+        .filter_map(|entry| entry.ok())
+        .filter(|entry| entry.path().extension().map(|e| e == "txt").unwrap_or(false))
+        .filter_map(|entry| {
+            let modified = entry.metadata().ok()?.modified().ok()?;
+            Some((modified, entry.path()))
+        })
+        .max_by_key(|(modified, _)| *modified);
+
+    let Some((_, path)) = newest else {
+        return Ok(None);
+    };
+    let text = fs::read_to_string(&path)?;
+    Ok(Some(analyse_crash(instance_dir, &path, &text)))
+}
+
+fn analyse_crash(instance_dir: &Path, path: &Path, text: &str) -> CrashReport {
+    let description = text
+        .lines()
+        .find_map(|line| line.trim().strip_prefix("Description:").map(|rest| rest.trim().to_string()))
+        .unwrap_or_default();
+
+    let happened = text
+        .lines()
+        .find_map(|line| line.trim().strip_prefix("Time:").map(|rest| rest.trim().to_string()))
+        .unwrap_or_default();
+
+    let named: Vec<String> = text
+        .lines()
+        .find_map(|line| line.trim().strip_prefix("Suspected Mods:"))
+        .map(|rest| {
+            rest.split(',')
+                .map(|name| name.trim().to_string())
+                .filter(|name| !name.is_empty() && name != "None")
+                .collect()
+        })
+        .unwrap_or_default();
+
+    // Every installed mod, by the id its jar starts with: "sodium-fabric-0.5.8.jar"
+    // is "sodium". A frame that carries that id is that mod's own code.
+    let mods = installed_mods(instance_dir);
+    let mut hits: Vec<(String, usize)> = Vec::new();
+    for line in text.lines() {
+        let trimmed = line.trim();
+        if !trimmed.starts_with("at ") {
+            continue;
+        }
+        for (id, _file) in &mods {
+            if trimmed.contains(&format!(".{id}.")) || trimmed.contains(&format!("/{id}/")) {
+                match hits.iter_mut().find(|(name, _)| name == id) {
+                    Some((_, count)) => *count += 1,
+                    None => hits.push((id.clone(), 1)),
+                }
+            }
+        }
+    }
+    hits.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+    let culprits: Vec<String> = hits.into_iter().map(|(id, _)| id).collect();
+
+    let summary = if let Some(first) = named.first().or_else(|| culprits.first()) {
+        let rest = named.len() + culprits.len();
+        if rest > 1 {
+            format!("{first} and {} other mod{} appear in this crash", rest - 1, if rest == 2 { "" } else { "s" })
+        } else {
+            format!("{first} appears in this crash")
+        }
+    } else {
+        "No mod is named in this report; it looks like the game itself.".to_string()
+    };
+
+    CrashReport {
+        file: path.display().to_string(),
+        happened,
+        description,
+        named,
+        culprits,
+        summary,
+    }
+}
+
+/// The mods installed in an instance, as (id, file name).
+pub fn installed_mods(instance_dir: &Path) -> Vec<(String, String)> {
+    let dir = instance_dir.join("mods");
+    let Ok(entries) = fs::read_dir(&dir) else {
+        return Vec::new();
+    };
+    entries
+        .filter_map(|entry| entry.ok())
+        .filter_map(|entry| {
+            let name = entry.file_name().to_string_lossy().to_string();
+            if !name.ends_with(".jar") {
+                return None;
+            }
+            let stem = name.trim_end_matches(".jar").to_string();
+            let id = stem.split('-').next().unwrap_or(&stem).to_lowercase();
+            Some((id, name))
+        })
+        .collect()
+}
+
+/// Turn a mod off without deleting it: the jar is renamed, so one click puts it back.
+pub fn set_mod_enabled(instance_dir: &Path, file: &str, enabled: bool) -> Result<String> {
+    let dir = instance_dir.join("mods");
+    let plain = dir.join(file);
+    let off = dir.join(format!("{file}.disabled"));
+    if enabled {
+        if off.is_file() {
+            fs::rename(&off, &plain)?;
+            return Ok(format!("{file} is back on"));
+        }
+        return Err(Error::msg(format!("{file} is not disabled")));
+    }
+    if plain.is_file() {
+        fs::rename(&plain, &off)?;
+        return Ok(format!("{file} is off"));
+    }
+    Err(Error::msg(format!("{file} is not installed")))
+}
+
+// ---------------------------------------------------------------- world backup
+
+#[derive(Debug, Clone, Serialize)]
+pub struct Backup {
+    pub id: String,
+    pub world: String,
+    pub path: String,
+    pub bytes: u64,
+    pub created: String,
+}
+
+fn backup_root(instance: &str) -> PathBuf {
+    paths::backups().join(instance)
+}
+
+/// Copy every world in the instance into the backup folder, one folder per world per
+/// launch. Returns what was copied; empty when the instance has no worlds yet.
+pub fn backup_worlds(instance: &str, instance_dir: &Path) -> Result<Vec<Backup>> {
+    let saves = instance_dir.join("saves");
+    if !saves.is_dir() {
+        return Ok(Vec::new());
+    }
+    let stamp = stamp();
+    let mut made = Vec::new();
+    for entry in fs::read_dir(&saves)?.filter_map(|e| e.ok()) {
+        let path = entry.path();
+        if !path.is_dir() {
+            continue;
+        }
+        let world = entry.file_name().to_string_lossy().to_string();
+        let id = format!("{stamp}-{world}");
+        let target = backup_root(instance).join(&id);
+        copy_dir(&path, &target)?;
+        made.push(Backup {
+            id,
+            world,
+            path: target.display().to_string(),
+            bytes: dir_size(&target),
+            created: stamp.clone(),
+        });
+    }
+    Ok(made)
+}
+
+pub fn list_backups(instance: &str) -> Result<Vec<Backup>> {
+    let root = backup_root(instance);
+    if !root.is_dir() {
+        return Ok(Vec::new());
+    }
+    let mut found: Vec<Backup> = fs::read_dir(&root)?
+        .filter_map(|entry| entry.ok())
+        .filter(|entry| entry.path().is_dir())
+        .map(|entry| {
+            let id = entry.file_name().to_string_lossy().to_string();
+            let path = entry.path();
+            let world = id.split_once('-').map(|(_, world)| world.to_string()).unwrap_or_else(|| id.clone());
+            let created = id.split_once('-').map(|(stamp, _)| stamp.to_string()).unwrap_or_default();
+            Backup { id, world, path: path.display().to_string(), bytes: dir_size(&path), created }
+        })
+        .collect();
+    found.sort_by(|a, b| b.id.cmp(&a.id));
+    Ok(found)
+}
+
+/// Put a backup back where the game will find it, replacing the current copy of that
+/// world. The replaced copy is kept alongside the backup, never deleted.
+pub fn restore_backup(instance: &str, instance_dir: &Path, id: &str) -> Result<String> {
+    let source = backup_root(instance).join(id);
+    if !source.is_dir() {
+        return Err(Error::msg(format!("no backup called {id}")));
+    }
+    let world = id.split_once('-').map(|(_, world)| world.to_string()).unwrap_or_else(|| id.to_string());
+    let saves = instance_dir.join("saves");
+    fs::create_dir_all(&saves)?;
+    let target = saves.join(&world);
+    if target.is_dir() {
+        let aside = saves.join(format!("{world}.replaced-{}", stamp()));
+        fs::rename(&target, &aside)?;
+    }
+    copy_dir(&source, &target)?;
+    Ok(format!("{world} restored"))
+}
+
+fn stamp() -> String {
+    // Sortable, no dependencies: seconds since the epoch, padded.
+    let seconds = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    format!("{seconds:012}")
+}
+
+fn copy_dir(from: &Path, to: &Path) -> Result<()> {
+    fs::create_dir_all(to)?;
+    for entry in fs::read_dir(from)?.filter_map(|e| e.ok()) {
+        let path = entry.path();
+        let target = to.join(entry.file_name());
+        if path.is_dir() {
+            copy_dir(&path, &target)?;
+        } else if path.is_file() {
+            fs::copy(&path, &target)?;
+        }
+    }
+    Ok(())
+}
+
+fn dir_size(path: &Path) -> u64 {
+    let Ok(entries) = fs::read_dir(path) else {
+        return 0;
+    };
+    entries
+        .filter_map(|entry| entry.ok())
+        .map(|entry| {
+            let path = entry.path();
+            if path.is_dir() {
+                dir_size(&path)
+            } else {
+                entry.metadata().map(|m| m.len()).unwrap_or(0)
+            }
+        })
+        .sum()
+}
+
+// ---------------------------------------------------------------- server check
+
+#[derive(Debug, Clone, Serialize)]
+pub struct ServerCheck {
+    pub host: String,
+    pub online: bool,
+    pub players: u32,
+    pub max: u32,
+    pub version: String,
+    /// True when the server accepts the version the instance runs.
+    pub matches: bool,
+    pub message: String,
+}
+
+/// Ask a real status service about the server, then say whether this instance can
+/// join it. The server's own version string is what decides, never a guess.
+pub fn check_server(host: &str, wanted_version: &str) -> Result<ServerCheck> {
+    let client = reqwest::blocking::Client::builder()
+        .user_agent("AClient/0.1 (launcher)")
+        .build()?;
+    let url = format!("https://api.mcsrvstat.us/3/{host}");
+    let body: serde_json::Value = client.get(&url).send()?.json()?;
+
+    let online = body.get("online").and_then(|v| v.as_bool()).unwrap_or(false);
+    if !online {
+        return Ok(ServerCheck {
+            host: host.to_string(),
+            online: false,
+            players: 0,
+            max: 0,
+            version: String::new(),
+            matches: false,
+            message: format!("{host} is not answering"),
+        });
+    }
+
+    let players = body.get("players").and_then(|p| p.get("online")).and_then(|v| v.as_u64()).unwrap_or(0) as u32;
+    let max = body.get("players").and_then(|p| p.get("max")).and_then(|v| v.as_u64()).unwrap_or(0) as u32;
+    let version = body.get("version").and_then(|v| v.as_str()).unwrap_or_default().to_string();
+    let matches = wanted_version.is_empty() || version.contains(wanted_version);
+    let message = if matches {
+        format!("{host} is up · {players}/{max} · {version}")
+    } else {
+        format!("{host} runs {version}, this instance runs {wanted_version}")
+    };
+
+    Ok(ServerCheck { host: host.to_string(), online, players, max, version, matches, message })
+}
+
+// ---------------------------------------------------------------- repair
+
+#[derive(Debug, Clone, Serialize)]
+pub struct RepairReport {
+    pub version: String,
+    pub removed: bool,
+    pub assets: usize,
+    pub message: String,
+}
+
+/// Throw away the version's own files and fetch them again from Mojang. Libraries and
+/// assets are checked by the same download pass, so a half-deleted install heals.
+pub fn repair(version_id: &str) -> Result<RepairReport> {
+    let manifest = version::manifest()?;
+    let summary = manifest
+        .versions
+        .iter()
+        .find(|entry| entry.id == version_id)
+        .ok_or_else(|| Error::msg(format!("Mojang does not list version {version_id}")))?
+        .clone();
+
+    let dir = paths::versions().join(version_id);
+    let removed = dir.is_dir();
+    if removed {
+        fs::remove_dir_all(&dir)?;
+    }
+
+    let prepared = version::prepare(&summary)?;
+    let assets = version::download_assets(&prepared.asset_index)?;
+    Ok(RepairReport {
+        version: prepared.version_id.clone(),
+        removed,
+        assets,
+        message: format!("{} repaired · {assets} assets checked", prepared.version_id),
+    })
+}

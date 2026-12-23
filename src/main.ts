@@ -1084,6 +1084,12 @@ load().then(render).catch(render);
     say(`created ${id.slice(0, 8)}`);
     const list = await api.instances();
     say(`${list?.length ?? 0} instances`);
+    const crash = await api.crashLatest(list?.[0]?.id ?? "");
+    say(crash ? `crash: ${crash.summary}` : "no crash report");
+    const backups = await api.backups(list?.[0]?.id ?? "");
+    say(`${backups?.length ?? 0} backups`);
+    const check = await api.serverCheck("play.hypixel.net", state.selectedVersion);
+    say(`server ${check.online ? "up" : "down"}: ${check.message}`);
   } catch (error) {
     say(`create refused: ${error instanceof Error ? error.message : String(error)}`);
   }

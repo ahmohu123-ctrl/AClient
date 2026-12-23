@@ -45,6 +45,40 @@ export async function callStrict<T>(command: string, args?: Record<string, unkno
   return invoke<T>(command, args);
 }
 
+export type CrashReport = {
+  file: string;
+  happened: string;
+  description: string;
+  named: string[];
+  culprits: string[];
+  summary: string;
+};
+
+export type Backup = {
+  id: string;
+  world: string;
+  path: string;
+  bytes: number;
+  created: string;
+};
+
+export type ServerCheck = {
+  host: string;
+  online: boolean;
+  players: number;
+  max: number;
+  version: string;
+  matches: boolean;
+  message: string;
+};
+
+export type RepairReport = {
+  version: string;
+  removed: boolean;
+  assets: number;
+  message: string;
+};
+
 export const api = {
   instances: () => call<Instance[]>("instances_list"),
   createInstance: (name: string, version: string, loader: string) =>
@@ -55,4 +89,17 @@ export const api = {
   activeAccount: () => call<{ name: string; kind: string } | null>("account_active"),
   offlineAccount: (name: string) => call<{ name: string; kind: string }>("account_offline", { name }),
   launch: (id: string) => callStrict<LaunchResult>("instance_launch", { id }),
+
+  // The four features. Each one works on the instance's real files or a real server,
+  // and returns what it found, so the screens can say it plainly.
+  crashLatest: (id: string) => call<CrashReport | null>("crash_latest", { id }),
+  setModEnabled: (id: string, file: string, enabled: boolean) =>
+    callStrict<string>("mod_set_enabled", { id, file, enabled }),
+  backups: (id: string) => call<Backup[]>("backups_list", { id }),
+  backupWorlds: (id: string) => callStrict<Backup[]>("backup_worlds", { id }),
+  restoreBackup: (id: string, backup: string) =>
+    callStrict<string>("restore_backup", { id, backup }),
+  serverCheck: (host: string, version: string) =>
+    callStrict<ServerCheck>("server_check", { host, version }),
+  repair: (version: string) => callStrict<RepairReport>("instance_repair", { version }),
 };
