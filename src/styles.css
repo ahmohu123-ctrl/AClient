@@ -1,0 +1,358 @@
+@import "./design/tokens.css";
+
+/* AClient - Home. Every size below is measured from his image (37726-*.jpg) or a
+   share of his frame; nothing here is a taste decision. */
+
+* { box-sizing: border-box; }
+
+html, body, #app { height: 100%; margin: 0; }
+
+body {
+  font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  color: #e8eef6;
+  background: var(--color-page);
+  -webkit-font-smoothing: antialiased;
+}
+
+.shell {
+  display: grid;
+  grid-template-columns: var(--sidebar-width) 1fr var(--panel-width);
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* ---------------------------------------------------------------- sidebar */
+
+.sidebar {
+  background: var(--color-sidebar);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 18px 0 0;
+  border-right: 1px solid rgba(255, 255, 255, 0.04);
+}
+
+.mark { display: grid; place-items: center; height: 56px; }
+
+.nav-list {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+/* measured: pill 70 x 52, radius 14, icon 22, label 14, pitch 62 */
+.nav-item {
+  position: relative;
+  width: 70px;
+  height: 52px;
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  color: #8e99a7;
+  cursor: pointer;
+  transition: color 120ms ease, background 120ms ease;
+}
+
+.nav-item:hover { color: #c9d4e0; }
+
+.nav-item.active {
+  color: var(--color-accent-bright);
+  background: rgba(255, 255, 255, 0.055);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+
+.nav-item.active::before {
+  content: "";
+  position: absolute;
+  left: -1px;
+  top: 6px;
+  width: 2px;
+  height: 40px;
+  border-radius: 2px;
+  background: var(--color-accent-bright);
+  box-shadow: 0 0 8px rgba(87, 247, 249, 0.9);
+}
+
+.nav-label { font-size: 14px; line-height: 1; letter-spacing: 0.01em; }
+
+/* ------------------------------------------------------------------- main */
+
+.main {
+  position: relative;
+  overflow: hidden;
+  background-image: linear-gradient(180deg, rgba(6, 11, 18, 0.35), rgba(6, 11, 18, 0.72)), var(--stage-image, none);
+  background-size: cover;
+  background-position: center;
+  background-color: #0a1119;
+}
+
+.main::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(120% 90% at 50% 10%, rgba(41, 201, 223, 0.16), transparent 62%),
+    radial-gradient(90% 70% at 50% 100%, rgba(131, 65, 220, 0.20), transparent 70%),
+    linear-gradient(180deg, #0b1420 0%, #0a1119 55%, #070c12 100%);
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+/* measured: wordmark top-left on the artwork, ~30px, gradient cyan -> violet */
+.brand {
+  position: absolute;
+  top: 16px;
+  left: 22px;
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  background: linear-gradient(92deg, #9dfbff 0%, #29c9df 38%, #8341dc 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 14px rgba(87, 247, 249, 0.35));
+}
+
+.account {
+  position: absolute;
+  top: 18px;
+  right: 20px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px 8px 10px;
+  border-radius: 12px;
+  background: rgba(10, 17, 26, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  backdrop-filter: blur(8px);
+}
+
+.account-head {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: linear-gradient(160deg, #2c3a4b, #1a2430);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  position: relative;
+  overflow: hidden;
+}
+
+/* no skin is loaded yet, so the head is a neutral silhouette rather than a face */
+.account-head::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 7px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  transform: translateX(-50%);
+  background: #5b6a7c;
+  box-shadow: 0 12px 0 -1px #5b6a7c, 0 12px 0 2px #5b6a7c;
+}
+
+.account-name { font-size: 13px; font-weight: 600; }
+.account-state { font-size: 11px; color: #7fd39a; margin-top: 1px; }
+
+/* measured: the block sits a little above the middle of the artwork */
+.stage-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding-bottom: 96px;
+  text-align: center;
+  pointer-events: none;
+}
+
+.stage-center > * { pointer-events: auto; }
+
+/* measured cap height 19px -> 24px type, uppercase, heavy */
+.stage-title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.65);
+}
+
+.stage-controls { display: flex; align-items: center; gap: 16px; margin-top: 22px; }
+
+/* measured: PLAY 178 x 41, version pill 183 x 41, radius 10 */
+.play {
+  width: 178px;
+  height: 41px;
+  border: 0;
+  border-radius: 10px;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: #ffffff;
+  cursor: pointer;
+  background: linear-gradient(96deg, #29c9df 0%, #4f8fe6 45%, #8341dc 100%);
+  box-shadow: 0 8px 26px rgba(41, 201, 223, 0.32), 0 0 0 1px rgba(255, 255, 255, 0.08) inset;
+}
+
+.play:hover { filter: brightness(1.06); }
+.play.busy { opacity: 0.75; cursor: default; }
+
+.version-pill {
+  width: 183px;
+  height: 41px;
+  border-radius: 10px;
+  background: rgba(13, 21, 31, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+}
+
+.version-select {
+  width: 100%;
+  background: transparent;
+  border: 0;
+  color: #e3ebf4;
+  font: inherit;
+  font-size: 14px;
+  outline: none;
+  cursor: pointer;
+  appearance: none;
+}
+
+.version-select option { background: #111a24; color: #e3ebf4; }
+
+.stage-status {
+  margin-top: 16px;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #c6d2df;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.7);
+}
+
+.stage-status .dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: #57f7f9;
+  box-shadow: 0 0 8px #57f7f9;
+  display: inline-block;
+}
+
+.stage-status .sep { color: #5d6b7a; }
+
+/* measured: cards 144 tall, 27 in from each side, 25 apart */
+.cards {
+  position: absolute;
+  left: 27px;
+  right: 27px;
+  bottom: 27px;
+  height: var(--cards-height);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 25px;
+}
+
+.card {
+  position: relative;
+  background-image: linear-gradient(180deg, rgba(8, 14, 20, 0.55), rgba(6, 10, 16, 0.88)), var(--card-image, none);
+  background-size: cover;
+  background-position: center;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 45%, rgba(4, 8, 12, 0.78) 100%);
+}
+
+.card-caption {
+  position: absolute;
+  left: 14px;
+  bottom: 12px;
+  z-index: 1;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: #ffffff;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.8);
+}
+
+/* ------------------------------------------------------------------ panel */
+
+.panel {
+  background: var(--color-panel);
+  border-left: 1px solid rgba(255, 255, 255, 0.045);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.character {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 26px;
+  padding: 18px 16px 26px;
+}
+
+.character-empty { font-size: 12px; color: #7d8b9c; letter-spacing: 0.02em; }
+
+/* the neon platform his panel draws under the character */
+.platform {
+  width: 196px;
+  height: 54px;
+  border-radius: 50%;
+  background:
+    radial-gradient(closest-side, rgba(87, 247, 249, 0.34), rgba(131, 65, 220, 0.28) 55%, transparent 78%);
+  box-shadow:
+    0 0 34px rgba(87, 247, 249, 0.28),
+    0 0 60px rgba(131, 65, 220, 0.3);
+  position: relative;
+}
+
+.platform::after {
+  content: "";
+  position: absolute;
+  inset: 14px 10px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(87, 247, 249, 0.55);
+  box-shadow: 0 0 14px rgba(87, 247, 249, 0.6), inset 0 0 14px rgba(131, 65, 220, 0.5);
+}
+
+.friends { padding: 14px 16px 18px; border-top: 1px solid rgba(255, 255, 255, 0.05); }
+
+.friends-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.friends-title {
+  font-size: 11px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: #9fb0c4;
+}
+
+.friends-count { font-size: 11px; color: #6d7c8c; }
+
+.friends-empty { font-size: 12px; line-height: 1.45; color: #6f7d8d; }

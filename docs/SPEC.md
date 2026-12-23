@@ -1,0 +1,204 @@
+# AClient - specification
+
+Name: **AClient** (the mockups spell it "ACLINTE"; that is a typo).
+Licence: GPL-3.0.
+Stack: Tauri v2 - Rust backend, TypeScript front end, SQLite for local data.
+
+The product is two halves:
+
+1. **The launcher** (Tauri, Windows). Built first.
+2. **The in-game client mod** (Fabric). Same visual language, inside Minecraft. Not started until the launcher's Home is real.
+
+## Rule zero - the design is measured, not chosen
+
+The colours, shapes, transparency and logo come from his images and nothing else. No
+colour picked by us, no new logo, no "close enough".
+
+This is mechanical, not a promise: `tools/design-tokens.py` samples the actual pixels
+of his JPGs and writes `src/design/tokens.json` and `src/design/tokens.css`. Every
+screen draws from those tokens. Measured so far, from the Mods Manager image
+(1344x756): page `#0d1218`, sidebar `#1b2128`, main column `#151e29`, right panel
+`#0f141c`, accent cyan `#29c9df` with `#57f7f9` at its bright end, sidebar width 97px.
+
+To change a value, re-run the sampler on the image; never edit a token by hand.
+
+## HUD (in-game overlay)
+
+Its own component, drawn exactly as his images show it: the WASD key cluster lighting
+as the keys are pressed, the FPS readout, ping and the CPS counter. Every number is
+measured from the running game - real frames per second, real latency, real clicks per
+second. Nothing painted, nothing invented. Positions and styling come from the
+mockups, like everything else.
+
+The key indicators are live, not static art: pressing W turns the W key white for as
+long as it is held, the same for A, S and D; a mouse click lights the click indicator
+and the CPS counter follows the real click rate. The HUD reads the real input state
+every frame - no painted-on highlight.
+
+## The rule that governs every screen
+
+Everything inside a screen is real. Real Modrinth projects with their own icons,
+versions and download counts. Real Minecraft versions from Mojang's manifest. Real
+servers from the player's own history. The account's own skin. No invented names, no
+stock art, no decorative defaults. When there is no real content, the screen says so
+or leaves the element out - it never fills the space with something made up.
+
+World art: no Minecraft screenshot or asset is redistributed in the app (Mojang's
+usage guidelines count screenshots taken from the game as their assets, and the
+allowance covers sharing your own gameplay, not shipping it inside a product). So
+the artwork is the player's own: the newest screenshot from their screenshots
+folder, or the instance's own world thumbnail. Empty state otherwise.
+
+## Launcher screens
+
+1. **Home** - sidebar, large artwork stage carrying the instance title, the PLAY
+   control and the version selector, news/patch cards beneath, right panel with the
+   character on its platform and the friends list. Friends appear only when there
+   are real friends to show.
+2. **Mods Manager** - title and one-line description, account chip, search and
+   Add Mod, filter row (All Mods, Performance, PvP, HUD, Visuals, Installed), two
+   columns of mod cards with real icon, name, version, category, description, gear
+   and enable toggle, bottom status strip with the active count, loader version and
+   Check for Updates.
+3. **Servers** - real server data where it can be fetched. If a live ping is not
+   possible, show the real name and address and say the status is unknown rather
+   than inventing player counts.
+4. **Cosmetics** - only if the launcher actually ships cosmetics. Otherwise the
+   screen waits or shows honestly empty.
+5. **Settings**
+6. **Profile**
+
+Shared shell: sidebar with icons and active state, account chip top right, screen
+title with a one-line description, bottom status strip, right-hand character panel.
+Gradient, character platform and friends panel stay as drawn.
+
+## In-game (client mod)
+
+- **Pause Menu**: AClient mark and version, Back to Game, AClient Settings,
+  Advancements, Statistics, Options, Open to LAN, Disconnect / Quit to Title, footer
+  with the client version and the connected server.
+- **Settings Menu**: tabs for HUD & Visuals, Mod Manager, Resource Packs,
+  Performance, Cosmetics; Reset Defaults, Save & Apply, Back to Menu.
+- **Title Screen**: AClient mark and version, Singleplayer, Multiplayer, Settings,
+  Mods & Packs, Cosmetics, then Options, Language, Quit Game; the account's skin
+  with Change Skin and Cosmetics Wardrobe; the last-played server card with its live
+  online count and Quick Join; footer with the Minecraft version and loader.
+
+The character is the account holder's own skin everywhere it appears: the Microsoft
+account's skin when signed in, the offline player's own chosen skin otherwise, a
+plain default only when they have never set one. Never Steve as decoration.
+
+The last-played server card is the last server the player actually joined, from
+their own history. No server, no card.
+
+## Toolchain
+
+- Rust cross-compiles to Windows from Linux: proven (cargo-xwin + MSVC CRT, a real
+  PE32+ x86-64 exe).
+- The Tauri Windows build compiles here but slowly (one core).
+- The Windows **installer** (NSIS/MSI) needs Windows tooling; a windows-latest CI
+  runner is the only place the app can also be run and seen.
+
+## In-game menu structure (settled)
+
+The **Pause Menu is the base**. Every button inside it opens its own panel; the
+panels are not separate top-level menus.
+
+Pause Menu: AClient mark and version, Resume, AClient Settings, AClient Optimizer,
+then Options, Mods, Servers, Advancements, Disconnect, version footer.
+
+Panels opened from it:
+
+- **Settings** - tabs: HUD & Visuals, Mod Manager, Resource Packs, Performance,
+  Cosmetics. Reset Defaults, Save & Apply, Back to Menu.
+- **Optimizer** - three one-click presets (Balanced, Max FPS, Ultra Potato), five
+  smart optimisation toggles (entity culling, particle and weather limiter, chunk
+  renderer, dynamic lighting cache, memory garbage collector), Back to Pause and
+  BOOST NOW.
+- **Mods**, **Servers**, **Advancements** - their own panels.
+
+**Numbers rule:** the FPS figures in the mockup (60 to 118, +96%, stutter -82%) are
+placeholders. The Optimizer measures the real frame rate before and after and shows
+the true difference. An invented number is never displayed, on any screen.
+
+## Authoritative spec (his voice note, 23 Dec 2026)
+
+This section supersedes anything looser written above. In his order:
+
+1. **Design: copy his screens exactly.** Pixel for pixel, as drawn. Nothing designed
+   from our own head.
+2. **Cosmetics are visible only to other people running AClient** - the Essential
+   model. You see yours, other AClient users see yours, nobody else does.
+3. **First launch auto-downloads the optimisation mods** (Sodium and the rest). If
+   the player picks a vanilla version, the launcher converts it to Fabric and
+   installs them into it.
+4. **A "+ Create" button sits next to Play.** It opens a picker for version and
+   loader; pressing Create downloads AClient Menu and AClient Optimizer into that
+   instance automatically.
+5. **AClient Menu, AClient Optimizer and the title screen must work across Minecraft
+   versions.** Start with 1.21.11, then expand to the versions people actually play.
+6. **Every download happens automatically, with no errors.** He wants the code
+   reviewed again and again, and the app walked as a normal player from four
+   different angles, pressing every button.
+7. **AClient Settings has a control to load mods inside the running game** without a
+   restart.
+8. **AClient Optimizer must genuinely work** - real maximum FPS and a real effect,
+   not a painted panel. Closing background processes is deferred to a later
+   conversation.
+9. **Mods panel:** the installed mods, each switchable off and on.
+10. **Servers panel:** host a server from the world you are in, get an address to
+    give a friend, and the server closes when the host leaves. Casual,
+    friend-to-friend hosting.
+
+
+
+## Focus Mode (real screen)
+
+Before a launch, Focus Mode lists the **actual background processes running on his
+machine** - their real names and the real RAM each one is holding - with a tick beside
+each. He ticks what should be closed, and they are closed before the game starts.
+A real process list, never a canned one.
+
+## Versions and loaders (settled)
+
+**Minecraft 1.19 to the latest release, on Fabric, NeoForge and Forge** - a build of
+AClient Menu and AClient Optimizer for each of the three. Quilt is not included, and
+nothing below 1.19 is.
+
+Order of work: **Fabric first** (his own instances run Fabric), then **NeoForge**, then
+**Forge**.
+
+**Vanilla path:** if he presses Start while the instance is vanilla, the launcher
+converts it to Fabric and installs the optimisation mods automatically.
+
+## Features he approved (build these)
+
+1. **Crash reader** - when the game dies, read the crash log, name the guilty mod in
+   plain words, offer a one-click disable.
+2. **World backup before each launch**, restorable in one click.
+3. **Server check before joining** - ping, version and loader, so the player knows
+   before trying.
+4. **One-click repair of a broken instance** - fix only what is missing instead of
+   re-downloading everything.
+
+## Standing permission to add features
+
+He gave standing permission: add sensible features without asking first. The rule is
+build, then report each one with a line on why. No permission-asking for this class of
+work.
+
+## Version range (settled)
+
+AClient Menu, AClient Optimizer and the title screen target **Minecraft 1.19 up to the
+newest release**, on **Fabric only** - the range that covers the largest number of
+people actually playing. Build for 1.21.11 first, then the rest of that range.
+
+Below 1.19 (1.8.9 for the PvP crowd) needs a different loader and is a separate piece
+of work. Do not spend effort there yet.
+
+Two limits already told to him, and they stand:
+
+- "All versions" is now scoped: 1.19 to the latest release. Below that is separate.
+- A brand-new mod cannot be loaded into a running game: Minecraft loads mods at
+  startup. Enabling and disabling existing mods can be instant; a new one needs one
+  quick restart.

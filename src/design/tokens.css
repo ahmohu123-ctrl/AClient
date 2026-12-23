@@ -1,0 +1,26 @@
+/* Rule zero: these numbers are measured from his images, not chosen.
+   Regenerate with tools/design-tokens.py - never edit a value by hand. */
+:root {
+  --color-page: #0d1218;        /* sampled: outside the window */
+  --color-sidebar: #1b2128;     /* sampled: sidebar strip */
+  --color-main: #151e29;        /* sampled: main column */
+  --color-panel: #0f141c;       /* sampled: right panel */
+  --color-accent: #29c9df;      /* sampled: most saturated hue cluster */
+  --color-accent-bright: #57f7f9;
+  --color-accent-alt: #8341dc;   /* sampled: the violet end of his gradient (hue 260) */
+  /* Fullscreen reading (his correction): the app fills the screen, so every
+     measurement is a share of the app's own frame, not of the floating window
+     drawn inside his canvas. Frame = 1163 x 634 px of app content.
+       sidebar 100 / 1163 = 8.6%      panel 275 / 1163 = 23.6%
+       header   42 / 634  = 6.6%      cards 144 / 634  = 22.7%  */
+  /* His decision: his exact pixel heights are law; the stage takes the slack on
+     a 16:9 screen. Sidebar, panel, header and card row never stretch. */
+  --sidebar-width: 100px;
+  --panel-width: 275px;
+  --header-height: 42px;
+  --cards-height: 144px;
+  --window-inner-width: 1163px; /* measured: window 91..1254 */
+  --window-inner-height: 634px; /* measured: window 62..696 */
+  --window-width: 1344px;       /* his canvas */
+  --window-height: 756px;
+}
