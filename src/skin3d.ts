@@ -197,7 +197,7 @@ const COSMETIC_COLOURS: Record<string, string> = {
   halo: "#57f7f9",
   lantern: "#ffcf6b",
   wings: "#8ffcff",
-  cape: "#2b2360",
+  cape: "#3a2f8f",
   cloak: "#29c9df",
 };
 
@@ -254,6 +254,9 @@ function cosmeticQuads(worn: Worn[]): Quad[] {
       // and both edges show from the front.
       quads.push(...taper(rect(-10.6, -0.4, -5.6, -4.2), rect(-4.4, -0.2, -3.8, -3.0), 4.4, 24.6, colour));
       quads.push(...taper(rect(0.4, 10.6, -5.6, -4.2), rect(0.2, 4.4, -3.8, -3.0), 4.4, 24.6, colour));
+      // A bright hem: the cape's own colour is dark by design, and against the rail's
+      // night background its far edge disappeared without this.
+      quads.push(...taper(rect(-10.6, 10.6, -5.7, -4.1), rect(-10.2, 10.2, -5.6, -4.2), 4.4, 5.5, "#8ffcff"));
     } else if (item.art === "cloak") {
       quads.push(...taper(rect(-9.8, -0.4, -5.2, -3.9), rect(-4.6, -0.2, -3.9, -3.1), 2.6, 24.8, colour));
       quads.push(...taper(rect(0.4, 9.8, -5.2, -3.9), rect(0.2, 4.6, -3.9, -3.1), 2.6, 24.8, colour));
