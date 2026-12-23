@@ -241,9 +241,7 @@
 <circle cx="408" cy="298" r="1.6" fill="#e6f7ff" opacity="0.33"/>
 <circle cx="917" cy="295" r="1.6" fill="#e6f7ff" opacity="0.34"/>
 <circle cx="730" cy="199" r="0.9" fill="#e6f7ff" opacity="0.82"/>
-<circle cx="1078" cy="132" r="170" fill="url(#moonGlow)"/>
-<circle cx="1078" cy="132" r="34" fill="#f2fbff" opacity="0.96"/>
-<circle cx="1091" cy="123" r="30" fill="#123049" opacity="0.35"/>
+<circle cx="1268" cy="52" r="210" fill="url(#moonGlow)" opacity="0.5"/>
 <polygon points="-40,470 118,338 242,367 402,380 506,309 614,380 755,390 902,315 1029,404 1171,357 1289,314 1435,403 1384,470 1384,520 -40,520" fill="url(#far)"/>
 <polygon points="-40,545 91,469 225,426 342,485 467,487 593,457 678,429 781,423 879,436 987,463 1094,444 1180,462 1268,462 1359,429 1441,450 1384,545 1384,600 -40,600" fill="url(#near)"/>
 <ellipse cx="420" cy="556" rx="620" ry="120" fill="#2b7f96" opacity="0.18"/>

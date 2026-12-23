@@ -501,9 +501,8 @@ async function showInstalled(grid: HTMLElement, footer: HTMLElement) {
   grid.classList.add("mod-grid-empty");
   const instance = await ensureInstance();
   if (!instance) {
-    setModsNote("The Rust side is not running in this window, so the mods folder cannot be read.");
-    grid.append(empty("Installed mods cannot be read here",
-      "This window has no launcher behind it. The installed list comes from the instance's own mods folder."));
+    setModsNote("No launcher behind this window, so the mods folder cannot be read.");
+    grid.append(empty("Installed mods", "The list comes from the instance's mods folder, which this window cannot read."));
     return;
   }
   const mods = (await api.installedMods(instance.id)) ?? [];
