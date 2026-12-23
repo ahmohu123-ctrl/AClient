@@ -267,10 +267,10 @@ function cosmeticQuads(worn: Worn[]): Quad[] {
       // A circlet, as his picture draws it: a wide band sitting low on the hair, a bright
       // rim, and small jewel points, cyan and purple mixed, barely wider than the head.
       const plates: [number, number, number, number][] = [
-        [-4.15, 4.15, 3.75, 4.2],
-        [-4.15, 4.15, -4.2, -3.75],
-        [3.75, 4.2, -4.2, 4.2],
-        [-4.2, -3.75, -4.2, 4.2],
+        [-4.4, 4.4, 3.9, 4.4],
+        [-4.4, 4.4, -4.4, -3.9],
+        [3.9, 4.4, -4.4, 4.4],
+        [-4.4, -3.9, -4.4, 4.4],
       ];
       for (const [x0, x1, z0, z1] of plates) {
         quads.push(...taper(rect(x0, x1, z0, z1), rect(x0, x1, z0, z1), 31.4, 33.2, "#6a4bd8"));
@@ -315,8 +315,12 @@ function cosmeticQuads(worn: Worn[]): Quad[] {
         ];
         // The membrane, one panel between each pair of fingers.
         for (let index = 0; index < tips.length - 1; index += 1) {
-          quads.push(...panel([wrist, tips[index], tips[index + 1]], z, 0.28, "#2f9fb8"));
-          for (const quad of quads.slice(-6)) quad.glow = "rgba(87, 247, 249, 0.35)";
+          const [ax, ay] = tips[index];
+          const [bx, by] = tips[index + 1];
+          // A bulge between the fingers, so the membrane hangs in a rounded lobe.
+          const bulge: [number, number] = [(ax + bx) / 2 + side * 0.5, (ay + by) / 2 - 0.55];
+          quads.push(...panel([wrist, [ax, ay], bulge, [bx, by]], z, 0.28, "#5468d8"));
+          for (const quad of quads.slice(-6)) quad.glow = "rgba(120, 170, 255, 0.35)";
         }
         // Fingers: a dark spine with a lit edge, narrowing to the tip.
         for (const tip of tips) {
@@ -327,7 +331,7 @@ function cosmeticQuads(worn: Worn[]): Quad[] {
           quads.push(...spar(tip, out, 0.5, 0.3, z + 0.4, "#d36bff", "rgba(211, 107, 255, 0.7)"));
         }
         // The trailing edge closes the fan back to the shoulder.
-        quads.push(...panel([wrist, tips[tips.length - 1], shoulder], z, 0.28, "#2a8ba3"));
+        quads.push(...panel([wrist, tips[tips.length - 1], shoulder], z, 0.28, "#4a5cc0"));
         for (const quad of quads.slice(-6)) quad.glow = "rgba(87, 247, 249, 0.3)";
       }
       for (const quad of quads.slice(wingStart)) quad.bias = -4.5;

@@ -14,6 +14,7 @@ import { interactive, rovingGroup } from "./interaction";
 import { screenChange } from "./vfx";
 import { api, inTauri, type Instance } from "./api";
 import { playerModel } from "./skin3d";
+import { player3d } from "./player3d";
 
 type McVersion = { id: string; type: string; releaseTime: string };
 type ModHit = {
@@ -1112,8 +1113,12 @@ function characterPanel(): HTMLElement {
     .map((slot) => COSMETICS.find((c) => state.worn[slot] === c.id))
     .filter(Boolean)
     .map((c) => ({ slot: (c as Cosmetic).slot, art: (c as Cosmetic).art }));
-  // The platform and its beam are drawn by the model itself now, so they glow with it.
-  stage.append(playerModel({ skin: state.skin, worn }));
+  // The rail figure: the three.js render is still being finished, so it runs behind
+  // ?figure=3d. Everyone else gets the 2D figure, which is the shipped one today.
+  const wants3d = import.meta.env.DEV && location.search.includes("figure=3d");
+  stage.append(
+    (wants3d ? player3d({ skin: state.skin, worn }) : null) ?? playerModel({ skin: state.skin, worn }),
+  );
 
   const name = el("div", "character-name", state.account.name);
   const note = el("div", "character-note",
