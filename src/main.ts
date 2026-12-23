@@ -1451,8 +1451,13 @@ load().then(render).catch(render);
     // game's own log rather than by the launcher saying it works.
     const loader = (window as unknown as { __aclientLaunchLoader?: string }).__aclientLaunchLoader ?? "fabric";
     say(`version ${version}`);
-    const id = await api.createInstance(`Launch test ${loader} ${version}`, version, loader);
-    say(`instance ${id.slice(0, 8)}`);
+    // The instance this test made last time is reused. Creating a new one on every run
+    // put the game in a folder nothing had prepared, which is how the companion mod
+    // ended up in one instance while the game ran in another.
+    const name = `Launch test ${loader} ${version}`;
+    const existing = state.instances.find((instance) => instance.name === name);
+    const id = existing ? existing.id : await api.createInstance(name, version, loader);
+    say(existing ? `instance ${id.slice(0, 8)} reused` : `instance ${id.slice(0, 8)} created`);
     const result = await api.launch(id);
     say(`pid ${result.pid}`);
     say(`${result.assets_downloaded} assets`);
