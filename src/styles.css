@@ -284,11 +284,11 @@ body {
   position: absolute;
   left: 14px;
   right: 14px;
-  bottom: 11px;
+  top: 11px;
   z-index: 1;
-  font-size: 14px;
+  font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.09em;
   text-transform: uppercase;
   color: #ffffff;
   text-shadow: 0 2px 12px rgba(0, 0, 0, 0.8);
@@ -297,31 +297,37 @@ body {
   text-overflow: ellipsis;
 }
 
-.card-meta {
-  position: absolute;
-  left: 14px;
-  right: 14px;
-  bottom: 31px;
-  z-index: 1;
-  font-size: 11px;
-  line-height: 1.3;
-  color: rgba(224, 234, 244, 0.86);
-  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.75);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
+/* the summary gets the room it needs: three lines at a readable size, never cut
+   mid-sentence with an ellipsis in the middle of a line */
 .card-detail {
   position: absolute;
   left: 14px;
   right: 14px;
-  top: 11px;
+  top: 32px;
   z-index: 1;
-  font-size: 11px;
-  line-height: 1.35;
-  color: rgba(210, 222, 234, 0.7);
-  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.7);
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: rgba(226, 236, 246, 0.84);
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.75);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.card-meta {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 11px;
+  z-index: 1;
+  font-size: 11.5px;
+  line-height: 1.3;
+  color: rgba(206, 219, 232, 0.72);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.75);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* Each card keeps its own art when the player has no screenshot yet, so the row
@@ -369,7 +375,7 @@ body {
   filter: drop-shadow(0 14px 20px rgba(0, 0, 0, 0.45));
 }
 
-.part, .silhouette {
+.part {
   position: absolute;
   image-rendering: pixelated;
   background-repeat: no-repeat;
@@ -385,12 +391,6 @@ body {
 }
 
 .figure-empty { opacity: 0.9; }
-.silhouette {
-  background: linear-gradient(180deg, #46596d 0%, #2c3a49 100%);
-  box-shadow:
-    inset 0 0 0 1px rgba(87, 247, 249, 0.22),
-    0 0 18px rgba(41, 201, 223, 0.12);
-}
 
 .character-name { font-size: 13px; font-weight: 600; color: #e8eef6; margin-top: 6px; }
 .character-note { font-size: 11px; line-height: 1.4; color: #7d8b9c; text-align: center; max-width: 200px; }

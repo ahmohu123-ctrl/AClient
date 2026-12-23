@@ -201,7 +201,9 @@ function homeStage(): HTMLElement {
 
   const status = el("div", "stage-status");
   const refresh = () => {
-    title.textContent = `AClient Client · Update ${state.selectedVersion}`;
+    // The instance name once, then the version: "AClient · 26.4.1", never
+    // "AClient Client · Update ..." twice over.
+    title.textContent = `${state.account.name === "Player" ? "AClient" : state.account.name} · ${state.selectedVersion}`;
     status.innerHTML = `<i class="dot"></i> Fabric ${state.selectedVersion} <span class="sep">•</span> Ready to play`;
   };
   picker.addEventListener("change", () => {
@@ -219,26 +221,39 @@ function homeCards(): HTMLElement {
   const row = el("div", "cards");
   const server = state.servers.find((entry) => entry.online) ?? state.servers[0];
   const release = state.releases.find((v) => v.id === state.selectedVersion);
+  const news = state.mods[0];
 
-  const card = (index: number, caption: string, meta: string, detail: string) => {
+  const card = (index: number, caption: string, detail: string, meta: string) => {
     const node = el("article", `card card-${index + 1}`);
     node.append(
-      el("div", "card-meta", meta),
       el("div", "card-caption", caption),
+      el("div", "card-detail", detail),
+      el("div", "card-meta", meta),
     );
-    if (detail) node.append(el("div", "card-detail", detail));
-    interactive(node, { kind: "card", label: `${caption}. ${meta}` });
+    interactive(node, { kind: "card", label: `${caption}. ${detail}` });
     return node;
   };
 
-  const news = state.mods[0];
+  const released = release
+    ? `Minecraft ${state.selectedVersion} came out on ${new Date(release.releaseTime).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}.`
+    : "Mojang's release manifest is not loaded yet.";
+
   row.append(
-    card(0, "Latest news", news ? `${news.title} · ${compact(news.downloads)} downloads` : "Mods come from Modrinth",
-      news ? summarise(news.description, 72) : "Nothing loaded yet"),
-    card(1, `Patch notes ${state.selectedVersion}`, release ? `Minecraft ${release.releaseTime.slice(0, 10)}` : "Mojang's release manifest",
-      "The version this instance runs"),
-    card(2, "Community server", server ? `${server.host} · ${server.latency ?? 0} ms` : "No server checked yet",
-      server ? (server.online ? `${server.players ?? 0} of ${server.max ?? 0} players online` : "Offline right now") : "Servers ping from the Servers screen"),
+    card(0, "Latest news",
+      // three lines at 12.5px in a card this wide is about 120 characters, so the
+      // summary ends at a word boundary on its own instead of being clipped twice
+      news ? summarise(news.description, 120) : "No Modrinth project loaded yet.",
+      news ? `${news.title} · ${compact(news.downloads)} downloads` : "Modrinth"),
+    card(1, `Patch notes ${state.selectedVersion}`,
+      released,
+      `What this instance runs · Fabric ${state.selectedVersion}`),
+    card(2, "Community server",
+      server
+        ? (server.online
+          ? `${server.players ?? 0} of ${server.max ?? 0} players are on right now.`
+          : "This server is offline right now.")
+        : "No server checked yet.",
+      server ? `${server.host} · ${server.latency ?? 0} ms` : "Servers ping from the Servers screen"),
   );
   return row;
 }
@@ -585,37 +600,49 @@ function playerFigure(skin: string): HTMLElement {
   return figure;
 }
 
-// No skin yet: our own silhouette in the launcher's palette, with the way to get
-// a real one right under it.
-function silhouetteFigure(): HTMLElement {
-  const figure = el("div", "figure figure-empty");
-  const block = (cls: string, left: number, top: number, w: number, h: number) => {
-    const node = el("div", `silhouette ${cls}`);
-    node.style.left = `${left * 7}px`;
-    node.style.top = `${top * 7}px`;
-    node.style.width = `${w * 7}px`;
-    node.style.height = `${h * 7}px`;
-    return node;
+// No skin picked yet: our own default skin, drawn once into a real 64x64 texture
+// and cut by the same layout as a player's skin. Minecraft-shaped, our colours,
+// nothing traced from Mojang's own default.
+function defaultSkin(): string {
+  const canvas = document.createElement("canvas");
+  canvas.width = 64;
+  canvas.height = 64;
+  const ctx = canvas.getContext("2d")!;
+  const fill = (x: number, y: number, w: number, h: number, colour: string) => {
+    ctx.fillStyle = colour;
+    ctx.fillRect(x, y, w, h);
   };
-  figure.append(
-    block("skin-head", 4, 0, 8, 8),
-    block("skin-arm", 0, 8, 4, 12),
-    block("skin-arm", 12, 8, 4, 12),
-    block("skin-torso", 4, 8, 8, 12),
-    block("skin-leg", 4, 20, 4, 12),
-    block("skin-leg", 8, 20, 4, 12),
-  );
-  return figure;
+  // head front (8,8) 8x8: face, hairline, eyes
+  fill(8, 8, 8, 8, "#d8b08c");
+  fill(8, 8, 8, 3, "#243040");
+  fill(9, 11, 1, 1, "#1b2430");
+  fill(13, 11, 1, 1, "#1b2430");
+  fill(8, 14, 8, 2, "#c79c78");
+  // torso front (20,20) 8x12: jacket with a lighter chest
+  fill(20, 20, 8, 12, "#1f3346");
+  fill(22, 20, 4, 12, "#2f7f96");
+  fill(20, 20, 8, 1, "#16232f");
+  // arms front
+  fill(44, 20, 4, 12, "#1f3346");
+  fill(36, 52, 4, 12, "#1f3346");
+  fill(44, 28, 4, 4, "#d8b08c");
+  fill(36, 60, 4, 4, "#d8b08c");
+  // legs front
+  fill(4, 20, 4, 12, "#26303c");
+  fill(20, 52, 4, 12, "#26303c");
+  fill(4, 30, 4, 2, "#161d26");
+  fill(20, 62, 4, 2, "#161d26");
+  return canvas.toDataURL("image/png");
 }
 
 function characterPanel(): HTMLElement {
   const character = el("div", "character");
   const stage = el("div", "character-stage");
-  stage.append(state.skin ? playerFigure(state.skin) : silhouetteFigure(), el("div", "platform"));
+  stage.append(playerFigure(state.skin ?? defaultSkin()), el("div", "platform"));
 
   const name = el("div", "character-name", state.account.name);
   const note = el("div", "character-note",
-    state.skin ? "Your skin" : "No skin yet · pick a PNG and it appears here");
+    state.skin ? "Your skin" : "Default figure · choose a PNG to use your own skin");
   character.append(stage, name, note);
 
   const picker = el("input", "skin-input") as HTMLInputElement;
