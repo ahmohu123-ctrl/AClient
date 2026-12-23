@@ -202,17 +202,19 @@ fn download(major: u32) -> Result<JavaRuntime> {
         .and_then(|value| value.as_str())
         .ok_or_else(|| Error::msg("Adoptium did not give a download link"))?;
 
-    std::fs::create_dir_all(paths::java())?;
+    paths::touch(&paths::java(), |p| std::fs::create_dir_all(p))?;
     let archive_path = paths::java().join(format!("java-{major}.zip"));
     let bytes = client.get(link).send()?.bytes()?;
-    std::fs::write(&archive_path, &bytes)?;
+    paths::touch(&archive_path, |p| std::fs::write(p, &bytes))?;
 
     let unpacked = paths::java().join(format!("unpacked-{major}"));
     let _ = std::fs::remove_dir_all(&unpacked);
-    std::fs::create_dir_all(&unpacked)?;
-    let file = std::fs::File::open(&archive_path)?;
+    paths::touch(&unpacked, |p| std::fs::create_dir_all(p))?;
+    let file = paths::touch(&archive_path, |p| std::fs::File::open(p))?;
     let mut archive = zip::ZipArchive::new(file)?;
-    archive.extract(&unpacked)?;
+    archive
+        .extract(&unpacked)
+        .map_err(|error| Error::msg(format!("cannot unpack {}: {error}", archive_path.display())))?;
 
     // The archive holds one top-level folder; that folder becomes the runtime.
     let target = paths::java().join(major.to_string());
@@ -222,7 +224,7 @@ fn download(major: u32) -> Result<JavaRuntime> {
         .map(|entry| entry.path())
         .find(|path| path.is_dir())
         .ok_or_else(|| Error::msg("the Java archive had no folder inside it"))?;
-    std::fs::rename(&inner, &target)?;
+    paths::touch2(&inner, &target, |a, b| std::fs::rename(a, b))?;
     let _ = std::fs::remove_dir_all(&unpacked);
     let _ = std::fs::remove_file(&archive_path);
 

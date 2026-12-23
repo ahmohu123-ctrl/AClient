@@ -121,6 +121,10 @@ fn microsoft_begin_login() -> Result<serde_json::Value, String> {
 
 /// Launch an instance end to end: resolve the version, make sure its files are on
 /// disk, find a Java that fits, build the command line and start the game.
+///
+/// Every step writes a line to the instance's own launch log, and a step that fails
+/// writes the reason there too. A loader that stops installing halfway is then
+/// visible in the file, not only in the window that was watching.
 #[tauri::command]
 fn instance_launch(state: State<AppState>, id: String) -> Result<serde_json::Value, String> {
     let connection = connection(&state)?;
@@ -130,11 +134,23 @@ fn instance_launch(state: State<AppState>, id: String) -> Result<serde_json::Val
         .find(|instance| instance.id == id)
         .ok_or_else(|| format!("no instance {id}"))?;
 
+    let instance_dir = db::instance_dir(&instance.id);
+    let step = |line: &str| launch::note(&instance_dir, line);
+    let failed = |stage: &str, error: String| {
+        launch::note(&instance_dir, &format!("AClient: {stage} failed: {error}"));
+        error
+    };
+
+    step(&format!(
+        "AClient: launch of {} ({}) started",
+        instance.version, instance.loader
+    ));
+
     let account = db::active_account(&connection)
-        .map_err(|error| error.to_string())?
+        .map_err(|error| failed("reading the account", error.to_string()))?
         .ok_or_else(|| "no account yet".to_string())?;
 
-    let manifest = version::manifest().map_err(|error| error.to_string())?;
+    let manifest = version::manifest().map_err(|error| failed("the version list", error.to_string()))?;
     let summary = manifest
         .versions
         .iter()
@@ -144,22 +160,29 @@ fn instance_launch(state: State<AppState>, id: String) -> Result<serde_json::Val
 
     // The world is copied before the game can touch it: a crash mid-session never
     // costs the player their build.
-    let instance_dir = db::instance_dir(&instance.id);
     let backups = features::backup_worlds(&instance.id, &instance_dir)
-        .map_err(|error| error.to_string())?;
+        .map_err(|error| failed("the world backup", error.to_string()))?;
 
+    step(&format!("AClient: preparing {} ({})", summary.id, instance.loader));
     let mut prepared = version::prepare_loaded(&summary, &instance.loader)
-        .map_err(|error| error.to_string())?;
+        .map_err(|error| failed("preparing the version files", error.to_string()))?;
     // The runtime this version needs, downloaded into AClient's own folder when the
     // machine does not have it.
-    let runtime = java::ensure_for(prepared.java_major).map_err(|error| error.to_string())?;
+    let runtime = java::ensure_for(prepared.java_major)
+        .map_err(|error| failed("the Java runtime", error.to_string()))?;
     // A Forge-family loader installs by running the installer's own programs on the
     // vanilla jar; until that has happened the loader will not start.
     if let Some(installer) = prepared.loader_install.clone() {
-        install::run(&installer, &mut prepared, &runtime).map_err(|error| error.to_string())?;
+        step(&format!("AClient: installing the {} loader", instance.loader));
+        install::run(&installer, &mut prepared, &runtime)
+            .map_err(|error| failed("the loader install", error.to_string()))?;
+        step("AClient: the loader install finished");
     }
-    let plan = launch::plan(&instance, &account, &prepared, &runtime).map_err(|error| error.to_string())?;
-    let child = launch::start(&plan).map_err(|error| error.to_string())?;
+    let plan = launch::plan(&instance, &account, &prepared, &runtime)
+        .map_err(|error| failed("building the command line", error.to_string()))?;
+    step(&format!("AClient: starting {}", plan.program));
+    let child = launch::start(&plan).map_err(|error| failed("starting Java", error.to_string()))?;
+    step(&format!("AClient: Java started, pid {}", child.id()));
 
     db::mark_played(&connection, &instance.id, &Utc::now().to_rfc3339())
         .map_err(|error| error.to_string())?;
@@ -173,6 +196,7 @@ fn instance_launch(state: State<AppState>, id: String) -> Result<serde_json::Val
         "worlds_backed_up": backups.len(),
     }))
 }
+
 
 /// The tail of an instance's own log, so the launcher (and CI) can report what the
 /// game itself said, rather than what the launcher hopes it said.

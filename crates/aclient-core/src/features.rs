@@ -564,16 +564,16 @@ pub fn install_mod(
         .ok_or_else(|| Error::msg("Modrinth listed a file with no name"))?;
 
     let mods = instance_dir.join("mods");
-    std::fs::create_dir_all(&mods)?;
+    paths::touch(&mods, |p| std::fs::create_dir_all(p))?;
     let target = mods.join(name);
     if target.is_file() {
         return Ok(name.to_string());
     }
     let mut response = client.get(url).send()?.error_for_status()?;
     let temp = target.with_extension("part");
-    let mut out = std::fs::File::create(&temp)?;
+    let mut out = paths::touch(&temp, |p| std::fs::File::create(p))?;
     std::io::copy(&mut response, &mut out)?;
     out.flush()?;
-    std::fs::rename(&temp, &target)?;
+    paths::touch2(&temp, &target, |a, b| std::fs::rename(a, b))?;
     Ok(name.to_string())
 }

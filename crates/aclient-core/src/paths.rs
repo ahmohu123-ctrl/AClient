@@ -37,6 +37,34 @@ pub fn long(path: &std::path::Path) -> PathBuf {
     }
 }
 
+/// Runs one filesystem call on the extended-length form of a path, and puts the path
+/// into the error. Windows reports a long path as "the filename or extension is too
+/// long" with no hint of which file it meant, so every call that touches the disk goes
+/// through here and the message names the file it was about.
+pub fn touch<T, F>(path: &std::path::Path, op: F) -> crate::Result<T>
+where
+    F: for<'a> FnOnce(&'a std::path::Path) -> std::io::Result<T>,
+{
+    let target = long(path);
+    op(&target).map_err(|error| crate::Error::Message(format!("io: {}: {error}", path.display())))
+}
+
+/// The same, for the calls that take two paths: a copy or a rename.
+pub fn touch2<T, F>(from: &std::path::Path, to: &std::path::Path, op: F) -> crate::Result<T>
+where
+    F: for<'a, 'b> FnOnce(&'a std::path::Path, &'b std::path::Path) -> std::io::Result<T>,
+{
+    let source = long(from);
+    let destination = long(to);
+    op(&source, &destination).map_err(|error| {
+        crate::Error::Message(format!(
+            "io: {} -> {}: {error}",
+            from.display(),
+            to.display()
+        ))
+    })
+}
+
 pub fn ensure() -> std::io::Result<PathBuf> {
     let root = root();
     for dir in [

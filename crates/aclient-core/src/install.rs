@@ -102,7 +102,7 @@ pub fn loader_classpath(jar: &Path, libraries: &Path) -> Result<Vec<PathBuf>> {
 pub fn run(installer: &Installer, prepared: &mut Prepared, runtime: &JavaRuntime) -> Result<()> {
     let client = version::http()?;
     let temp = paths::root().join("installer-temp");
-    std::fs::create_dir_all(paths::long(&temp))?;
+    paths::touch(&temp, |p| std::fs::create_dir_all(p))?;
 
     let mut data: HashMap<String, String> = HashMap::new();
     for (key, sides) in &installer.profile.data {
@@ -153,7 +153,17 @@ pub fn run(installer: &Installer, prepared: &mut Prepared, runtime: &JavaRuntime
             .arg(&joined)
             .arg(&main_class)
             .args(&args)
-            .output()?;
+            .output()
+            .map_err(|error| {
+                // Windows says "the filename or extension is too long" when the command
+                // line is over its limit, with nothing to say which step it was, so the
+                // step and the size of its class path are named here.
+                Error::msg(format!(
+                    "cannot start the loader's {main_class} step ({classpath_len} class path entries, {classpath_chars} characters): {error}",
+                    classpath_len = classpath.len(),
+                    classpath_chars = joined.len()
+                ))
+            })?;
         if !output.status.success() {
             let stderr = String::from_utf8_lossy(&output.stderr);
             let stdout = String::from_utf8_lossy(&output.stdout);
@@ -180,9 +190,9 @@ pub fn run(installer: &Installer, prepared: &mut Prepared, runtime: &JavaRuntime
             if let Some(patched) = data.get("PATCHED").map(PathBuf::from) {
                 if patched.is_file() {
                     if let Some(parent) = wanted.parent() {
-                        std::fs::create_dir_all(paths::long(parent))?;
+                        paths::touch(parent, |p| std::fs::create_dir_all(p))?;
                     }
-                    std::fs::copy(paths::long(&patched), paths::long(&wanted))?;
+                    paths::touch2(&patched, &wanted, |a, b| std::fs::copy(a, b))?;
                 }
             }
             if !wanted.is_file() {
@@ -208,9 +218,7 @@ fn resolve_value(raw: &str, installer: &Installer, temp: &Path) -> Result<String
     if let Some(inner) = trimmed.strip_prefix('[').and_then(|rest| rest.strip_suffix(']')) {
         let target = version::library_path(inner)?;
         if let Some(parent) = target.parent() {
-            std::fs::create_dir_all(paths::long(parent)).map_err(|error| {
-                Error::msg(format!("cannot create {}: {error}", parent.display()))
-            })?;
+            paths::touch(parent, |p| std::fs::create_dir_all(p))?;
         }
         return Ok(target.to_string_lossy().to_string());
     }
@@ -226,7 +234,7 @@ fn resolve_value(raw: &str, installer: &Installer, temp: &Path) -> Result<String
         let mut entry = zip
             .by_name(inner)
             .map_err(|_| Error::msg(format!("the installer has no {inner}")))?;
-        let mut out = std::fs::File::create(&target)?;
+        let mut out = paths::touch(&target, |p| std::fs::File::create(p))?;
         std::io::copy(&mut entry, &mut out)?;
         return Ok(target.to_string_lossy().to_string());
     }

@@ -87,9 +87,20 @@ fn classpath_string(prepared: &Prepared) -> String {
     entries.join(separator)
 }
 
+/// Appends one line to the instance's own launch log. A launch that stops halfway -
+/// while the loader installs, before java is ever started - says so in the file the
+/// launcher and CI both read, instead of only in the window that was watching.
+pub fn note(instance_dir: &std::path::Path, line: &str) {
+    use std::io::Write;
+    let path = instance_dir.join("aclient-launch.log");
+    if let Ok(mut file) = std::fs::OpenOptions::new().create(true).append(true).open(&path) {
+        let _ = writeln!(file, "{line}");
+    }
+}
+
 pub fn plan(instance: &Instance, account: &Account, prepared: &Prepared, java: &JavaRuntime) -> Result<LaunchPlan> {
     let instance_dir = db::instance_dir(&instance.id);
-    std::fs::create_dir_all(&instance_dir)?;
+    paths::touch(&instance_dir, |p| std::fs::create_dir_all(p))?;
 
     let classpath = classpath_string(prepared);
 
@@ -177,7 +188,7 @@ pub fn plan(instance: &Instance, account: &Account, prepared: &Prepared, java: &
 
 pub fn start(plan: &LaunchPlan) -> Result<Child> {
     let log_path = plan.working_dir.join("aclient-launch.log");
-    let log = std::fs::File::create(&log_path)?;
+    let log = paths::touch(&log_path, |p| std::fs::File::create(p))?;
     let errors = log.try_clone()?;
 
     let child = Command::new(&plan.program)

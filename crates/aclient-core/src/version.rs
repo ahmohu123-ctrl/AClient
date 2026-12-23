@@ -200,17 +200,14 @@ pub(crate) fn download(client: &reqwest::blocking::Client, url: &str, target: &P
         return Ok(());
     }
     if let Some(parent) = target.parent() {
-        std::fs::create_dir_all(paths::long(parent))
-            .map_err(|error| Error::msg(format!("cannot create {}: {error}", parent.display())))?;
+        paths::touch(parent, |p| std::fs::create_dir_all(p))?;
     }
     let mut response = client.get(url).send()?.error_for_status()?;
     let temp = target.with_extension("part");
-    let mut file = std::fs::File::create(paths::long(&temp))
-        .map_err(|error| Error::msg(format!("cannot write {}: {error}", temp.display())))?;
+    let mut file = paths::touch(&temp, |p| std::fs::File::create(p))?;
     std::io::copy(&mut response, &mut file)?;
     file.flush()?;
-    std::fs::rename(paths::long(&temp), paths::long(target))
-        .map_err(|error| Error::msg(format!("cannot keep {}: {error}", target.display())))?;
+    paths::touch2(&temp, target, |a, b| std::fs::rename(a, b))?;
     Ok(())
 }
 
@@ -568,26 +565,25 @@ fn mirror_natives(natives_dir: &Path) -> Result<()> {
     if !natives_dir.is_dir() {
         return Ok(());
     }
-    std::fs::create_dir_all(&java_dir)?;
+    paths::touch(&java_dir, |p| std::fs::create_dir_all(p))?;
     for entry in std::fs::read_dir(natives_dir)? {
         let entry = entry?;
         if !entry.file_type()?.is_file() {
             continue;
         }
+        let source = entry.path();
         let target = java_dir.join(entry.file_name());
         if target.is_file() {
             continue;
         }
-        std::fs::copy(entry.path(), &target)?;
+        paths::touch2(&source, &target, |a, b| std::fs::copy(a, b))?;
     }
     Ok(())
 }
 
 fn extract_natives(archive: &Path, target: &Path) -> Result<()> {
-    std::fs::create_dir_all(paths::long(target))
-        .map_err(|error| Error::msg(format!("cannot create {}: {error}", target.display())))?;
-    let file = std::fs::File::open(archive)
-        .map_err(|error| Error::msg(format!("cannot open {}: {error}", archive.display())))?;
+    paths::touch(target, |p| std::fs::create_dir_all(p))?;
+    let file = paths::touch(archive, |p| std::fs::File::open(p))?;
     let mut zip = zip::ZipArchive::new(file)?;
     for index in 0..zip.len() {
         let mut entry = zip.by_index(index)?;
@@ -596,9 +592,7 @@ fn extract_natives(archive: &Path, target: &Path) -> Result<()> {
             continue;
         }
         let destination = target.join(name.file_name().unwrap_or_default());
-        let mut out = std::fs::File::create(paths::long(&destination)).map_err(|error| {
-            Error::msg(format!("cannot write {}: {error}", destination.display()))
-        })?;
+        let mut out = paths::touch(&destination, |p| std::fs::File::create(p))?;
         std::io::copy(&mut entry, &mut out)?;
     }
     Ok(())
