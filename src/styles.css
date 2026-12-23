@@ -322,9 +322,14 @@ body {
   text-transform: uppercase;
   color: #ffffff;
   text-shadow: 0 2px 12px rgba(0, 0, 0, 0.8);
-  white-space: nowrap;
+  /* A caption wraps to a second line at a narrow window instead of being cut to
+     "PATCH NOTES 26...." - a title is never truncated to a few characters. */
+  white-space: normal;
+  overflow-wrap: break-word;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 /* the summary gets the room it needs: three lines at a readable size, trimmed at
@@ -946,8 +951,8 @@ body {
   overflow: hidden;
 }
 
-.cosmetics-bar { display: flex; align-items: center; gap: 12px; margin: 4px 0 14px; }
-.cosmetics-search { margin-left: auto; width: 232px; }
+.cosmetics-bar { display: flex; align-items: center; gap: 12px; margin: 4px 0 14px; padding-right: 8px; }
+.cosmetics-search { margin-left: auto; width: 170px; flex: 0 1 170px; min-width: 0; }
 
 .cosmetic-grid {
   flex: 1;
@@ -981,6 +986,7 @@ body {
   place-items: center;
 }
 .cosmetic-art svg { width: 118px; height: 92px; }
+.cosmetic-art img { width: 118px; height: 92px; object-fit: contain; }
 
 .cosmetic-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .cosmetic-info { min-width: 0; display: flex; flex-direction: column; gap: 5px; }

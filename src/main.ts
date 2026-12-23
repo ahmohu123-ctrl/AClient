@@ -14,7 +14,7 @@ import { interactive, rovingGroup } from "./interaction";
 import { screenChange } from "./vfx";
 import { api, inTauri, type Instance } from "./api";
 import { playerModel } from "./skin3d";
-import { player3d } from "./player3d";
+import { cosmeticRender, player3d } from "./player3d";
 
 type McVersion = { id: string; type: string; releaseTime: string };
 type ModHit = {
@@ -811,7 +811,16 @@ function cosmetics(): HTMLElement {
       const card = el("article", "cosmetic-card" + (isWorn(item) ? " worn" : ""));
       card.setAttribute("data-id", item.id);
       const art = el("div", "cosmetic-art");
-      art.innerHTML = cosmeticArt(item.art);
+      const rendered = cosmeticRender(item.art);
+      if (rendered) {
+        const image = document.createElement("img");
+        image.src = rendered;
+        image.alt = "";
+        art.appendChild(image);
+      } else {
+        // No WebGL: the drawn version of the same object, so the card is never empty.
+        art.innerHTML = cosmeticArt(item.art);
+      }
 
       // His card: the name gets its own full-width line, then the tier chip and the
       // button share the line under it, so a two-word name never wraps.
@@ -1114,12 +1123,9 @@ function characterPanel(): HTMLElement {
     .map((slot) => COSMETICS.find((c) => state.worn[slot] === c.id))
     .filter(Boolean)
     .map((c) => ({ slot: (c as Cosmetic).slot, art: (c as Cosmetic).art }));
-  // The rail figure: the three.js render is still being finished, so it runs behind
-  // ?figure=3d. Everyone else gets the 2D figure, which is the shipped one today.
-  const wants3d = import.meta.env.DEV && location.search.includes("figure=3d");
-  stage.append(
-    (wants3d ? player3d({ skin: state.skin, worn }) : null) ?? playerModel({ skin: state.skin, worn }),
-  );
+  // The rail figure is the three.js model. The 2D figure is only the fallback for a
+  // machine where WebGL is not available at all.
+  stage.append(player3d({ skin: state.skin, worn }) ?? playerModel({ skin: state.skin, worn }));
 
   const name = el("div", "character-name", state.account.name);
   const note = el("div", "character-note",

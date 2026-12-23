@@ -262,6 +262,140 @@ function wings() {
   return group;
 }
 
+/** One shared cache of cosmetic card art: the same geometry, lit the same way. */
+const artCache = new Map<string, string>();
+
+/** The object a cosmetic is, in 3D, for its card art. */
+function cosmeticObject(kind: string): THREE.Object3D | null {
+  if (kind === "wings") return wings();
+  if (kind === "crown") return crown();
+  if (kind === "halo") {
+    const group = new THREE.Group();
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(1, 0.11, 14, 48), neon("#57f7f9", 2.4));
+    ring.rotation.x = Math.PI / 2.4;
+    group.add(ring);
+    const light = new THREE.PointLight(0x57f7f9, 5, 7);
+    group.add(light);
+    return group;
+  }
+  if (kind === "lantern") {
+    const group = new THREE.Group();
+    const metal = new THREE.MeshStandardMaterial({ color: "#3a2f22", roughness: 0.45, metalness: 0.75 });
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.86, 1.24, 0.86), metal);
+    group.add(body);
+    const core = new THREE.Mesh(new THREE.SphereGeometry(0.44, 18, 18), neon("#ffcf72", 2.8));
+    group.add(core);
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.52, 8), metal);
+    cap.position.y = 0.86;
+    group.add(cap);
+    const hook = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.045, 8, 16), metal);
+    hook.position.y = 1.2;
+    group.add(hook);
+    const light = new THREE.PointLight(0xffc46a, 7, 8);
+    group.add(light);
+    return group;
+  }
+  if (kind === "cape" || kind === "cloak") {
+    const group = new THREE.Group();
+    const cloth = kind === "cape" ? "#2f8fe0" : "#2a2f6a";
+    const sheen = kind === "cape" ? "#7fe6ff" : "#5b4bc4";
+    const sheet = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.1, 1.32, 2.0, 24, 1, true, Math.PI * 0.6, Math.PI * 0.8),
+      new THREE.MeshStandardMaterial({
+        color: cloth, roughness: 0.55, metalness: 0.2, side: THREE.DoubleSide,
+        emissive: new THREE.Color(sheen), emissiveIntensity: kind === "cape" ? 0.22 : 0.1,
+      }),
+    );
+    group.add(sheet);
+    if (kind === "cloak") {
+      // A few fixed stars, so the same cloak renders the same way every time.
+      const stars: [number, number, number][] = [
+        [-0.5, 0.55, 0.95], [0.2, 0.7, 0.9], [0.62, 0.2, 0.8], [-0.25, -0.1, 1.0],
+        [0.45, -0.55, 0.75], [-0.6, -0.45, 0.85], [0.05, 0.15, 1.05], [-0.05, -0.75, 0.8],
+      ];
+      for (const [x, y, z] of stars) {
+        const star = new THREE.Mesh(new THREE.SphereGeometry(0.045, 6, 6), neon("#dceaff", 2.6));
+        star.position.set(x, y, z);
+        group.add(star);
+      }
+    }
+    return group;
+  }
+  return null;
+}
+
+/**
+ * A cosmetic rendered as card art in the same scene as the figure: the real geometry,
+ * the same lights and the same bloom, so the card and the character show one object.
+ */
+export function cosmeticRender(kind: string): string | null {
+  const cached = artCache.get(kind);
+  if (cached) return cached;
+  const object = cosmeticObject(kind);
+  if (!object) return null;
+  let renderer: THREE.WebGLRenderer | null = null;
+  try {
+    const canvas = document.createElement("canvas");
+    renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, preserveDrawingBuffer: true });
+    if (!renderer.getContext()) return null;
+    renderer.setPixelRatio(2);
+    renderer.setSize(220, 165, false);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.75;
+    renderer.setClearColor(0x000000, 1);
+
+    const scene = new THREE.Scene();
+    scene.add(new THREE.AmbientLight(0x4a5c84, 2.6));
+    const key = new THREE.DirectionalLight(0xfff2e2, 3.2);
+    key.position.set(-6, 8, 9);
+    scene.add(key);
+    const rim = new THREE.DirectionalLight(0x9fd8ff, 2.4);
+    rim.position.set(-5, 5, -8);
+    scene.add(rim);
+
+    // Normalise every cosmetic to the same size and centre, so all six cards frame alike.
+    const first = new THREE.Box3().setFromObject(object);
+    const size = first.getSize(new THREE.Vector3());
+    // Width and height decide the framing: depth only tilts the object, and a wing's
+    // depth would otherwise shrink it to nothing.
+    object.scale.multiplyScalar(1.7 / Math.max(size.x, size.y));
+    object.updateMatrixWorld(true);
+    const second = new THREE.Box3().setFromObject(object);
+    object.position.sub(second.getCenter(new THREE.Vector3()));
+    scene.add(object);
+
+    const camera = new THREE.PerspectiveCamera(32, 220 / 165, 0.1, 200);
+    camera.position.set(0.22, 0.3, 3.0);
+    camera.lookAt(0, 0, 0);
+
+    const composer = new EffectComposer(renderer);
+    composer.setSize(220, 165);
+    composer.addPass(new RenderPass(scene, camera));
+    const buffer = renderer.getDrawingBufferSize(new THREE.Vector2());
+    composer.addPass(new UnrealBloomPass(buffer.clone(), 1.0, 0.45, 0.8));
+    composer.render();
+
+    // The bloom renders on black; add it over the card's own colour, so the glow spills
+    // onto the card instead of sitting in a dark rectangle.
+    const flat = document.createElement("canvas");
+    flat.width = buffer.x;
+    flat.height = buffer.y;
+    const context = flat.getContext("2d")!;
+    context.fillStyle = "#141d28";
+    context.fillRect(0, 0, flat.width, flat.height);
+    context.globalCompositeOperation = "lighter";
+    context.drawImage(renderer.domElement, 0, 0, flat.width, flat.height);
+    const url = flat.toDataURL("image/png");
+    artCache.set(kind, url);
+    return url;
+  } catch {
+    return null;
+  } finally {
+    renderer?.dispose();
+  }
+}
+
 /** A soft round shadow to sit under the feet. */
 function shadowTexture() {
   const canvas = document.createElement("canvas");
