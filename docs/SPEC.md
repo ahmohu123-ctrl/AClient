@@ -315,7 +315,24 @@ test after the screenshots: the installed app calls the real commands in order a
 writes each answer into the Home status line, which the runner photographs, so the
 invoke path is proven in the installed app rather than in dev.
 
-## The rail figure is his figure
+## The rail carries the account, not a figure
+
+His decision, after the figure was measured against his mockup: there is no figure on the
+rail at all, on any screen. Not a model, not a flat stand-in, not an empty frame where one
+used to be. The rail opens on who is signed in - PLAYER, the name, the state of the skin,
+and the Choose a skin control - and then carries the instances, and then the friends list.
+
+The instances block is function, not filler: the last three instances he launched, each
+row with its real name, Minecraft version and loader, and a Play button that launches that
+instance. An instance that has never been launched does not claim to be history: with no
+history the block shows the newest instance instead and says nothing about there being no
+history. The rows are the launcher's own database records, and the Play button is the same
+launch the Home button runs.
+
+## The rail figure is his figure (superseded)
+
+This section is kept because it records what the figure was measured from, and it no
+longer describes the product: the figure has been removed by his instruction.
 
 The player on the pedestal is the real Minecraft model, and its build, size and stance
 are measured from his Cosmetics mockup rather than chosen: the slim build, three-pixel
