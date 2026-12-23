@@ -469,8 +469,28 @@ export function cosmeticRender(kind: string): string | null {
   }
 }
 
-/** A soft round shadow to sit under the feet. */
-function shadowTexture() {
+/**
+ * Which build a skin is drawn on. A slim skin leaves the strip beside its right arm
+ * empty (2x4 and 2x12 patches), which the classic layout always fills with arm pixels.
+ */
+function skinBuild(image: HTMLImageElement): "slim" | "default" {
+  if (image.width !== image.height || image.height < 64) return "default";
+  const canvas = document.createElement("canvas");
+  canvas.width = 64;
+  canvas.height = 64;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  if (!ctx) return "default";
+  ctx.drawImage(image, 0, 0, 64, 64);
+  const clear = (x: number, y: number, w: number, h: number) => {
+    const data = ctx.getImageData(x, y, w, h).data;
+    for (let index = 3; index < data.length; index += 4) if (data[index] < 128) return true;
+    return false;
+  };
+  const slim = clear(50, 16, 2, 4) || clear(54, 20, 2, 12) || clear(42, 48, 2, 4) || clear(46, 52, 2, 12);
+  return slim ? "slim" : "default";
+}
+
+/** A soft round shadow to sit under the feet. */function shadowTexture() {
   const canvas = document.createElement("canvas");
   canvas.width = 128;
   canvas.height = 128;
@@ -516,8 +536,10 @@ export function player3d(options: Options): HTMLCanvasElement | null {
   scene.add(backdrop);
 
   const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 400);
-  camera.position.set(9, 28, 74);
-  camera.lookAt(0, 15, 0);
+  // His reference looks down on the plate a little more than straight on, so the top of
+  // the platform and the crown both read.
+  camera.position.set(8, 33, 73);
+  camera.lookAt(0, 14, 0);
 
   // Dark and contrasty: a low ambient so the neon carries the figure, one key, one rim.
   scene.add(new THREE.AmbientLight(0x4a5c84, 2.5));
@@ -531,16 +553,21 @@ export function player3d(options: Options): HTMLCanvasElement | null {
   rim.position.set(-18, 26, -26);
   scene.add(rim);
   // Every light came from the left, so the right arm's outer face rendered almost black
-  // and read as a gap between the arm and the torso. This fills that side.
-  const side = new THREE.DirectionalLight(0xd6ecff, 1.9);
-  side.position.set(30, 22, 16);
+  // and read as a gap between the arm and the torso. This fills that side, but softly:
+  // lit hard, the arm's outer face glows and the arm reads as a slab stuck on the body
+  // instead of a limb against it.
+  const side = new THREE.DirectionalLight(0xd6ecff, 0.55);
+  side.position.set(26, 18, 26);
   scene.add(side);
 
   const figure = new THREE.Group();
   scene.add(figure);
 
   const player = new PlayerObject();
-  player.skin.modelType = "default";
+  // The wardrobe figure is the slim build: three-pixel arms tucked against the torso,
+  // which is the silhouette in his mockup. A real skin keeps whatever model its own
+  // texture declares, so we never show someone a body they do not have.
+  player.skin.modelType = "slim";
   // No cape mesh unless a cape is equipped: its blank texture showed as a pale
   // sliver at the shoulder.
   player.cape.visible = false;
@@ -561,6 +588,9 @@ export function player3d(options: Options): HTMLCanvasElement | null {
   };
   flatSkin();
   player.position.y = 16;
+  // His figure stands a head shorter against the plate than ours did: the platform is
+  // the same size, so the figure comes down to it rather than the plate growing.
+  figure.scale.setScalar(0.9);
   // skinview3d carries its own copy of three's types, so the object graphs are cast at the seam.
   figure.add(player as unknown as any);
 
@@ -631,7 +661,14 @@ export function player3d(options: Options): HTMLCanvasElement | null {
   const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.7, 0.3, 0.92);
   composer.addPass(bloom);
 
-  let yaw = -0.34;
+  // His figure stands at a three-quarter turn. It sways gently around that pose instead
+  // of spinning: a full turn spends half its time hiding one arm behind the torso, which
+  // is what made the body read wide.
+  const POSE_YAW = -0.2;
+  const SWAY = 0.08;
+  let baseYaw = POSE_YAW;
+  let phase = 0;
+  let yaw = POSE_YAW;
   let dragging = false;
   let lastX = 0;
 
@@ -659,7 +696,10 @@ export function player3d(options: Options): HTMLCanvasElement | null {
   const reduceMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const frame = () => {
     if (!canvas.isConnected) return;
-    if (!dragging && !reduceMotion()) yaw += 0.005;
+    if (!dragging && !reduceMotion()) {
+      phase += 0.008;
+      yaw = baseYaw + Math.sin(phase) * SWAY;
+    }
     draw();
     requestAnimationFrame(frame);
   };
@@ -671,7 +711,8 @@ export function player3d(options: Options): HTMLCanvasElement | null {
   });
   canvas.addEventListener("pointermove", (event) => {
     if (!dragging) return;
-    yaw += (event.clientX - lastX) * 0.012;
+    baseYaw += (event.clientX - lastX) * 0.012;
+    yaw = baseYaw;
     lastX = event.clientX;
   });
   const release = () => {
@@ -681,14 +722,19 @@ export function player3d(options: Options): HTMLCanvasElement | null {
   canvas.addEventListener("pointercancel", release);
   canvas.addEventListener("keydown", (event) => {
     const step = event.shiftKey ? 0.3 : 0.12;
-    if (event.key === "ArrowLeft") yaw -= step;
-    else if (event.key === "ArrowRight") yaw += step;
+    if (event.key === "ArrowLeft") baseYaw -= step;
+    else if (event.key === "ArrowRight") baseYaw += step;
     else return;
+    yaw = baseYaw;
     event.preventDefault();
   });
 
   const image = new Image();
   image.onload = () => {
+    // A real skin carries its own build: slim skins leave two small areas of the arm
+    // strip empty, which the classic layout always fills. Read that, so the figure we
+    // show is the body the player actually has.
+    if (options.skin) player.skin.modelType = skinBuild(image);
     const texture = new THREE.Texture(image);
     texture.magFilter = THREE.NearestFilter;
     texture.minFilter = THREE.NearestFilter;
