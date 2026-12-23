@@ -99,6 +99,10 @@ type Quad = {
   tint?: string;
   /** The old 64x32 layout mirrors one limb onto the other. */
   flip?: boolean;
+  /** Neon: the colour this face blooms in after the model is drawn. */
+  glow?: string;
+  /** Pushed back in the depth sort: worn behind the body, whatever its width. */
+  bias?: number;
 };
 
 function boxQuads(box: Box): Quad[] {
@@ -123,6 +127,55 @@ function boxQuads(box: Box): Quad[] {
 }
 
 /** A solid box in one colour, for the cosmetics that hang off the model. */
+/** A flat panel of any shape in the x-y plane, at a depth, with a little thickness. */
+function panel(poly: [number, number][], z: number, thickness: number, colour: string, glow?: string): Quad[] {
+  // The renderer maps a parallelogram, so a triangle is padded to four points.
+  if (poly.length === 3) poly = [poly[0], poly[1], poly[2], poly[2]];
+  const front = z + thickness / 2;
+  const back = z - thickness / 2;
+  const cx = poly.reduce((sum, point) => sum + point[0], 0) / poly.length;
+  const cy = poly.reduce((sum, point) => sum + point[1], 0) / poly.length;
+  const out: Quad[] = [
+    { points: poly.map(([x, y]) => [x, y, front] as Vec), normal: [0, 0, 1], uv: [0, 0, 0, 0], shade: 0.95, tint: colour, glow },
+    { points: [...poly].reverse().map(([x, y]) => [x, y, back] as Vec), normal: [0, 0, -1], uv: [0, 0, 0, 0], shade: 0.7, tint: colour },
+  ];
+  for (let index = 0; index < poly.length; index += 1) {
+    const [x1, y1] = poly[index];
+    const [x2, y2] = poly[(index + 1) % poly.length];
+    let nx = y2 - y1;
+    let ny = -(x2 - x1);
+    const length = Math.hypot(nx, ny) || 1;
+    nx /= length;
+    ny /= length;
+    const mx = (x1 + x2) / 2;
+    const my = (y1 + y2) / 2;
+    if ((mx - cx) * nx + (my - cy) * ny < 0) {
+      nx = -nx;
+      ny = -ny;
+    }
+    out.push({
+      points: [[x1, y1, front], [x2, y2, front], [x2, y2, back], [x1, y1, back]],
+      normal: [nx, ny, 0], uv: [0, 0, 0, 0], shade: 0.78, tint: colour,
+    });
+  }
+  return out;
+}
+
+/** A bar from one point to another in the x-y plane: a bone, a vein, a spar. */
+function bar(from: [number, number], to: [number, number], width: number, z: number, colour: string, glow?: string): Quad[] {
+  const dx = to[0] - from[0];
+  const dy = to[1] - from[1];
+  const length = Math.hypot(dx, dy) || 1;
+  const nx = (-dy / length) * (width / 2);
+  const ny = (dx / length) * (width / 2);
+  return panel([
+    [from[0] + nx, from[1] + ny],
+    [to[0] + nx, to[1] + ny],
+    [to[0] - nx, to[1] - ny],
+    [from[0] - nx, from[1] - ny],
+  ], z, 0.25, colour, glow);
+}
+
 function solidBox(size: Size, pos: Point3, colour: string): Quad[] {
   const faces = regions(0, 0, 1, 1, 1);
   const box: Box = { size, pos, faces };
@@ -198,7 +251,7 @@ const COSMETIC_COLOURS: Record<string, string> = {
   crown: "#57f7f9",
   halo: "#57f7f9",
   lantern: "#ffcf6b",
-  wings: "#1b1030",
+  wings: "#241740",
   cape: "#3a2f8f",
   cloak: "#29c9df",
 };
@@ -211,51 +264,78 @@ function cosmeticQuads(worn: Worn[]): Quad[] {
   for (const item of worn) {
     const colour = COSMETIC_COLOURS[item.art] ?? "#8ffcff";
     if (item.art === "crown") {
-      // A band around the head, a bright rim, and five spikes standing on the rim in a
-      // ring - one front, one back, one each side, one centre - of different heights.
-      quads.push(...taper(rect(-4.5, 4.5, -4.5, 4.5), rect(-4.4, 4.4, -4.4, 4.4), 32.0, 33.8, colour));
-      quads.push(...taper(rect(-4.8, 4.8, -4.8, 4.8), rect(-4.8, 4.8, -4.8, 4.8), 33.8, 34.2, NEON));
+      // A ring, not a lid: four thin plates around the head with the hair visible inside
+      // them, a bright rim on top of the ring, and seven tall thin spikes standing on it.
+      const plates: [number, number, number, number][] = [
+        [-4.4, 4.4, 3.9, 4.3],
+        [-4.4, 4.4, -4.3, -3.9],
+        [3.9, 4.3, -4.3, 4.3],
+        [-4.3, -3.9, -4.3, 4.3],
+      ];
+      for (const [x0, x1, z0, z1] of plates) {
+        quads.push(...taper(rect(x0, x1, z0, z1), rect(x0, x1, z0, z1), 32.2, 33.6, colour));
+      }
+      for (const [x0, x1, z0, z1] of plates) {
+        quads.push(...taper(rect(x0, x1, z0, z1), rect(x0, x1, z0, z1), 33.6, 33.9, NEON));
+        for (const quad of quads.slice(-6)) quad.glow = "rgba(87, 247, 249, 0.55)";
+      }
       const spikes: [number, number, number][] = [
-        [0, 0, 2.8], [-3.2, 0, 2.2], [3.2, 0, 2.2], [0, -3.2, 2.0], [0, 3.2, 1.8],
+        [0, 4.1, 3.0], [0, -4.1, 2.8], [4.1, 0, 2.7], [-4.1, 0, 2.7],
+        [2.9, 2.9, 2.4], [-2.9, 2.9, 2.4], [2.9, -2.9, 2.2], [-2.9, -2.9, 2.2],
       ];
       for (const [x, z, height] of spikes) {
+        const wide = 0.85;
         quads.push(...taper(
-          rect(x - 1.0, x + 1.0, z - 1.0, z + 1.0),
-          rect(x - 0.6, x + 0.6, z - 0.6, z + 0.6),
-          34.2, 34.2 + height, colour));
+          rect(x - wide, x + wide, z - wide, z + wide),
+          rect(x - 0.22, x + 0.22, z - 0.22, z + 0.22),
+          33.9, 33.9 + height, NEON));
+        for (const quad of quads.slice(-6)) quad.glow = "rgba(87, 247, 249, 0.6)";
       }
-      quads.push(...solidBox([1.5, 1.5, 1.5], [-0.75, 33.2, -5.4], NEON));
-    } else if (item.art === "halo") {
+      quads.push(...solidBox([1.4, 1.4, 1.4], [-0.7, 33.0, -5.2], NEON));
+        } else if (item.art === "halo") {
       quads.push(...solidBox([8, 0.5, 8], [-4, 37.6, -4], colour));
     } else if (item.art === "lantern") {
       quads.push(...solidBox([2.2, 2.6, 2.2], [5.2, 27.4, -1.1], "#2b3a4b"));
       quads.push(...solidBox([1.5, 1.7, 1.5], [5.55, 27.8, -0.75], colour));
     } else if (item.art === "wings") {
-      // Three feathers a side rooted at the upper back and sweeping out and back, each
-      // tapered, so from the front they rise behind the shoulders rather than beside
-      // the hands.
+      const wingStart = quads.length;
+      // Cyber dragon wings, as his picture draws them: a wide membrane level with the
+      // chest, finger-bones showing, and veins of light inside the membrane. Each side
+      // is a fan of panels between the bones, rooted at the upper back.
       for (const side of [-1, 1] as const) {
-        const root = side * 1.6;
-        const feathers: [number, number, number, number][] = [
-          [1.0, 7.0, 23.6, 31.0],
-          [2.0, 9.8, 18.6, 28.0],
-          [3.0, 12.2, 13.6, 24.8],
+        const root: [number, number] = [side * 3.4, 27.0];
+        const tips: [number, number][] = [
+          [side * 5.0, 32.4],
+          [side * 9.2, 33.4],
+          [side * 12.8, 31.4],
+          [side * 13.6, 27.4],
+          [side * 11.2, 23.6],
+          [side * 6.4, 22.4],
         ];
-        for (const [near, far, yLow, yHigh] of feathers) {
-          const nearX = root + side * near;
-          const farX = root + side * far;
-          quads.push(...taper(
-            rect(nearX - 0.9, nearX + 0.9, -4.2, -1.8),
-            rect(farX - 0.6, farX + 0.6, -5.6, -3.4),
-            yLow, yHigh, colour));
-          // The glowing leading edge, the character of the pair in his picture.
-          quads.push(...taper(
-            rect(nearX - 1.0, nearX + 1.0, -4.3, -3.9),
-            rect(farX - 0.7, farX + 0.7, -5.7, -5.3),
-            yLow + 0.3, yHigh, NEON));
+        const z = -4.4;
+        for (let index = 0; index < tips.length - 1; index += 1) {
+          quads.push(...panel([root, tips[index], tips[index + 1]], z, 0.3, colour));
+          for (const quad of quads.slice(-5)) quad.glow = "rgba(96, 60, 190, 0.35)";
         }
+        // The bones: the leading spar and each finger.
+        for (const tip of tips) {
+          quads.push(...bar(root, tip, 0.55, z + 0.35, "#241a44"));
+        }
+        quads.push(...bar(root, tips[0], 0.9, z + 0.5, NEON, "rgba(87, 247, 249, 0.75)"));
+        // Veins inside the membrane, brighter than the membrane and lit.
+        for (let index = 1; index < tips.length - 1; index += 1) {
+          const [tx, ty] = tips[index];
+          const mid: [number, number] = [root[0] + (tx - root[0]) * 0.45, root[1] + (ty - root[1]) * 0.45];
+          quads.push(...bar(root, mid, 0.22, z + 0.4, NEON, "rgba(87, 247, 249, 0.8)"));
+          const next = tips[index + 1];
+          quads.push(...bar(mid, [mid[0] + (next[0] - mid[0]) * 0.45, mid[1] + (next[1] - mid[1]) * 0.45], 0.18, z + 0.4, NEON, "rgba(87, 247, 249, 0.65)"));
+        }
+        // The trailing edge of the whole wing, so the membrane reads as one shape.
+        quads.push(...bar(tips[0], tips[tips.length - 1], 0.3, z + 0.35, "#3a2a6b"));
       }
+      for (const quad of quads.slice(wingStart)) quad.bias = -4.5;
     } else if (item.art === "cape") {
+      const capeStart = quads.length;
       // From the shoulders to the knees, wider than the body and flared, so its edges
       // show from the front as well as the back.
       // Two halves rather than one sheet, so each side is sorted and drawn on its own
@@ -265,9 +345,12 @@ function cosmeticQuads(worn: Worn[]): Quad[] {
       // A bright hem: the cape's own colour is dark by design, and against the rail's
       // night background its far edge disappeared without this.
       quads.push(...taper(rect(-10.6, 10.6, -5.7, -4.1), rect(-10.2, 10.2, -5.6, -4.2), 4.4, 5.5, "#8ffcff"));
+      for (const quad of quads.slice(capeStart)) quad.bias = -4.5;
     } else if (item.art === "cloak") {
+      const cloakStart = quads.length;
       quads.push(...taper(rect(-9.8, -0.4, -5.2, -3.9), rect(-4.6, -0.2, -3.9, -3.1), 2.6, 24.8, colour));
       quads.push(...taper(rect(0.4, 9.8, -5.2, -3.9), rect(0.2, 4.6, -3.9, -3.1), 2.6, 24.8, colour));
+      for (const quad of quads.slice(cloakStart)) quad.bias = -4.5;
     }
   }
   return quads;
@@ -336,16 +419,24 @@ function drawStage(
   };
 
   ctx.save();
-  hex(15, 0.42);
-  ctx.fillStyle = "rgba(12, 20, 34, 0.92)";
+  hex(17.5, 0.44);
+  ctx.fillStyle = "rgba(14, 12, 30, 0.94)";
   ctx.fill();
-  ctx.shadowColor = "rgba(87, 247, 249, 0.85)";
-  ctx.shadowBlur = 16;
+  // The purple outer glow his ring has, then the cyan line inside it.
+  ctx.shadowColor = "rgba(138, 92, 255, 0.9)";
+  ctx.shadowBlur = 22;
+  ctx.strokeStyle = "rgba(138, 92, 255, 0.85)";
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  ctx.shadowColor = "rgba(87, 247, 249, 0.9)";
+  ctx.shadowBlur = 14;
+  hex(15.4, 0.44);
   ctx.strokeStyle = "rgba(87, 247, 249, 0.95)";
   ctx.lineWidth = 2;
   ctx.stroke();
-  hex(11.5, 0.42);
-  ctx.strokeStyle = "rgba(87, 247, 249, 0.35)";
+  hex(11.8, 0.44);
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = "rgba(87, 247, 249, 0.30)";
   ctx.lineWidth = 1;
   ctx.stroke();
   ctx.restore();
@@ -398,7 +489,7 @@ function draw(model: Live) {
   ctx.clearRect(0, 0, width, height);
 
   // The model is 40 units tall (feet at 0, halo above 38); fit it with a margin.
-  const scale = Math.min(height / 50, width / 34);
+  const scale = Math.min(height / 44, width / 29);
   const centreX = width / 2;
   // The feet sit on the pedestal: the model is 40 units tall with the halo above it.
   const groundY = height * 0.88;
@@ -415,7 +506,7 @@ function draw(model: Live) {
     // from the viewer is not drawn.
     const [, ny, nz] = rotate(quad.normal, model.yaw, model.pitch);
     if (nz <= 0) continue;
-    const depth = rotated.reduce((sum, point) => sum + point[2], 0) / 4;
+    const depth = rotated.reduce((sum, point) => sum + point[2], 0) / 4 + (quad.bias ?? 0);
     const projected = rotated.map(([x, y]) => [centreX + x * scale, groundY - y * scale] as [number, number]);
     const light = Math.min(1, Math.max(0.35, quad.shade + ny * 0.06));
     quads.push({ quad: { ...quad, shade: light }, depth, projected });
@@ -465,6 +556,35 @@ function draw(model: Live) {
       ctx.restore();
     }
   }
+  // Bloom: the neon faces glow again over themselves, and the top faces catch a rim
+  // light so the figure is lit rather than flat.
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  for (const { quad, projected } of quads) {
+    const [p0, p1, , p3] = projected;
+    const fx = p3[0] - p0[0];
+    const fy = p3[1] - p0[1];
+    if (quad.glow) {
+      ctx.globalAlpha = 0.55;
+      ctx.shadowColor = quad.glow;
+      ctx.shadowBlur = 14;
+      ctx.fillStyle = quad.glow;
+    } else if (quad.normal[1] > 0.6 && quad.tint) {
+      ctx.globalAlpha = 0.16;
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = "#bfe9ff";
+    } else {
+      continue;
+    }
+    ctx.beginPath();
+    ctx.moveTo(p0[0], p0[1]);
+    ctx.lineTo(p1[0], p1[1]);
+    ctx.lineTo(p1[0] + fx, p1[1] + fy);
+    ctx.lineTo(p0[0] + fx, p0[1] + fy);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
   underLight(ctx, centreX, groundY, scale);
 }
 
