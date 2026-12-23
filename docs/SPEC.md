@@ -121,6 +121,22 @@ Panels opened from it:
 placeholders. The Optimizer measures the real frame rate before and after and shows
 the true difference. An invented number is never displayed, on any screen.
 
+## The overlay lives in a companion mod (settled 23 Dec 2026)
+
+A launcher cannot draw inside Minecraft's window, so the pause menu, the HUD and the
+Optimizer panel are drawn by a companion mod that AClient builds and puts in the
+instance's mods folder. One jar per loader: Fabric first, then NeoForge, from one
+source tree.
+
+The mod must run with the launcher closed, because the player will also start the game
+without it. It measures its own numbers from the game - frame rate, latency, clicks -
+and anything that would need the launcher is left out rather than shown as a guess.
+
+Minecraft 26.4.1 has no public mappings: its metadata carries no `client_mappings` and
+yarn's newest version is 1.21.11. The mod therefore builds against 1.21.11, which the
+launcher also supports, and the app says plainly which versions have an overlay build
+instead of pretending every version has one.
+
 ## Authoritative spec (his voice note, 23 Dec 2026)
 
 This section supersedes anything looser written above. In his order:
