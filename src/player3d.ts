@@ -100,18 +100,18 @@ function crown() {
   // from across the room instead of a bright band.
   const spike = neon("#22d0ff", 1.4);
   const rim = neon("#d8fbff", 1.1);
-  const count = 12;
+  const count = 10;
   for (let index = 0; index < count; index += 1) {
     const angle = (index / count) * Math.PI * 2;
     const x = Math.sin(angle) * 6.0;
     const z = Math.cos(angle) * 6.0;
-    const tall = index % 2 === 0 ? 3.4 : 2.6;
-    const block = new THREE.Mesh(new THREE.BoxGeometry(1.05, tall, 1.05), spike);
-    block.position.set(x, 8.4 + tall / 2, z);
+    const tall = index % 2 === 0 ? 2.7 : 2.1;
+    const block = new THREE.Mesh(new THREE.BoxGeometry(1.7, tall, 1.7), spike);
+    block.position.set(x, 8.65 + tall / 2, z);
     block.rotation.y = angle;
     group.add(block);
-    const tip = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.36, 0.7), rim);
-    tip.position.set(x, 8.4 + tall + 0.18, z);
+    const tip = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.34, 1.2), rim);
+    tip.position.set(x, 8.65 + tall + 0.17, z);
     tip.rotation.y = angle;
     group.add(tip);
   }
@@ -133,10 +133,10 @@ function wings() {
     canvas.height = 4;
     const ctx = canvas.getContext("2d")!;
     const paint = ctx.createLinearGradient(0, 0, 64, 0);
-    paint.addColorStop(0, "#077fa6");
-    paint.addColorStop(0.32, "#1d5fc4");
-    paint.addColorStop(0.66, "#0fa6c8");
-    paint.addColorStop(1, "#3fc9e0");
+    paint.addColorStop(0, "#9fe6f2");
+    paint.addColorStop(0.34, "#3b8fc8");
+    paint.addColorStop(0.62, "#7fdcf0");
+    paint.addColorStop(1, "#c2f4fc");
     ctx.fillStyle = paint;
     ctx.fillRect(0, 0, 64, 4);
     const texture = new THREE.CanvasTexture(canvas);
