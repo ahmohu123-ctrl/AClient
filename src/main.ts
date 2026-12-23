@@ -1112,7 +1112,8 @@ function characterPanel(): HTMLElement {
     .map((slot) => COSMETICS.find((c) => state.worn[slot] === c.id))
     .filter(Boolean)
     .map((c) => ({ slot: (c as Cosmetic).slot, art: (c as Cosmetic).art }));
-  stage.append(playerModel({ skin: state.skin, worn }), el("div", "platform"));
+  // The platform and its beam are drawn by the model itself now, so they glow with it.
+  stage.append(playerModel({ skin: state.skin, worn }));
 
   const name = el("div", "character-name", state.account.name);
   const note = el("div", "character-note",

@@ -193,13 +193,16 @@ type ModelOptions = {
 };
 
 const COSMETIC_COLOURS: Record<string, string> = {
-  crown: "#a06bff",
+  // His wardrobe: a cyan neon crown and cyber dragon wings, near-black with a glowing
+  // edge. These are the mockup's own colours.
+  crown: "#57f7f9",
   halo: "#57f7f9",
   lantern: "#ffcf6b",
-  wings: "#8ffcff",
+  wings: "#1b1030",
   cape: "#3a2f8f",
   cloak: "#29c9df",
 };
+const NEON = "#8ffcff";
 
 /** The cosmetics, in the model's own space: a crown sits on the head, wings on the
  * back, a cape hangs behind, a halo floats above, and all of them turn with the body. */
@@ -211,7 +214,7 @@ function cosmeticQuads(worn: Worn[]): Quad[] {
       // A band around the head, a bright rim, and five spikes standing on the rim in a
       // ring - one front, one back, one each side, one centre - of different heights.
       quads.push(...taper(rect(-4.5, 4.5, -4.5, 4.5), rect(-4.4, 4.4, -4.4, 4.4), 32.0, 33.8, colour));
-      quads.push(...taper(rect(-4.8, 4.8, -4.8, 4.8), rect(-4.8, 4.8, -4.8, 4.8), 33.8, 34.2, "#c9a6ff"));
+      quads.push(...taper(rect(-4.8, 4.8, -4.8, 4.8), rect(-4.8, 4.8, -4.8, 4.8), 33.8, 34.2, NEON));
       const spikes: [number, number, number][] = [
         [0, 0, 2.8], [-3.2, 0, 2.2], [3.2, 0, 2.2], [0, -3.2, 2.0], [0, 3.2, 1.8],
       ];
@@ -219,9 +222,9 @@ function cosmeticQuads(worn: Worn[]): Quad[] {
         quads.push(...taper(
           rect(x - 1.0, x + 1.0, z - 1.0, z + 1.0),
           rect(x - 0.6, x + 0.6, z - 0.6, z + 0.6),
-          34.2, 34.2 + height, "#b98cff"));
+          34.2, 34.2 + height, colour));
       }
-      quads.push(...solidBox([1.5, 1.5, 1.5], [-0.75, 33.2, -5.4], "#8ffcff"));
+      quads.push(...solidBox([1.5, 1.5, 1.5], [-0.75, 33.2, -5.4], NEON));
     } else if (item.art === "halo") {
       quads.push(...solidBox([8, 0.5, 8], [-4, 37.6, -4], colour));
     } else if (item.art === "lantern") {
@@ -245,6 +248,11 @@ function cosmeticQuads(worn: Worn[]): Quad[] {
             rect(nearX - 0.9, nearX + 0.9, -4.2, -1.8),
             rect(farX - 0.6, farX + 0.6, -5.6, -3.4),
             yLow, yHigh, colour));
+          // The glowing leading edge, the character of the pair in his picture.
+          quads.push(...taper(
+            rect(nearX - 1.0, nearX + 1.0, -4.3, -3.9),
+            rect(farX - 0.7, farX + 0.7, -5.7, -5.3),
+            yLow + 0.3, yHigh, NEON));
         }
       }
     } else if (item.art === "cape") {
@@ -295,6 +303,67 @@ function reduceMotion(): boolean {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
+/** The glowing hexagonal platform and the beam of light under the player. */
+function drawStage(
+  ctx: CanvasRenderingContext2D,
+  centreX: number,
+  groundY: number,
+  scale: number,
+) {
+  const beam = ctx.createLinearGradient(0, groundY - 40 * scale, 0, groundY);
+  beam.addColorStop(0, "rgba(87, 247, 249, 0)");
+  beam.addColorStop(0.7, "rgba(87, 247, 249, 0.10)");
+  beam.addColorStop(1, "rgba(87, 247, 249, 0.26)");
+  ctx.fillStyle = beam;
+  ctx.beginPath();
+  ctx.moveTo(centreX - 5 * scale, groundY - 40 * scale);
+  ctx.lineTo(centreX + 5 * scale, groundY - 40 * scale);
+  ctx.lineTo(centreX + 11 * scale, groundY);
+  ctx.lineTo(centreX - 11 * scale, groundY);
+  ctx.closePath();
+  ctx.fill();
+
+  const hex = (radius: number, squash: number) => {
+    ctx.beginPath();
+    for (let index = 0; index < 6; index += 1) {
+      const angle = (Math.PI / 3) * index + Math.PI / 6;
+      const x = centreX + Math.cos(angle) * radius * scale;
+      const y = groundY + Math.sin(angle) * radius * squash * scale;
+      if (index === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+  };
+
+  ctx.save();
+  hex(15, 0.42);
+  ctx.fillStyle = "rgba(12, 20, 34, 0.92)";
+  ctx.fill();
+  ctx.shadowColor = "rgba(87, 247, 249, 0.85)";
+  ctx.shadowBlur = 16;
+  ctx.strokeStyle = "rgba(87, 247, 249, 0.95)";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  hex(11.5, 0.42);
+  ctx.strokeStyle = "rgba(87, 247, 249, 0.35)";
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.restore();
+}
+
+/** A pool of cyan light at the base, so the figure is lit from the platform up. */
+function underLight(ctx: CanvasRenderingContext2D, centreX: number, groundY: number, scale: number) {
+  const glow = ctx.createRadialGradient(centreX, groundY, 0, centreX, groundY, 16 * scale);
+  glow.addColorStop(0, "rgba(87, 247, 249, 0.30)");
+  glow.addColorStop(0.55, "rgba(87, 247, 249, 0.10)");
+  glow.addColorStop(1, "rgba(87, 247, 249, 0)");
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  ctx.fillStyle = glow;
+  ctx.fillRect(centreX - 16 * scale, groundY - 8 * scale, 32 * scale, 16 * scale);
+  ctx.restore();
+}
+
 function frame() {
   for (const model of live) {
     if (!model.canvas.isConnected) {
@@ -333,6 +402,10 @@ function draw(model: Live) {
   const centreX = width / 2;
   // The feet sit on the pedestal: the model is 40 units tall with the halo above it.
   const groundY = height * 0.88;
+
+  // The stage his panel draws: a beam of light rising from a neon hexagon, with the
+  // figure lit from below by it.
+  drawStage(ctx, centreX, groundY, scale);
 
   const quads: { quad: Quad; depth: number; projected: [number, number][] }[] = [];
   const all = [...modelBoxes(model.oldLayout).flatMap(boxQuads), ...cosmeticQuads(model.worn)];
@@ -392,6 +465,7 @@ function draw(model: Live) {
       ctx.restore();
     }
   }
+  underLight(ctx, centreX, groundY, scale);
 }
 
 /**
@@ -485,33 +559,43 @@ export function defaultSkinTexture(): string {
     fill(base.faces.front, faceColour);
   };
 
-  const skinTone = "#d8b08c";
-  const skinShade = "#c79c78";
-  const hair = "#243040";
-  const jacket = "#1f3346";
-  const jacketLight = "#2f7f96";
-  const trousers = "#26303c";
+  // The wardrobe mockup's figure, colour for colour: teal shirt with a paler collar
+  // and sleeves, indigo trousers, dark shoes, brown hair and beard, warm skin. Drawn
+  // here as our own texture - the shape is Minecraft's, the pixels are ours.
+  const skin = "#c79c6e";
+  const skinShade = "#b4886b";
+  const hair = "#3b2a1d";
+  const shirt = "#00a6a6";
+  const shirtLight = "#37c8c8";
+  const trousers = "#3b2e8c";
+  const shoes = "#2b2b2b";
 
-  paint({ ...HEAD, faces: regions(0, 0, 8, 8, 8) }, hair, skinTone);
-  paint({ ...BODY, faces: regions(16, 16, 8, 12, 4) }, jacket, jacketLight);
-  paint({ ...RIGHT_ARM, faces: regions(40, 16, 4, 12, 4) }, jacket, jacket);
-  paint({ ...LEFT_ARM, faces: regions(32, 48, 4, 12, 4) }, jacket, jacket);
+  paint({ ...HEAD, faces: regions(0, 0, 8, 8, 8) }, hair, skin);
+  paint({ ...BODY, faces: regions(16, 16, 8, 12, 4) }, shirt, shirt);
+  paint({ ...RIGHT_ARM, faces: regions(40, 16, 4, 12, 4) }, shirt, shirt);
+  paint({ ...LEFT_ARM, faces: regions(32, 48, 4, 12, 4) }, shirt, shirt);
   paint({ ...RIGHT_LEG, faces: regions(0, 16, 4, 12, 4) }, trousers, trousers);
   paint({ ...LEFT_LEG, faces: regions(16, 48, 4, 12, 4) }, trousers, trousers);
 
-  // The face itself: hairline, eyes, a jaw shadow.
-  fill([8, 8, 8, 3], hair);
-  fill([9, 11, 1, 1], "#1b2430");
-  fill([13, 11, 1, 1], "#1b2430");
-  fill([8, 14, 8, 2], skinShade);
-  // Hands at the end of each sleeve.
-  fill([44, 28, 4, 4], skinTone);
-  fill([36, 60, 4, 4], skinTone);
-  // Boots.
-  fill([4, 30, 4, 2], "#161d26");
-  fill([20, 62, 4, 2], "#161d26");
-
-  // The overlay layer stays empty: our default figure wears no hat or jacket, and an
-  // empty overlay is drawn as nothing rather than as a flat colour.
+  // Face: hair, eyes, the beard along the jaw.
+  fill([8, 8, 8, 2], hair);
+  fill([9, 10, 1, 1], "#ffffff");
+  fill([12, 10, 1, 1], "#ffffff");
+  fill([10, 10, 1, 1], "#3b5b8c");
+  fill([13, 10, 1, 1], "#3b5b8c");
+  fill([8, 12, 8, 1], skinShade);
+  fill([9, 13, 6, 2], hair);
+  fill([8, 15, 8, 1], skinShade);
+  // Collar and sleeves: the lighter teal the mockup shows.
+  fill([20, 20, 8, 1], shirtLight);
+  fill([20, 21, 2, 1], shirtLight);
+  fill([26, 21, 2, 1], shirtLight);
+  fill([44, 20, 4, 1], shirtLight);
+  fill([36, 52, 4, 1], shirtLight);
+  // Hands and shoes.
+  fill([44, 28, 4, 4], skin);
+  fill([36, 60, 4, 4], skin);
+  fill([4, 30, 4, 2], shoes);
+  fill([20, 62, 4, 2], shoes);
   return canvas.toDataURL("image/png");
 }
