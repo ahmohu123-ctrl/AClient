@@ -202,12 +202,13 @@ pub fn start(plan: &LaunchPlan) -> Result<Child> {
     let errors = log.try_clone()?;
 
     // Windows gives a process a command line of at most 32767 characters, and a
-    // loader's class path and argument list can pass that. Java reads its arguments
-    // from a file instead, so past that length the game is started that way.
+    // loader's class path and its ignore list can pass that - NeoForge's alone lists
+    // every library it ships. Java reads its arguments from a file instead, so a long
+    // one is handed over that way, well before the limit rather than at it.
     let command_len: usize = plan.program.len()
         + plan.args.iter().map(|argument| argument.len() + 3).sum::<usize>();
     let mut command = Command::new(&plan.program);
-    if command_len > 30_000 {
+    if command_len > 20_000 {
         let args_file = plan.working_dir.join("aclient-java-args.txt");
         let text = plan
             .args

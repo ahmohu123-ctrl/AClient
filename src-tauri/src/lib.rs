@@ -182,9 +182,10 @@ fn instance_launch(state: State<AppState>, id: String) -> Result<serde_json::Val
     let plan = launch::plan(&instance, &account, &prepared, &runtime)
         .map_err(|error| failed("building the command line", error.to_string()))?;
     step(&format!(
-        "AClient: starting {} with {} arguments",
+        "AClient: starting {} with {} arguments, {} characters",
         plan.program,
-        plan.args.len()
+        plan.args.len(),
+        plan.args.iter().map(|argument| argument.len() + 3).sum::<usize>()
     ));
     let child = launch::start(&plan).map_err(|error| failed("starting Java", error.to_string()))?;
     step(&format!("AClient: Java started, pid {}", child.id()));
