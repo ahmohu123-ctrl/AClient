@@ -300,11 +300,11 @@ export function player3d(options: Options): HTMLCanvasElement | null {
   player.skin.modelType = "default";
   player.position.y = 18;
   // skinview3d carries its own copy of three's types, so the object graphs are cast at the seam.
-  figure.add(player as unknown as THREE.Object3D);
+  figure.add(player as unknown as any);
 
-  if (options.worn.some((item) => item.art === "crown")) player.skin.head.add(crown() as unknown as THREE.Object3D);
+  if (options.worn.some((item) => item.art === "crown")) player.skin.head.add(crown() as unknown as any);
   if (options.worn.some((item) => item.art === "wings")) {
-    player.skin.body.add(wings() as unknown as THREE.Object3D);
+    player.skin.body.add(wings() as unknown as any);
   }
 
   const stage = new THREE.Group();
@@ -409,7 +409,7 @@ export function player3d(options: Options): HTMLCanvasElement | null {
     texture.minFilter = THREE.NearestFilter;
     texture.colorSpace = THREE.SRGBColorSpace;
     texture.needsUpdate = true;
-    (player.skin as unknown as { map: THREE.Texture | null }).map = texture;
+    (player.skin as unknown as { map: any }).map = texture;
     resize();
     draw();
     if (!reduceMotion()) requestAnimationFrame(frame);

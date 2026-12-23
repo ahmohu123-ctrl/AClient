@@ -13,11 +13,11 @@
     "@tauri-apps/api": "^2",
     "@tauri-apps/plugin-opener": "^2",
     "skinview3d": "^3.4.2",
-    "three": "^0.188.0"
+    "three": "0.156.0"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2",
-    "@types/three": "^0.188.0",
+    "@types/three": "0.156.0",
     "typescript": "~6.0.3",
     "vite": "^8.0.16"
   },
