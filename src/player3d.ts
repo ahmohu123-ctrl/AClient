@@ -54,7 +54,7 @@ function hexRing(radius: number, thickness: number, material: THREE.Material) {
 /** The platform: a raised hexagon plate, a cyan ring inset on top, a purple ring round the edge. */
 function platform() {
   const group = new THREE.Group();
-  const stone = new THREE.MeshStandardMaterial({ color: "#33405f", roughness: 0.38, metalness: 0.35 });
+  const stone = new THREE.MeshStandardMaterial({ color: "#55658c", roughness: 0.32, metalness: 0.25 });
   const plate = new THREE.Mesh(new THREE.CylinderGeometry(17, 17.2, 2.8, 6), stone);
   plate.position.y = -1.4;
   plate.rotation.y = Math.PI / 6;
@@ -62,7 +62,7 @@ function platform() {
 
   const topFace = new THREE.Mesh(
     new THREE.CylinderGeometry(16.9, 16.9, 0.12, 6),
-    new THREE.MeshStandardMaterial({ color: "#28324e", roughness: 0.35, metalness: 0.55 }),
+    new THREE.MeshStandardMaterial({ color: "#66779f", roughness: 0.3, metalness: 0.4 }),
   );
   topFace.position.y = 0.02;
   topFace.rotation.y = Math.PI / 6;
@@ -74,11 +74,14 @@ function platform() {
 
   const purple = new THREE.Mesh(
     new THREE.CylinderGeometry(17.25, 17.25, 0.55, 6, 1, true),
-    neon("#8a5cff", 1.3),
+    neon("#8a5cff", 1.5),
   );
+  const spill = new THREE.PointLight(0x8a5cff, 14, 34);
+  spill.position.set(0, 2.4, 0);
   purple.position.y = -0.35;
   purple.rotation.y = Math.PI / 6;
   group.add(purple);
+  group.add(spill);
   return group;
 }
 
@@ -86,26 +89,26 @@ function platform() {
 function crown() {
   const group = new THREE.Group();
   const band = new THREE.Mesh(
-    new THREE.CylinderGeometry(4.65, 4.75, 1.5, 18, 1, true),
-    neon("#4a2ba8", 0.5),
+    new THREE.CylinderGeometry(4.65, 4.75, 1.9, 18, 1, true),
+    neon("#4a2ba8", 0.6),
   );
   band.material.side = THREE.DoubleSide;
-  band.position.y = 7.7;
+  band.position.y = 7.45;
   group.add(band);
 
-  const cube = neon("#22c8f0", 0.85);
-  const rim = neon("#a8f4ff", 0.9);
+  const cube = neon("#22d0ff", 1.3);
+  const rim = neon("#c8f8ff", 1.2);
   const count = 18;
   for (let index = 0; index < count; index += 1) {
     const angle = (index / count) * Math.PI * 2;
     const x = Math.sin(angle) * 4.7;
     const z = Math.cos(angle) * 4.7;
     const block = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.95, 0.95), cube);
-    block.position.set(x, 8.35, z);
+    block.position.set(x, 8.4, z);
     block.rotation.y = angle;
     group.add(block);
     const cap = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.22, 0.95), rim);
-    cap.position.set(x, 8.85, z);
+    cap.position.set(x, 8.95, z);
     cap.rotation.y = angle;
     group.add(cap);
   }
@@ -127,10 +130,10 @@ function wings() {
     canvas.height = 4;
     const ctx = canvas.getContext("2d")!;
     const paint = ctx.createLinearGradient(0, 0, 64, 0);
-    paint.addColorStop(0, "#12a2c8");
-    paint.addColorStop(0.32, "#3f6fe0");
-    paint.addColorStop(0.72, "#6fd8f2");
-    paint.addColorStop(1, "#d6faff");
+    paint.addColorStop(0, "#0e9ec4");
+    paint.addColorStop(0.3, "#3a6ae0");
+    paint.addColorStop(0.62, "#2fc8e8");
+    paint.addColorStop(1, "#a8f0ff");
     ctx.fillStyle = paint;
     ctx.fillRect(0, 0, 64, 4);
     const texture = new THREE.CanvasTexture(canvas);
@@ -195,11 +198,28 @@ function wings() {
     membrane.position.z = -2.95;
     wing.add(membrane);
 
+    // A dark rim all the way round: the same surface grown outward from its own centre,
+    // sitting just behind, so every edge of the membrane has a dark line under it.
+    const rimGeometry = geometry.clone();
+    const rimPositions = rimGeometry.attributes.position as THREE.BufferAttribute;
+    let cx = 0;
+    let cy = 0;
+    for (let index = 0; index < rimPositions.count; index += 1) {
+      cx += rimPositions.getX(index);
+      cy += rimPositions.getY(index);
+    }
+    cx /= rimPositions.count;
+    cy /= rimPositions.count;
+    for (let index = 0; index < rimPositions.count; index += 1) {
+      const x = rimPositions.getX(index);
+      const y = rimPositions.getY(index);
+      rimPositions.setXY(index, cx + (x - cx) * 1.11, cy + (y - cy) * 1.11);
+    }
+    rimPositions.needsUpdate = true;
     const edge = new THREE.Mesh(
-      geometry,
+      rimGeometry,
       new THREE.MeshBasicMaterial({ color: "#0b0820", side: THREE.DoubleSide }),
     );
-    edge.scale.set(1.09, 1.09, 1);
     edge.position.z = -3.05;
     wing.add(edge);
 
@@ -218,7 +238,7 @@ function wings() {
     // Splayed out from the back, the way his sit: the wing plane angles away from the
     // spine so the outer half clears the shoulders and the head.
     wing.rotation.y = side * -0.5;
-    wing.position.x = side * 1.2;
+    wing.position.x = side * 2.0;
     group.add(wing);
   }
   return group;
@@ -294,14 +314,14 @@ export function player3d(options: Options): HTMLCanvasElement | null {
   shaftCanvas.width = 64;
   shaftCanvas.height = 128;
   const shaftCtx = shaftCanvas.getContext("2d")!;
-  const shaftPaint = shaftCtx.createRadialGradient(32, 64, 4, 32, 64, 62);
-  shaftPaint.addColorStop(0, "rgba(130, 226, 255, 0.20)");
-  shaftPaint.addColorStop(0.45, "rgba(130, 226, 255, 0.10)");
+  const shaftPaint = shaftCtx.createRadialGradient(32, 64, 2, 32, 64, 30);
+  shaftPaint.addColorStop(0, "rgba(130, 226, 255, 0.16)");
+  shaftPaint.addColorStop(0.5, "rgba(130, 226, 255, 0.07)");
   shaftPaint.addColorStop(1, "rgba(130, 226, 255, 0)");
   shaftCtx.fillStyle = shaftPaint;
   shaftCtx.fillRect(0, 0, 64, 128);
   const shaft = new THREE.Mesh(
-    new THREE.PlaneGeometry(24, 46),
+    new THREE.PlaneGeometry(20, 40),
     new THREE.MeshBasicMaterial({
       map: new THREE.CanvasTexture(shaftCanvas),
       transparent: true,
@@ -310,7 +330,7 @@ export function player3d(options: Options): HTMLCanvasElement | null {
       toneMapped: false,
     }),
   );
-  shaft.position.set(0, 24, -10);
+  shaft.position.set(0, 22, -10);
   scene.add(shaft);
   const shadow = new THREE.Mesh(
     new THREE.PlaneGeometry(24, 24),
