@@ -108,6 +108,25 @@ async function getJSON(primary: string, fallback: string) {
     .catch(() => null);
 }
 
+/// Modrinth answers the launcher directly; this is the one place the app asks it
+/// anything, so a filter chip and the first load cannot drift apart.
+async function modrinth(url: string) {
+  return fetch(url, { headers: { "user-agent": "AClient/0.1 (launcher)" } })
+    .then((r) => (r.ok ? r.json() : null))
+    .catch(() => null);
+}
+
+/// What each filter chip really asks Modrinth for. The chips are his design; the
+/// queries behind them are Modrinth's own categories and search, so a chip that says
+/// Performance shows optimisation mods and a chip that says HUD shows HUD mods.
+const MOD_FILTERS: Record<string, string> = {
+  "All Mods": `https://api.modrinth.com/v2/search?limit=24&index=downloads&facets=${encodeURIComponent(JSON.stringify([["project_type:mod"]]))}`,
+  Performance: `https://api.modrinth.com/v2/search?limit=24&index=downloads&facets=${encodeURIComponent(JSON.stringify([["project_type:mod"], ["categories:optimization"]]))}`,
+  PvP: `https://api.modrinth.com/v2/search?limit=24&index=downloads&query=pvp&facets=${encodeURIComponent(JSON.stringify([["project_type:mod"]]))}`,
+  HUD: `https://api.modrinth.com/v2/search?limit=24&index=downloads&query=hud&facets=${encodeURIComponent(JSON.stringify([["project_type:mod"]]))}`,
+  Visuals: `https://api.modrinth.com/v2/search?limit=24&index=downloads&query=visuals&facets=${encodeURIComponent(JSON.stringify([["project_type:mod"]]))}`,
+};
+
 async function load() {
   // In the packaged app the manifest comes from the Rust side, which caches it in
   // SQLite; in the dev server there is no Rust process, so the proxy answers.
@@ -121,10 +140,9 @@ async function load() {
     state.backups = (await api.backups(instances[0].id)) ?? [];
   }
 
-  const facets = JSON.stringify([["project_type:mod"]]);
   const [versionsRes, modsRes] = await Promise.all([
     rust ?? getJSON("/api/mojang/versions", MOJANG_MANIFEST),
-    getJSON("/api/modrinth/mods", `https://api.modrinth.com/v2/search?limit=12&index=downloads&facets=${encodeURIComponent(facets)}`),
+    modrinth(MOD_FILTERS["All Mods"]),
   ]);
   if (versionsRes?.versions) {
     state.versions = versionsRes.versions;
@@ -584,7 +602,7 @@ function mods(): HTMLElement {
         chips.querySelectorAll(".filter-chip").forEach((node) => node.classList.remove("active"));
         chip.classList.add("active");
         if (label === "Installed") void showInstalled(grid, footer);
-        else void fillBrowse(grid, footer);
+        else void loadMods(label);
       },
     });
     chips.appendChild(chip);
@@ -596,15 +614,47 @@ function mods(): HTMLElement {
   const fillBrowse = (target: HTMLElement, foot: HTMLElement) => {
     const q = search.value.trim().toLowerCase();
     target.innerHTML = "";
-    state.mods
-      .filter((m) => !q || m.title.toLowerCase().includes(q) || (m.description || "").toLowerCase().includes(q))
-      .forEach((m) => target.appendChild(modCard(m)));
+    const shown = state.mods
+      .filter((m) => !q || m.title.toLowerCase().includes(q) || (m.description || "").toLowerCase().includes(q));
+    shown.forEach((m) => target.appendChild(modCard(m)));
     foot.innerHTML = "";
-    foot.append(el("span", "", `${state.mods.length} mods listed`),
-      el("span", "sep", "•"), el("span", "", `${loaderName()} ${state.selectedVersion}`),
-      el("span", "sep", "•"), el("span", "", "Check for Updates"));
+    if (shown.length === 0) {
+      target.classList.add("mod-grid-empty");
+      const box = el("div", "panel-empty");
+      box.append(el("strong", "", "No mods match that search"),
+        el("span", "", "Clear the search box to see the list again."));
+      target.append(box);
+    }
+    foot.append(el("span", "", `${shown.length} mod${shown.length === 1 ? "" : "s"} listed`),
+      el("span", "sep", "•"), el("span", "", `${loaderName()} ${state.selectedVersion}`));
   };
   fillBrowse(grid, footer);
+
+  // A chip is a real question to Modrinth: the list behind it is that query's answer,
+  // and when Modrinth cannot be reached the grid says so instead of showing the
+  // previous chip's mods as if they were this one's.
+  const loadMods = async (label: string) => {
+    grid.innerHTML = "";
+    grid.classList.add("mod-grid-empty");
+    footer.innerHTML = "";
+    footer.append(el("span", "", `Reading Modrinth for ${label.toLowerCase()}…`));
+    const data = await modrinth(MOD_FILTERS[label] ?? MOD_FILTERS["All Mods"]);
+    if (!data?.hits) {
+      state.mods = [];
+      grid.innerHTML = "";
+      const box = el("div", "panel-empty");
+      box.append(el("strong", "", "Modrinth could not be reached"),
+        el("span", "", "The list comes from Modrinth when a chip is chosen; with no answer the grid stays empty rather than showing a list that is not real."));
+      grid.append(box);
+      footer.innerHTML = "";
+      footer.append(el("span", "", "No answer from Modrinth"),
+        el("span", "sep", "•"), el("span", "", `${loaderName()} ${state.selectedVersion}`));
+      return;
+    }
+    state.mods = data.hits;
+    grid.classList.remove("mod-grid-empty");
+    fillBrowse(grid, footer);
+  };
 
   search.addEventListener("input", () => {
     if (chips.querySelector(".filter-chip.active")?.textContent === "Installed") {
