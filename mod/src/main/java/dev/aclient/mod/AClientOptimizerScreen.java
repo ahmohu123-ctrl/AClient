@@ -27,13 +27,15 @@ import java.util.List;
 public class AClientOptimizerScreen extends Screen {
     private static final int PANEL_W = 340;
     private static final int HEADER = 46;
-    private static final int CARD_H = 46;
-    private static final int LABEL_H = 12;
-    private static final int BTN_H = 22;
-    private static final int TOGGLE_H = 28;
-    private static final int FOOT_H = 26;
     private static final int PAD = 14;
-    private static final int GAP = 6;
+    // Measured against the window at open time, so a small game window gets a smaller
+    // panel rather than a panel with its bottom cut off.
+    private int cardH = 46;
+    private int labelH = 12;
+    private int btnH = 22;
+    private int toggleH = 28;
+    private int footH = 26;
+    private int gap = 6;
 
     private static final int PRESET_BALANCED = 0;
     private static final int PRESET_MAX_FPS = 1;
@@ -103,46 +105,54 @@ public class AClientOptimizerScreen extends Screen {
     protected void init() {
         items.clear();
         panelX = (this.width - PANEL_W) / 2;
-        panelH = HEADER + CARD_H + GAP + LABEL_H + BTN_H + GAP + LABEL_H
-                + TOGGLE_H * 3 + GAP * 2 + GAP + FOOT_H + 10;
+        int avail = this.height - 8;
+        cardH = 46; labelH = 12; btnH = 22; toggleH = 28; footH = 26; gap = 6;
+        while (heightFor() > avail && (gap > 2 || toggleH > 18 || cardH > 30 || btnH > 16 || footH > 18)) {
+            if (gap > 2) gap -= 1;
+            else if (toggleH > 18) toggleH -= 1;
+            else if (cardH > 30) cardH -= 2;
+            else if (btnH > 16) btnH -= 1;
+            else footH -= 1;
+        }
+        panelH = heightFor();
         panelY = Math.max(6, (this.height - panelH) / 2);
 
         int x = panelX + PAD;
         int w = PANEL_W - PAD * 2;
 
-        int y = panelY + HEADER + CARD_H + GAP + LABEL_H;
-        int btnW = (w - GAP * 2) / 3;
+        int y = panelY + HEADER + cardH + gap + labelH;
+        int btnW = (w - gap * 2) / 3;
         for (int i = 0; i < 3; i++) {
             Item item = new Item(KIND_PRESET, i);
-            item.x = x + i * (btnW + GAP);
+            item.x = x + i * (btnW + gap);
             item.y = y;
             item.w = btnW;
-            item.h = BTN_H;
+            item.h = btnH;
             items.add(item);
         }
 
-        y += BTN_H + GAP + LABEL_H;
-        int colW = (w - GAP) / 2;
+        y += btnH + gap + labelH;
+        int colW = (w - gap) / 2;
         for (int i = 0; i < 5; i++) {
             Item item = new Item(KIND_TOGGLE, i);
-            item.x = x + (i % 2) * (colW + GAP);
-            item.y = y + (i / 2) * (TOGGLE_H + GAP);
+            item.x = x + (i % 2) * (colW + gap);
+            item.y = y + (i / 2) * (toggleH + gap);
             item.w = colW;
-            item.h = TOGGLE_H;
+            item.h = toggleH;
             items.add(item);
         }
 
-        y = panelY + panelH - 10 - FOOT_H;
+        y = panelY + panelH - 10 - footH;
         Item back = new Item(KIND_BACK, 0);
         back.x = x;
         back.y = y;
         back.w = 96;
-        back.h = FOOT_H;
+        back.h = footH;
         items.add(back);
 
         Item boost = new Item(KIND_BOOST, 0);
         boost.w = 132;
-        boost.h = FOOT_H;
+        boost.h = footH;
         boost.x = panelX + PANEL_W - PAD - boost.w;
         boost.y = y;
         items.add(boost);
@@ -154,6 +164,11 @@ public class AClientOptimizerScreen extends Screen {
         appliedAt = 0L;
         focus = Math.min(focus, items.size() - 1);
         AClientHud.log("AClient optimizer panel opened");
+    }
+
+    private int heightFor() {
+        return HEADER + cardH + gap + labelH + btnH + gap + labelH
+                + toggleH * 3 + gap * 2 + gap + footH + 10;
     }
 
     /* ---- the real settings behind the toggles ---- */
@@ -311,9 +326,9 @@ public class AClientOptimizerScreen extends Screen {
 
         int x = panelX + PAD;
         int w = PANEL_W - PAD * 2;
-        int y = panelY + HEADER + CARD_H + GAP;
+        int y = panelY + HEADER + cardH + gap;
         context.drawText(this.textRenderer, "One-Click Presets", x, y, AClientStyle.MUTED, false);
-        y += LABEL_H;
+        y += labelH;
 
         hovered = -1;
         for (int i = 0; i < items.size(); i++) {
@@ -334,7 +349,7 @@ public class AClientOptimizerScreen extends Screen {
             }
         }
 
-        y += BTN_H + GAP;
+        y += btnH + gap;
         context.drawText(this.textRenderer, "Smart Optimization Toggle", x, y, AClientStyle.MUTED, false);
 
         for (int i = 0; i < items.size(); i++) {
@@ -362,15 +377,17 @@ public class AClientOptimizerScreen extends Screen {
         int x = panelX + PAD;
         int y = panelY + HEADER;
         int w = PANEL_W - PAD * 2;
-        AClientStyle.rounded(context, x, y, w, CARD_H, 8, 0xFF12271F);
-        AClientStyle.border(context, x, y, w, CARD_H, 8, 0xFF1F4A36);
+        AClientStyle.rounded(context, x, y, w, cardH, 8, 0xFF12271F);
+        AClientStyle.border(context, x, y, w, cardH, 8, 0xFF1F4A36);
 
-        // The gauge: an arc of ticks, filled to how much of the bar the current rate is.
+        // The gauge: a row of ticks that rises and falls, kept inside the card whatever
+        // height the card ended up with.
         int gx = x + 10;
-        int gy = y + 10;
+        int base = y + cardH - 8;
+        int tallest = Math.max(6, cardH - 22);
         for (int i = 0; i < 9; i++) {
-            int h = 4 + (i < 5 ? i : 8 - i) * 2;
-            context.fill(gx + i * 3, gy + 26 - h, gx + i * 3 + 2, gy + 26, i < 6 ? AClientStyle.GREEN : 0xFF1F4A36);
+            int h = 4 + (i < 5 ? i : 8 - i) * tallest / 10;
+            context.fill(gx + i * 3, base - h, gx + i * 3 + 2, base, i < 6 ? AClientStyle.GREEN : 0xFF1F4A36);
         }
 
         int now = MinecraftClient.getInstance().getCurrentFps();
@@ -390,8 +407,8 @@ public class AClientOptimizerScreen extends Screen {
             headline = "FPS: " + now + " FPS";
             detail = "Apply a preset to compare before and after";
         }
-        context.drawText(this.textRenderer, headline, x + 42, y + 12, AClientStyle.TEXT, false);
-        context.drawText(this.textRenderer, detail, x + 42, y + 25, AClientStyle.MUTED, false);
+        context.drawText(this.textRenderer, headline, x + 42, y + (cardH - 18) / 2, AClientStyle.TEXT, false);
+        context.drawText(this.textRenderer, detail, x + 42, y + (cardH - 18) / 2 + 11, AClientStyle.MUTED, false);
     }
 
     private void drawPreset(DrawContext context, Item item, boolean focused) {

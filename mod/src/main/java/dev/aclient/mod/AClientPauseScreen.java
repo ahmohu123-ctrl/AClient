@@ -27,8 +27,10 @@ import java.util.List;
  */
 public class AClientPauseScreen extends Screen {
     private static final int PANEL_W = 208;
-    private static final int ROW_H = 26;
-    private static final int GAP = 6;
+    private static final int ROW_MAX = 26;
+    private static final int ROW_MIN = 15;
+    private static final int GAP_MAX = 6;
+    private static final int GAP_MIN = 3;
     private static final int HEADER = 58;
 
     private static final int KIND_RESUME = 0;
@@ -41,6 +43,11 @@ public class AClientPauseScreen extends Screen {
     private int panelX;
     private int panelY;
     private int panelH;
+    // The card is measured against the window, not against a fixed size: a small game
+    // window would otherwise cut the last rows off, which is what happened on the
+    // runner's 854x480 client area.
+    private int rowH = ROW_MAX;
+    private int gap = GAP_MAX;
     private int selected = -1;
     private int hovered = -1;
 
@@ -73,27 +80,37 @@ public class AClientPauseScreen extends Screen {
     protected void init() {
         items.clear();
         panelX = Math.max(14, this.width / 4 - PANEL_W / 2 + 8);
-        panelH = HEADER + GAP + ROW_H * 3 + GAP * 2 + (ROW_H * 2 + GAP) + GAP + ROW_H + 26;
-        panelY = Math.max(10, (this.height - panelH) / 2);
+        int avail = this.height - 12;
+        rowH = ROW_MAX;
+        gap = GAP_MAX;
+        while (heightFor(rowH, gap) > avail && (rowH > ROW_MIN || gap > GAP_MIN)) {
+            if (gap > GAP_MIN) {
+                gap -= 1;
+            } else {
+                rowH -= 1;
+            }
+        }
+        panelH = heightFor(rowH, gap);
+        panelY = Math.max(6, (this.height - panelH) / 2);
 
         int x = panelX + 14;
         int w = PANEL_W - 28;
-        int y = panelY + HEADER + GAP;
+        int y = panelY + HEADER + gap;
 
         items.add(row("Resume", KIND_RESUME, x, y, w, this::resume));
-        y += ROW_H + GAP;
+        y += rowH + gap;
         items.add(row("AClient Settings", KIND_ROW, x, y, w, () -> open(new AClientSettingsScreen(this))));
-        y += ROW_H + GAP;
+        y += rowH + gap;
         items.add(row("AClient Optimizer", KIND_OPTIMIZER, x, y, w, () -> open(new AClientOptimizerScreen(this))));
-        y += ROW_H + GAP;
+        y += rowH + gap;
 
-        int tileW = (w - GAP) / 2;
+        int tileW = (w - gap) / 2;
         items.add(tile("Options", x, y, tileW, () -> open(new OptionsScreen(this, this.client.options))));
-        items.add(tile("Mods", x + tileW + GAP, y, tileW, () -> open(new AClientModsScreen(this))));
-        y += ROW_H + GAP;
+        items.add(tile("Mods", x + tileW + gap, y, tileW, () -> open(new AClientModsScreen(this))));
+        y += rowH + gap;
         items.add(tile("Servers", x, y, tileW, this::leaveToServers));
-        items.add(tile("Advancements", x + tileW + GAP, y, tileW, this::openAdvancements));
-        y += ROW_H + GAP;
+        items.add(tile("Advancements", x + tileW + gap, y, tileW, this::openAdvancements));
+        y += rowH + gap;
 
         items.add(row("Disconnect", KIND_DANGER, x, y, w, this::disconnect));
 
@@ -101,12 +118,16 @@ public class AClientPauseScreen extends Screen {
         AClientHud.log("AClient pause menu opened with " + items.size() + " rows");
     }
 
+    private static int heightFor(int row, int gap) {
+        return HEADER + gap + row * 3 + gap * 2 + (row * 2 + gap) + gap + row + 26;
+    }
+
     private Item row(String label, int kind, int x, int y, int w, Runnable action) {
         Item item = new Item(label, kind, action);
         item.x = x;
         item.y = y;
         item.w = w;
-        item.h = ROW_H;
+        item.h = rowH;
         return item;
     }
 
@@ -115,7 +136,7 @@ public class AClientPauseScreen extends Screen {
         item.x = x;
         item.y = y;
         item.w = w;
-        item.h = ROW_H;
+        item.h = rowH;
         return item;
     }
 
