@@ -89,8 +89,8 @@ function platform() {
 function crown() {
   const group = new THREE.Group();
   const band = new THREE.Mesh(
-    new THREE.CylinderGeometry(4.65, 4.75, 1.9, 18, 1, true),
-    neon("#4a2ba8", 0.6),
+    new THREE.CylinderGeometry(5.9, 6.0, 2.2, 22, 1, true),
+    neon("#4a2ba8", 0.7),
   );
   band.material.side = THREE.DoubleSide;
   band.position.y = 7.45;
@@ -98,23 +98,23 @@ function crown() {
 
   const cube = neon("#22d0ff", 1.3);
   const rim = neon("#c8f8ff", 1.2);
-  const count = 18;
+  const count = 20;
   for (let index = 0; index < count; index += 1) {
     const angle = (index / count) * Math.PI * 2;
-    const x = Math.sin(angle) * 4.7;
-    const z = Math.cos(angle) * 4.7;
-    const block = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.95, 0.95), cube);
-    block.position.set(x, 8.4, z);
+    const x = Math.sin(angle) * 6.0;
+    const z = Math.cos(angle) * 6.0;
+    const block = new THREE.Mesh(new THREE.BoxGeometry(1.35, 1.35, 1.35), cube);
+    block.position.set(x, 9.15, z);
     block.rotation.y = angle;
     group.add(block);
-    const cap = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.22, 0.95), rim);
-    cap.position.set(x, 8.95, z);
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.3, 1.45), rim);
+    cap.position.set(x, 9.95, z);
     cap.rotation.y = angle;
     group.add(cap);
   }
 
-  const shine = new THREE.PointLight(0x6ef8ff, 4, 14);
-  shine.position.set(0, 9.4, 0);
+  const shine = new THREE.PointLight(0x6ef8ff, 14, 20);
+  shine.position.set(0, 10.6, 0);
   group.add(shine);
   return group;
 }
@@ -238,7 +238,9 @@ function wings() {
     // Splayed out from the back, the way his sit: the wing plane angles away from the
     // spine so the outer half clears the shoulders and the head.
     wing.rotation.y = side * -0.5;
-    wing.position.x = side * 2.0;
+    wing.position.x = side * 2.2;
+    wing.position.y = 2.6;
+    wing.scale.set(1.22, 1.22, 1);
     group.add(wing);
   }
   return group;
@@ -277,9 +279,11 @@ export function player3d(options: Options): HTMLCanvasElement | null {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   const scene = new THREE.Scene();
+  // A dark blue-grey behind the figure, not pure black: his rail is lit, not void.
+  scene.background = new THREE.Color("#0d1524");
   const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 400);
-  camera.position.set(18, 29, 78);
-  camera.lookAt(0, 12, 0);
+  camera.position.set(20, 32, 90);
+  camera.lookAt(0, 13, 0);
 
   // Dark and contrasty: a low ambient so the neon carries the figure, one key, one rim.
   scene.add(new THREE.AmbientLight(0x3c4c72, 1.8));
