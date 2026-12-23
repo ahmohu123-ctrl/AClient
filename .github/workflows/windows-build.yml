@@ -440,24 +440,13 @@ jobs:
           [Microsoft.VisualBasic.Interaction]::AppActivate($game.Id) | Out-Null
           [GameWindow]::SetForegroundWindow($game.MainWindowHandle) | Out-Null
           Start-Sleep -Seconds 3
-          $rect = New-Object GameWindow+RECT
-          [GameWindow]::GetWindowRect($game.MainWindowHandle, [ref]$rect) | Out-Null
-          $w = $rect.Right - $rect.Left
-          $h = $rect.Bottom - $rect.Top
-          $clickX = $rect.Left + [int]($w * 0.495)
-          $clickY = $rect.Top + [int]($h * 0.484)
-          [GameWindow]::SetCursorPos($clickX, $clickY) | Out-Null
-          Start-Sleep -Milliseconds 300
-          # Twice: the first click can only raise the window, the second lands on the button.
-          for ($click = 0; $click -lt 2; $click++) {
-            [GameWindow]::SetCursorPos($clickX, $clickY) | Out-Null
-            Start-Sleep -Milliseconds 250
-            [GameWindow]::mouse_event(0x02, 0, 0, 0, [UIntPtr]::Zero)
-            Start-Sleep -Milliseconds 150
-            [GameWindow]::mouse_event(0x04, 0, 0, 0, [UIntPtr]::Zero)
-            Start-Sleep -Milliseconds 600
-          }
-          Write-Host "Clicked Play Demo World at $clickX,$clickY in $w x $h"
+          # The keyboard drives the title screen: "Play Demo World" is the button the
+          # game focuses first, so Enter starts it. A mouse click was tried twice and
+          # both times missed, because the window is still resizing when it is measured.
+          [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
+          Start-Sleep -Seconds 45
+          & $shot "$PWD\aclient-title-check.png"
+          Write-Host "Pressed Enter on the title screen"
           Start-Sleep -Seconds 60
           [System.Windows.Forms.SendKeys]::SendWait("{ESC}")
           Start-Sleep -Seconds 4
@@ -486,6 +475,7 @@ jobs:
             aclient-launch-neoforge.png
             aclient-pause-menu.png
             aclient-optimizer.png
+            aclient-title-check.png
             companion-latest.log
             launch-neoforge.log
             launch-gl.log
