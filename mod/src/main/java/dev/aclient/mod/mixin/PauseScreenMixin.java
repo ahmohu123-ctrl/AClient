@@ -1,11 +1,11 @@
 package dev.aclient.mod.mixin;
 
 import dev.aclient.mod.AClientHud;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.PauseScreen;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.network.chat.Component;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.screen.GameMenuScreen;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.text.Text;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -19,16 +19,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * The full AClient pause menu replaces this screen's body in the next iteration; the
  * numbers are here first because they are the part that must never be invented.
  */
-@Mixin(PauseScreen.class)
+@Mixin(GameMenuScreen.class)
 public abstract class PauseScreenMixin extends Screen {
     private PauseScreenMixin() {
-        super(Component.empty());
+        super(Text.empty());
     }
 
     @Inject(method = "render", at = @At("TAIL"))
-    private void aclient$drawReadout(GuiGraphics graphics, int mouseX, int mouseY, float partialTick, CallbackInfo info) {
-        Minecraft client = Minecraft.getInstance();
-        if (client.options.hideGui) {
+    private void aclient$drawReadout(DrawContext context, int mouseX, int mouseY, float delta, CallbackInfo info) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client.options.hudHidden) {
             return;
         }
         int x = 6;
@@ -36,9 +36,9 @@ public abstract class PauseScreenMixin extends Screen {
         String fps = "FPS: " + AClientHud.fps();
         int ping = AClientHud.ping();
         String latency = ping < 0 ? "Ping: -" : "Ping: " + ping + "ms";
-        int width = Math.max(this.font.width(fps), this.font.width(latency)) + 12;
-        graphics.fill(x, y, x + width, y + 30, 0xB0000000);
-        graphics.drawString(this.font, fps, x + 6, y + 5, 0xFFE8F6FF, false);
-        graphics.drawString(this.font, latency, x + 6, y + 17, 0xFF9FD8FF, false);
+        int width = Math.max(this.textRenderer.getWidth(fps), this.textRenderer.getWidth(latency)) + 12;
+        context.fill(x, y, x + width, y + 30, 0xB0000000);
+        context.drawText(this.textRenderer, fps, x + 6, y + 5, 0xFFE8F6FF, false);
+        context.drawText(this.textRenderer, latency, x + 6, y + 17, 0xFF9FD8FF, false);
     }
 }

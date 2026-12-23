@@ -1,8 +1,8 @@
 package dev.aclient.mod;
 
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.multiplayer.ClientPacketListener;
-import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.network.ClientPlayNetworkHandler;
+import net.minecraft.client.network.PlayerListEntry;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -25,17 +25,17 @@ public final class AClientHud {
 
     /** The game's own frame rate, as the debug screen shows it. */
     public static int fps() {
-        return Minecraft.getInstance().getFps();
+        return MinecraftClient.getInstance().getCurrentFps();
     }
 
     /** The local player's latency in milliseconds, or -1 when there is no connection. */
     public static int ping() {
-        Minecraft client = Minecraft.getInstance();
-        ClientPacketListener connection = client.getConnection();
-        if (connection == null || client.player == null) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        ClientPlayNetworkHandler handler = client.getNetworkHandler();
+        if (handler == null || client.player == null) {
             return -1;
         }
-        PlayerInfo info = connection.getPlayerInfo(client.player.getUUID());
-        return info == null ? -1 : info.getLatency();
+        PlayerListEntry entry = handler.getPlayerListEntry(client.player.getUuid());
+        return entry == null ? -1 : entry.getLatency();
     }
 }
