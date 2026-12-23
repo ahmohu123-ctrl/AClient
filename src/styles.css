@@ -552,17 +552,22 @@ body {
 }
 
 .rail-rows {
+  /* Equal shares of the height that is left, with no minimum: the rows divide the space
+     instead of overflowing it, so a whole number of them fits and none is sliced by the
+     window edge. */
   display: flex;
   flex-direction: column;
   gap: 8px;
   flex: 1;
   min-height: 0;
-  overflow-y: auto;
+  overflow: hidden;
 }
 
-.rail-rows > * { flex: 1 1 0; min-height: 52px; }
+.rail-rows > * { flex: 1 1 0; min-height: 0; }
 
-.rail-row-tall { align-items: center; gap: 9px; }
+.rail-row-tall { align-items: center; gap: 9px; overflow: hidden; }
+.rail-row-tall .rail-row-name,
+.rail-row-tall .rail-row-meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .rail-row-icon {
   flex: none;
