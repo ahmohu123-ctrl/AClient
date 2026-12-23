@@ -1,0 +1,168 @@
+//! Building the command line and starting the game.
+//!
+//! The argument list is built from the version's own JSON rather than hard-coded,
+//! so a new Minecraft version does not need a launcher release.
+
+use crate::db::{Account, Instance};
+use crate::java::JavaRuntime;
+use crate::version::Prepared;
+use crate::{db, paths, Error, Result};
+use std::process::{Child, Command, Stdio};
+
+pub struct LaunchPlan {
+    pub program: String,
+    pub args: Vec<String>,
+    pub working_dir: std::path::PathBuf,
+}
+
+/// Java's offline UUID: MD5 of "OfflinePlayer:<name>", with the version and variant
+/// bits set the way `UUID.nameUUIDFromBytes` sets them.
+pub fn offline_uuid(name: &str) -> String {
+    use md5::{Digest, Md5};
+    let mut hasher = Md5::new();
+    hasher.update(format!("OfflinePlayer:{name}").as_bytes());
+    let mut bytes = hasher.finalize();
+    bytes[6] = (bytes[6] & 0x0f) | 0x30;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    let hex: String = bytes.iter().map(|byte| format!("{byte:02x}")).collect();
+    format!("{}-{}-{}-{}-{}", &hex[0..8], &hex[8..12], &hex[12..16], &hex[16..20], &hex[20..32])
+}
+
+fn substitute(value: &str, instance: &Instance, account: &Account, prepared: &Prepared,
+              assets_dir: &str, version_dir: &str, libraries_dir: &str) -> String {
+    value
+        .replace("${auth_player_name}", &account.name)
+        .replace("${version_name}", &prepared.version_id)
+        .replace("${game_directory}", &db::instance_dir(&instance.id).to_string_lossy())
+        .replace("${assets_root}", assets_dir)
+        .replace("${assets_index_name}", &prepared.asset_index)
+        .replace("${auth_uuid}", &account.uuid.replace('-', ""))
+        .replace("${auth_access_token}", "0")
+        .replace("${user_type}", if account.kind == "microsoft" { "msa" } else { "legacy" })
+        .replace("${version_type}", "release")
+        .replace("${natives_directory}", version_dir)
+        .replace("${launcher_name}", "AClient")
+        .replace("${launcher_version}", env!("CARGO_PKG_VERSION"))
+        .replace("${classpath}", "")
+        .replace("${library_directory}", libraries_dir)
+        .replace("${classpath_separator}", if cfg!(windows) { ";" } else { ":" })
+        .replace("${user_properties}", "{}")
+        .replace("${clientid}", "0")
+        .replace("${auth_xuid}", "0")
+}
+
+pub fn plan(instance: &Instance, account: &Account, prepared: &Prepared, java: &JavaRuntime) -> Result<LaunchPlan> {
+    let instance_dir = db::instance_dir(&instance.id);
+    std::fs::create_dir_all(&instance_dir)?;
+
+    let separator = if cfg!(windows) { ";" } else { ":" };
+    let mut classpath_entries: Vec<String> = prepared
+        .classpath
+        .iter()
+        .map(|path| path.to_string_lossy().to_string())
+        .collect();
+    classpath_entries.push(prepared.client_jar.to_string_lossy().to_string());
+    let classpath = classpath_entries.join(separator);
+
+    let version_dir = paths::versions().join(&prepared.version_id);
+    let natives_dir = version_dir.join("natives");
+    let assets_dir = prepared.assets_dir.to_string_lossy().to_string();
+    let libraries_dir = paths::libraries().to_string_lossy().to_string();
+    let version_dir_text = version_dir.to_string_lossy().to_string();
+
+    let memory = instance.memory_mb.unwrap_or(2048);
+
+    let mut args: Vec<String> = vec![
+        format!("-Xmx{memory}M"),
+        "-Dfile.encoding=UTF-8".to_string(),
+        format!("-Djava.library.path={}", natives_dir.to_string_lossy()),
+        "-cp".to_string(),
+        classpath.clone(),
+    ];
+
+    let mut game_args: Vec<String> = Vec::new();
+
+    if let Some(arguments) = &prepared.version.arguments {
+        for value in &arguments.jvm {
+            match value {
+                serde_json::Value::String(text) => args.push(substitute(
+                    text, instance, account, prepared, &assets_dir, &version_dir_text, &libraries_dir)),
+                serde_json::Value::Object(object) => {
+                    if let Some(text) = object.get("value") {
+                        match text {
+                            serde_json::Value::String(single) => args.push(substitute(
+                                single, instance, account, prepared, &assets_dir, &version_dir_text, &libraries_dir)),
+                            serde_json::Value::Array(list) => {
+                                for item in list {
+                                    if let Some(single) = item.as_str() {
+                                        args.push(substitute(single, instance, account, prepared,
+                                            &assets_dir, &version_dir_text, &libraries_dir));
+                                    }
+                                }
+                            }
+                            _ => {}
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+
+        for value in &arguments.game {
+            match value {
+                serde_json::Value::String(text) => game_args.push(substitute(
+                    text, instance, account, prepared, &assets_dir, &version_dir_text, &libraries_dir)),
+                serde_json::Value::Object(object) => {
+                    if let Some(serde_json::Value::String(single)) = object.get("value") {
+                        game_args.push(substitute(single, instance, account, prepared,
+                            &assets_dir, &version_dir_text, &libraries_dir));
+                    }
+                }
+                _ => {}
+            }
+        }
+    } else if let Some(legacy) = &prepared.version.minecraft_arguments {
+        for token in legacy.split_whitespace() {
+            game_args.push(substitute(token, instance, account, prepared,
+                &assets_dir, &version_dir_text, &libraries_dir));
+        }
+    } else {
+        return Err(Error::msg("this version has no launch arguments"));
+    }
+
+    args.push(prepared.version.main_class.clone());
+    args.extend(game_args);
+
+    Ok(LaunchPlan {
+        program: java.path.clone(),
+        args,
+        working_dir: instance_dir,
+    })
+}
+
+pub fn start(plan: &LaunchPlan) -> Result<Child> {
+    let log_path = plan.working_dir.join("aclient-launch.log");
+    let log = std::fs::File::create(&log_path)?;
+    let errors = log.try_clone()?;
+
+    let child = Command::new(&plan.program)
+        .args(&plan.args)
+        .current_dir(&plan.working_dir)
+        .stdout(Stdio::from(log))
+        .stderr(Stdio::from(errors))
+        .stdin(Stdio::null())
+        .spawn()?;
+
+    Ok(child)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::offline_uuid;
+
+    #[test]
+    fn offline_uuid_matches_java() {
+        // Java: UUID.nameUUIDFromBytes("OfflinePlayer:Notch".getBytes())
+        assert_eq!(offline_uuid("Notch"), "b50ad385-829d-3141-a216-7e7d7539ba7f");
+    }
+}

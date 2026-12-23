@@ -10,6 +10,7 @@
 // there is no real content there is an honest empty state.
 
 import { interactive, rovingGroup } from "./interaction";
+import { screenChange } from "./vfx";
 
 type McVersion = { id: string; type: string; releaseTime: string };
 type ModHit = {
@@ -532,6 +533,7 @@ window.addEventListener("hashchange", () => {
   if (next !== state.screen) {
     state.screen = next;
     render();
+    screenChange(1);
   }
 });
 

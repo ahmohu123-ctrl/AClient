@@ -9,6 +9,8 @@
 // voice (a soft tick for a nav item, a deeper thunk for a primary action, a light
 // click for a card).
 
+import { pressBurst, launchBurst } from "./vfx";
+
 export type ControlKind = "nav" | "primary" | "secondary" | "card" | "chip" | "toggle";
 
 type Voice = { freq: number; type: OscillatorType; gain: number; decay: number; sweep?: number };
@@ -120,10 +122,15 @@ export function interactive<T extends HTMLElement>(node: T, options: Interaction
     node.classList.remove("is-hover", "is-pressed");
   });
 
-  node.addEventListener("pointerdown", () => {
+  node.addEventListener("pointerdown", (event) => {
     if (options.disabled) return;
     node.classList.add("is-pressed");
     play(voice.press);
+    // The effect layer answers the same gesture: a small burst under the pointer,
+    // a wider one for a primary action.
+    const point = event as PointerEvent;
+    if (kind === "primary") launchBurst(point.clientX, point.clientY);
+    else pressBurst(point.clientX, point.clientY, kind === "nav" ? 186 : 268);
   });
   node.addEventListener("pointerup", () => node.classList.remove("is-pressed"));
 

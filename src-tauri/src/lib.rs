@@ -1,14 +1,180 @@
-// Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
+//! AClient's desktop shell.
+//!
+//! The shell is a thin translation layer: every command here is one user-visible
+//! operation and does its work in `aclient-core`, which knows nothing about Tauri.
+
+use aclient_core::{auth, db, java, launch, version};
+use chrono::Utc;
+use serde::Serialize;
+use std::sync::Mutex;
+use tauri::State;
+
+struct AppState {
+    connection: Mutex<rusqlite::Connection>,
+}
+
+fn connection(state: &State<AppState>) -> Result<std::sync::MutexGuard<'_, rusqlite::Connection>, String> {
+    state.connection.lock().map_err(|error| error.to_string())
+}
+
+#[derive(Serialize)]
+struct InstanceView {
+    id: String,
+    name: String,
+    version: String,
+    loader: String,
+    last_played: Option<String>,
+}
+
 #[tauri::command]
-fn greet(name: &str) -> String {
-    format!("Hello, {}! You've been greeted from Rust!", name)
+fn instances_list(state: State<AppState>) -> Result<Vec<InstanceView>, String> {
+    let connection = connection(&state)?;
+    let instances = db::list_instances(&connection).map_err(|error| error.to_string())?;
+    Ok(instances
+        .into_iter()
+        .map(|instance| InstanceView {
+            id: instance.id,
+            name: instance.name,
+            version: instance.version,
+            loader: instance.loader,
+            last_played: instance.last_played,
+        })
+        .collect())
+}
+
+#[tauri::command]
+fn instance_create(state: State<AppState>, name: String, version: String, loader: String) -> Result<String, String> {
+    let connection = connection(&state)?;
+    let id = uuid::Uuid::new_v4().to_string();
+    let instance = db::Instance {
+        id: id.clone(),
+        name,
+        version,
+        loader,
+        loader_version: None,
+        created_at: Utc::now().to_rfc3339(),
+        last_played: None,
+        java_major: None,
+        memory_mb: None,
+    };
+    db::create_instance(&connection, &instance).map_err(|error| error.to_string())?;
+    Ok(id)
+}
+
+#[tauri::command]
+fn instance_delete(state: State<AppState>, id: String) -> Result<(), String> {
+    let connection = connection(&state)?;
+    db::delete_instance(&connection, &id).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+fn versions_list() -> Result<serde_json::Value, String> {
+    let manifest = version::manifest().map_err(|error| error.to_string())?;
+    Ok(serde_json::json!({
+        "latest": { "release": manifest.latest.release, "snapshot": manifest.latest.snapshot },
+        "versions": manifest.versions.iter().map(|entry| serde_json::json!({
+            "id": entry.id, "type": entry.kind, "url": entry.url, "releaseTime": entry.release_time
+        })).collect::<Vec<_>>()
+    }))
+}
+
+#[tauri::command]
+fn java_list() -> Vec<serde_json::Value> {
+    java::find_all()
+        .into_iter()
+        .map(|runtime| serde_json::json!({
+            "path": runtime.path, "major": runtime.major,
+            "version": runtime.version, "source": runtime.source
+        }))
+        .collect()
+}
+
+#[tauri::command]
+fn account_offline(state: State<AppState>, name: String) -> Result<serde_json::Value, String> {
+    let connection = connection(&state)?;
+    let account = auth::offline_account(&name);
+    db::set_active_account(&connection, &account).map_err(|error| error.to_string())?;
+    Ok(serde_json::json!({
+        "id": account.id, "name": account.name, "kind": account.kind, "uuid": account.uuid
+    }))
+}
+
+#[tauri::command]
+fn account_active(state: State<AppState>) -> Result<Option<serde_json::Value>, String> {
+    let connection = connection(&state)?;
+    let account = db::active_account(&connection).map_err(|error| error.to_string())?;
+    Ok(account.map(|account| serde_json::json!({
+        "id": account.id, "name": account.name, "kind": account.kind, "uuid": account.uuid
+    })))
+}
+
+#[tauri::command]
+fn microsoft_begin_login() -> Result<serde_json::Value, String> {
+    match auth::begin_device_login() {
+        Ok(code) => Ok(serde_json::json!({
+            "user_code": code.user_code, "verification_uri": code.verification_uri,
+            "expires_in": code.expires_in, "interval": code.interval
+        })),
+        Err(error) => Err(error.to_string()),
+    }
+}
+
+/// Launch an instance end to end: resolve the version, make sure its files are on
+/// disk, find a Java that fits, build the command line and start the game.
+#[tauri::command]
+fn instance_launch(state: State<AppState>, id: String) -> Result<serde_json::Value, String> {
+    let connection = connection(&state)?;
+    let instances = db::list_instances(&connection).map_err(|error| error.to_string())?;
+    let instance = instances
+        .into_iter()
+        .find(|instance| instance.id == id)
+        .ok_or_else(|| format!("no instance {id}"))?;
+
+    let account = db::active_account(&connection)
+        .map_err(|error| error.to_string())?
+        .ok_or_else(|| "no account yet".to_string())?;
+
+    let manifest = version::manifest().map_err(|error| error.to_string())?;
+    let summary = manifest
+        .versions
+        .iter()
+        .find(|entry| entry.id == instance.version)
+        .ok_or_else(|| format!("Mojang does not list version {}", instance.version))?
+        .clone();
+
+    let prepared = version::prepare(&summary).map_err(|error| error.to_string())?;
+    let runtime = java::find_for(prepared.java_major).map_err(|error| error.to_string())?;
+    let plan = launch::plan(&instance, &account, &prepared, &runtime).map_err(|error| error.to_string())?;
+    let child = launch::start(&plan).map_err(|error| error.to_string())?;
+
+    db::mark_played(&connection, &instance.id, &Utc::now().to_rfc3339())
+        .map_err(|error| error.to_string())?;
+
+    Ok(serde_json::json!({
+        "pid": child.id(),
+        "java": plan.program,
+        "version": prepared.version_id,
+        "assets_downloaded": version::download_assets(&prepared.asset_index).map_err(|error| error.to_string())?,
+    }))
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    let connection = db::open().expect("AClient could not open its database");
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![greet])
+        .manage(AppState { connection: Mutex::new(connection) })
+        .invoke_handler(tauri::generate_handler![
+            instances_list,
+            instance_create,
+            instance_delete,
+            versions_list,
+            java_list,
+            account_offline,
+            account_active,
+            microsoft_begin_login,
+            instance_launch,
+        ])
         .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .expect("error while running AClient");
 }

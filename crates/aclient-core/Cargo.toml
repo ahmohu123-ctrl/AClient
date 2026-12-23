@@ -1,0 +1,28 @@
+[package]
+name = "aclient-core"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "AClient's launcher core: instances, Java, versions and launch"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rusqlite = { version = "0.32", features = ["bundled"] }
+reqwest = { version = "0.12", features = ["blocking", "json", "rustls-tls"], default-features = false }
+sha1 = "0.10"
+md-5 = "0.10"
+uuid = { version = "1", features = ["v4", "v5"] }
+zip = { version = "2", default-features = false, features = ["deflate"] }
+dirs = "5"
+thiserror = "1"
+
+# The OS credential store, one backend per platform, and no dbus dependency on Linux.
+[target.'cfg(target_os = "windows")'.dependencies]
+keyring = { version = "3", features = ["windows-native"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+keyring = { version = "3", features = ["apple-native"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+keyring = { version = "3", features = ["linux-native"] }
