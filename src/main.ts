@@ -1186,7 +1186,7 @@ load().then(render).catch(render);
     say(crash ? `crash: ${crash.summary}` : "no crash report");
     const backups = await api.backups(list?.[0]?.id ?? "");
     say(`${backups?.length ?? 0} backups`);
-    const check = await api.serverCheck("play.hypixel.net", state.selectedVersion);
+    const check = await api.serverCheck("play.cubecraft.net", state.selectedVersion);
     say(`server ${check.online ? "up" : "down"}: ${check.message}`);
   } catch (error) {
     say(`create refused: ${error instanceof Error ? error.message : String(error)}`);

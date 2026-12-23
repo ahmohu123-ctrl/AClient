@@ -1069,3 +1069,6 @@ body {
 /* the server check's answer, under the Join button */
 .server-check { font-size: 11px; color: #8d9bab; }
 .server-check.bad { color: #ffb4a2; }
+
+/* the self-test line can be long: it wraps inside the stage instead of running off it */
+.stage-status { max-width: 620px; line-height: 1.5; text-align: center; }

@@ -299,9 +299,21 @@ pub fn check_server(host: &str, wanted_version: &str) -> Result<ServerCheck> {
         .user_agent("AClient/0.1 (launcher)")
         .build()?;
     let url = format!("https://api.mcsrvstat.us/3/{host}");
-    let body: serde_json::Value = client.get(&url).send()?.json()?;
+    let response = client.get(&url).send()?;
 
-    let online = body.get("online").and_then(|v| v.as_bool()).unwrap_or(false);
+    // A refused request is not the same thing as a server that is down, and saying
+    // so would be a claim about someone else's server that we cannot back up.
+    if !response.status().is_success() {
+        return Err(Error::msg(format!(
+            "the status service refused the check (HTTP {})",
+            response.status().as_u16()
+        )));
+    }
+    let body: serde_json::Value = response.json()?;
+    let Some(online) = body.get("online").and_then(|v| v.as_bool()) else {
+        return Err(Error::msg("the status service gave an answer AClient does not understand"));
+    };
+
     if !online {
         return Ok(ServerCheck {
             host: host.to_string(),
@@ -310,7 +322,7 @@ pub fn check_server(host: &str, wanted_version: &str) -> Result<ServerCheck> {
             max: 0,
             version: String::new(),
             matches: false,
-            message: format!("{host} is not answering"),
+            message: format!("the status service says {host} is offline"),
         });
     }
 
