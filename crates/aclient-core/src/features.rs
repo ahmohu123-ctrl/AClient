@@ -7,6 +7,7 @@
 
 use crate::{paths, version, Error, Result};
 use serde::Serialize;
+use std::collections::HashMap;
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -576,4 +577,126 @@ pub fn install_mod(
     out.flush()?;
     paths::touch2(&temp, &target, |a, b| std::fs::rename(a, b))?;
     Ok(name.to_string())
+}
+
+/// A mod jar in an instance that has a newer version on Modrinth.
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct ModUpdate {
+    /// The jar on disk, so the row can name the file the player has.
+    pub file: String,
+    pub name: String,
+    pub instance: String,
+    pub instance_id: String,
+    pub project_id: String,
+    pub latest: String,
+}
+
+fn sha1_of(path: &std::path::Path) -> Result<String> {
+    use sha1::{Digest, Sha1};
+    let bytes = std::fs::read(path)?;
+    let mut hasher = Sha1::new();
+    hasher.update(&bytes);
+    Ok(hasher.finalize().iter().map(|b| format!("{b:02x}")).collect())
+}
+
+/// The mods in an instance that Modrinth says have a newer version.
+///
+/// The question is asked with the jar's own SHA-1, which is how Modrinth identifies a
+/// file, and the answer is only a row when the newest version's file is a different
+/// file from the one on disk. A jar Modrinth has never seen is not an update and not
+/// an error: it is simply not one of the rows.
+pub fn mod_updates(instance_dir: &std::path::Path, instance_id: &str, instance_name: &str) -> Result<Vec<ModUpdate>> {
+    let mods = instance_dir.join("mods");
+    let Ok(entries) = std::fs::read_dir(&mods) else {
+        return Ok(Vec::new());
+    };
+    let mut by_hash: HashMap<String, String> = HashMap::new();
+    for entry in entries.filter_map(|entry| entry.ok()) {
+        let path = entry.path();
+        if !path.is_file() {
+            continue;
+        }
+        let name = entry.file_name().to_string_lossy().to_string();
+        if !(name.ends_with(".jar") || name.ends_with(".jar.disabled")) {
+            continue;
+        }
+        if let Ok(hash) = sha1_of(&path) {
+            by_hash.insert(hash, name);
+        }
+    }
+    if by_hash.is_empty() {
+        return Ok(Vec::new());
+    }
+
+    let client = reqwest::blocking::Client::builder()
+        .user_agent("AClient/0.1 (launcher)")
+        .build()?;
+    let hashes: Vec<&String> = by_hash.keys().collect();
+    let response = client
+        .post("https://api.modrinth.com/v2/version_files/update")
+        .json(&serde_json::json!({ "hashes": hashes, "algorithm": "sha1" }))
+        .send()?;
+    if !response.status().is_success() {
+        return Err(Error::msg(format!(
+            "Modrinth refused the update check (HTTP {})",
+            response.status().as_u16()
+        )));
+    }
+    let newest: HashMap<String, serde_json::Value> = response.json()?;
+
+    let mut found: Vec<(String, String, String, String)> = Vec::new();
+    for (hash, version) in &newest {
+        let Some(file) = by_hash.get(hash) else { continue };
+        // Already the newest when the version Modrinth returned carries this exact file.
+        let same = version
+            .get("files")
+            .and_then(|files| files.as_array())
+            .map(|files| {
+                files.iter().any(|file| {
+                    file.get("hashes")
+                        .and_then(|hashes| hashes.get("sha1"))
+                        .and_then(|value| value.as_str())
+                        == Some(hash.as_str())
+                })
+            })
+            .unwrap_or(false);
+        if same {
+            continue;
+        }
+        let project = version.get("project_id").and_then(|value| value.as_str()).unwrap_or_default();
+        let latest = version.get("version_number").and_then(|value| value.as_str()).unwrap_or_default();
+        if project.is_empty() {
+            continue;
+        }
+        found.push((file.clone(), project.to_string(), latest.to_string(), hash.clone()));
+    }
+    if found.is_empty() {
+        return Ok(Vec::new());
+    }
+
+    let ids: Vec<String> = found.iter().map(|(_, project, _, _)| project.clone()).collect();
+    let titles: HashMap<String, String> = client
+        .get("https://api.modrinth.com/v2/projects")
+        .query(&[("ids", serde_json::to_string(&ids)?)])
+        .send()?
+        .json::<Vec<serde_json::Value>>()?
+        .into_iter()
+        .filter_map(|project| {
+            let id = project.get("id")?.as_str()?.to_string();
+            let title = project.get("title")?.as_str()?.to_string();
+            Some((id, title))
+        })
+        .collect();
+
+    Ok(found
+        .into_iter()
+        .map(|(file, project, latest, _)| ModUpdate {
+            file,
+            name: titles.get(&project).cloned().unwrap_or_else(|| project.clone()),
+            instance: instance_name.to_string(),
+            instance_id: instance_id.to_string(),
+            project_id: project,
+            latest,
+        })
+        .collect())
 }

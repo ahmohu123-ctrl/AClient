@@ -19,7 +19,8 @@ dependencies {
     // has a working toolchain: 1.21.11.
     mappings "net.fabricmc:yarn:1.21.11+build.6:v2"
     modImplementation "net.fabricmc:fabric-loader:${project.fabric_loader_version}"
-    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+    // No Fabric API: the companion uses the game's own classes and the loader only, so
+    // requiring the API would be a dependency it does not have.
 }
 
 processResources {

@@ -227,6 +227,23 @@ fn crash_latest(id: String) -> Result<Option<features::CrashReport>, String> {
 
 /// Install a Modrinth project into an instance: the newest build that matches the
 /// instance's own version and loader, in the instance's mods folder.
+/// The mods in his instances that Modrinth says have a newer version. The question is
+/// asked per instance with the jars' own hashes, so a row only exists when a real newer
+/// file exists; a jar Modrinth has never seen is not a row.
+#[tauri::command]
+fn mod_updates(state: State<AppState>) -> Result<Vec<features::ModUpdate>, String> {
+    let connection = connection(&state)?;
+    let instances = db::list_instances(&connection).map_err(|error| error.to_string())?;
+    let mut rows = Vec::new();
+    for instance in instances.iter().take(3) {
+        let dir = db::instance_dir(&instance.id);
+        if let Ok(found) = features::mod_updates(&dir, &instance.id, &instance.name) {
+            rows.extend(found);
+        }
+    }
+    Ok(rows)
+}
+
 #[tauri::command]
 fn mod_install(state: State<AppState>, id: String, project: String) -> Result<String, String> {
     let connection = connection(&state)?;
@@ -294,6 +311,7 @@ pub fn run() {
             crash_latest,
             mod_set_enabled,
             mods_installed,
+            mod_updates,
             mod_install,
             backups_list,
             backup_worlds,
@@ -327,12 +345,15 @@ pub fn run() {
                 let handle = app.handle().clone();
                 // Which loader this run proves. Fabric unless the job says otherwise.
                 let loader = std::env::var("ACLIENT_LAUNCH_LOADER").unwrap_or_else(|_| "fabric".to_string());
+                // And at a Minecraft version: the companion mod is built for the versions
+                // that have a toolchain, so the run that photographs it asks for one.
+                let version = std::env::var("ACLIENT_VERSION").unwrap_or_default();
                 std::thread::spawn(move || {
                     std::thread::sleep(std::time::Duration::from_secs(6));
                     if let Some(window) = tauri::Manager::get_webview_window(&handle, "main") {
                         let _ = window.eval(&format!(
-                            "window.__aclientLaunchLoader = {:?};",
-                            loader
+                            "window.__aclientLaunchLoader = {:?}; window.__aclientLaunchVersion = {:?};",
+                            loader, version
                         ));
                         let _ = window.eval("window.__aclientLaunchTest && window.__aclientLaunchTest()");
                     }

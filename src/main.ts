@@ -1329,6 +1329,77 @@ function recentInstances(): HTMLElement {
   return block;
 }
 
+/// The rail's last block, the one that always has something real in it: the mods that
+/// have a newer version on Modrinth, and when there are none, what Modrinth itself is
+/// showing as the most followed mods right now. No pick of ours, no filler.
+function railUpdates(): HTMLElement {
+  const block = el("div", "rail-block rail-block-fill");
+  const head = el("div", "rail-head");
+  const title = el("span", "rail-title", "Mod updates");
+  head.append(title);
+  const rows = el("div", "rail-rows");
+  block.append(head, rows);
+
+  const row = (name: string, note: string, action?: () => void, label?: string, icon?: string) => {
+    const line = el("div", "rail-row rail-row-tall");
+    if (icon) {
+      const art = el("img", "rail-row-icon") as HTMLImageElement;
+      art.src = icon;
+      art.alt = "";
+      art.loading = "lazy";
+      line.append(art);
+    }
+    const text = el("div", "rail-row-text");
+    text.append(el("div", "rail-row-name", name), el("div", "rail-row-meta", note));
+    line.append(text);
+    if (action) {
+      const button = el("button", "rail-action", label ?? "Update");
+      interactive(button, {
+        kind: "secondary",
+        label: `${label ?? "Update"} ${name}`,
+        onActivate: action,
+      });
+      line.append(button);
+    }
+    return line;
+  };
+
+  void (async () => {
+    const updates = await api.modUpdates();
+    if (updates && updates.length > 0) {
+      title.textContent = "Mod updates";
+      updates.slice(0, 4).forEach((update) => {
+        rows.append(row(update.name, `${update.instance} · ${update.latest}`, () => {
+          void (async () => {
+            try {
+              const file = await api.installMod(update.instance_id, update.project_id);
+              rows.replaceChildren(row(update.name, `Updated · ${file}`));
+            } catch (error) {
+              rows.prepend(row(update.name, error instanceof Error ? error.message : String(error)));
+            }
+          })();
+        }));
+      });
+      return;
+    }
+    // Nothing to update, so the block shows what Modrinth is showing, and says so.
+    title.textContent = "Latest from Modrinth";
+    const data = await modrinth(
+      `https://api.modrinth.com/v2/search?limit=3&index=follows&facets=${encodeURIComponent(JSON.stringify([["project_type:mod"]]))}`,
+    );
+    const hits = (data?.hits ?? []) as { title: string; description?: string; icon_url?: string }[];
+    if (hits.length === 0) {
+      rows.append(row("Modrinth could not be reached", "The list comes from Modrinth when the launcher opens."));
+      return;
+    }
+    hits.forEach((hit) => {
+      rows.append(row(hit.title, summarise(hit.description || "", 62), undefined, undefined, hit.icon_url));
+    });
+  })();
+
+  return block;
+}
+
 function panelFor(_screen: Screen): HTMLElement | null {
   // His Mods Manager has no right rail in the launcher: the grid owns the whole
   // window. An empty panel is dead space, so Mods returns none.
@@ -1346,7 +1417,7 @@ function panelFor(_screen: Screen): HTMLElement | null {
         ? "No friends online right now."
         : "No friend list yet. Microsoft sign-in is not set up in this build."),
   );
-  panel.append(friends);
+  panel.append(friends, railUpdates());
   return panel;
 }
 
@@ -1446,7 +1517,10 @@ load().then(render).catch(render);
   try {
     const account = await api.offlineAccount("Player");
     say(`account ${account?.name ?? "refused"}`);
-    const version = state.selectedVersion || "1.21.1";
+    // A run that photographs the companion mod asks for the version that mod is built
+    // for; everything else proves the newest release.
+    const asked = (window as unknown as { __aclientLaunchVersion?: string }).__aclientLaunchVersion ?? "";
+    const version = asked || state.selectedVersion || "1.21.1";
     // The launch test can be pointed at a loader, so each loader is proved by the
     // game's own log rather than by the launcher saying it works.
     const loader = (window as unknown as { __aclientLaunchLoader?: string }).__aclientLaunchLoader ?? "fabric";

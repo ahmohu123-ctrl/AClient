@@ -3,6 +3,12 @@ name: Windows build
 on:
   push:
     branches: [main]
+    # Notes and documents do not change the app, so they do not start a build: every
+    # run here installs the app and launches Minecraft, which is not free.
+    paths-ignore:
+      - 'docs/**'
+      - '**.md'
+      - 'LICENSE'
   workflow_dispatch:
 
 jobs:
@@ -378,6 +384,24 @@ jobs:
           $jar = Get-ChildItem "mod/build/libs/*.jar" |
                  Where-Object { $_.Name -notlike "*sources*" } | Select-Object -First 1
           if (-not $jar) { throw "the companion jar was not built" }
+          # The instance this run uses has to exist before the jar can be put in it, so
+          # the app is started once for the 1.21.11 instance and stopped again. Its files
+          # are on disk by then, and the real launch below picks up where it left off.
+          $exe0 = Get-ChildItem "$env:LOCALAPPDATA\AClient\*.exe" -ErrorAction SilentlyContinue |
+                  Where-Object { $_.Name -notlike "uninstall*" } | Select-Object -First 1
+          if (-not $exe0) { throw "AClient executable was not installed" }
+          Get-Process AClient -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Sleep -Seconds 2
+          Start-Process -FilePath $exe0.FullName -Environment @{
+            ACLIENT_SCREEN = "Home"
+            ACLIENT_LAUNCH_TEST = "1"
+            ACLIENT_VERSION = "1.21.11"
+          } | Out-Null
+          Start-Sleep -Seconds 50
+          Get-Process AClient, java, javaw -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Sleep -Seconds 2
+          Write-Host "Instance prepared for 1.21.11"
+
           $instances = @(Get-ChildItem "$env:APPDATA\AClient\instances" -Directory -ErrorAction SilentlyContinue)
           if ($instances.Count -eq 0) { throw "no instance folder for the companion mod" }
           # The app may create a fresh instance when it launches, so the jar and the
@@ -403,9 +427,13 @@ jobs:
 
           $exe = Get-ChildItem "$env:LOCALAPPDATA\AClient\*.exe" -ErrorAction SilentlyContinue |
                  Where-Object { $_.Name -notlike "uninstall*" } | Select-Object -First 1
+          # The companion mod is built for 1.21.11, the newest version with a mapping
+          # toolchain, so this run launches a 1.21.11 instance; 26.x has no mappings to
+          # build a mod against yet.
           $app = Start-Process -FilePath $exe.FullName -PassThru -Environment @{
             ACLIENT_SCREEN = "Home"
             ACLIENT_LAUNCH_TEST = "1"
+            ACLIENT_VERSION = "1.21.11"
             GALLIUM_DRIVER = "llvmpipe"
             LIBGL_ALWAYS_SOFTWARE = "1"
             MESA_GL_VERSION_OVERRIDE = "4.6"

@@ -540,7 +540,53 @@ body {
 .rail-note:empty { display: none; }
 .rail-empty { font-size: 12px; line-height: 1.5; color: #6f7d8d; }
 
-.friends { padding: 16px 18px 18px; flex: 1; min-height: 0; overflow-y: auto; }
+.friends { padding: 16px 18px 18px; flex: none; }
+
+/* The last rail block always has content, so it is the one that takes the rest of the
+   column: its rows grow to fill whatever height is left, and the rail never ends in a
+   gap. */
+.rail-block-fill {
+  flex: 1;
+  min-height: 0;
+  border-bottom: none;
+}
+
+.rail-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.rail-rows > * { flex: 1 1 0; min-height: 52px; }
+
+.rail-row-tall { align-items: center; gap: 9px; }
+
+.rail-row-icon {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  object-fit: cover;
+  background: rgba(255, 255, 255, 0.05);
+}
+.rail-row-tall .rail-row-meta { margin-top: 3px; }
+
+.rail-action {
+  flex: none;
+  align-self: center;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 7px;
+  border: 1px solid rgba(53, 227, 240, 0.4);
+  background: rgba(41, 201, 223, 0.14);
+  color: #cdefff;
+  font: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+}
 
 .friends-head {
   display: flex;

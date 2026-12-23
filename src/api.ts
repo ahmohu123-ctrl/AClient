@@ -48,6 +48,16 @@ export async function callStrict<T>(command: string, args?: Record<string, unkno
   return invoke<T>(command, args);
 }
 
+/** A jar in an instance whose project has a newer version on Modrinth. */
+export type ModUpdate = {
+  file: string;
+  name: string;
+  instance: string;
+  instance_id: string;
+  project_id: string;
+  latest: string;
+};
+
 /** A jar in an instance's mods folder. */
 export type InstalledMod = { id: string; file: string; enabled: boolean };
 
@@ -106,6 +116,7 @@ export const api = {
     callStrict<string>("mod_set_enabled", { id, file, enabled }),
   /** The jars actually in the instance's mods folder, disabled ones included. */
   installedMods: (id: string) => call<InstalledMod[]>("mods_installed", { id }),
+  modUpdates: () => call<ModUpdate[]>("mod_updates"),
   backups: (id: string) => call<Backup[]>("backups_list", { id }),
   backupWorlds: (id: string) => callStrict<Backup[]>("backup_worlds", { id }),
   restoreBackup: (id: string, backup: string) =>
