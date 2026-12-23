@@ -206,7 +206,7 @@ body {
 
 .version-pill {
   width: 183px;
-  gap: 6px;
+  gap: 5px;
   height: 41px;
   border-radius: 10px;
   background: rgba(13, 21, 31, 0.62);
@@ -218,7 +218,8 @@ body {
 }
 
 .version-select {
-  flex: 1 1 auto;
+  flex: 0 0 auto;
+  width: auto;
   min-width: 0;
   background: transparent;
   border: 0;
@@ -235,6 +236,7 @@ body {
 .pill-sep { color: rgba(227, 235, 244, 0.5); font-size: 14px; }
 
 .loader-select {
+  flex: 0 0 auto;
   background: transparent;
   border: 0;
   color: #e3ebf4;

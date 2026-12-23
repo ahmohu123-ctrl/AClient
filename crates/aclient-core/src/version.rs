@@ -399,7 +399,7 @@ pub fn prepare_loaded(summary: &VersionSummary, loader: &str) -> Result<Prepared
         // NeoForge's own version number starts with the game version it is built for.
         let version = newest_loader(
             &client,
-            NEOFORGE_MAVEN,
+            NEOFORGE_SITE,
             "net/neoforged/neoforge",
             &format!("{game}."),
             "NeoForge",
@@ -413,7 +413,7 @@ pub fn prepare_loaded(summary: &VersionSummary, loader: &str) -> Result<Prepared
         // built for is a plain answer, not a failure to hide.
         let version = newest_loader(
             &client,
-            FORGE_MAVEN,
+            FORGE_SITE,
             "net/minecraftforge/forge",
             &format!("{game}-"),
             "Forge",
@@ -430,8 +430,12 @@ pub fn prepare_loaded(summary: &VersionSummary, loader: &str) -> Result<Prepared
     Ok(prepared)
 }
 
+// The maven itself and the API that lists its versions are not always the same path:
+// NeoForge serves artifacts under /releases and its version list at the site root.
 const NEOFORGE_MAVEN: &str = "https://maven.neoforged.net/releases";
+const NEOFORGE_SITE: &str = "https://maven.neoforged.net";
 const FORGE_MAVEN: &str = "https://maven.minecraftforge.net";
+const FORGE_SITE: &str = "https://maven.minecraftforge.net";
 
 /// The newest build a loader lists for this game version.
 fn newest_loader(
