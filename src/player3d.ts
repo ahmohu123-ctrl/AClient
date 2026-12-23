@@ -38,37 +38,53 @@ const OUTER_REGIONS = {
   leftLeg: regions(0, 48, 4, 12, 4),
 };
 
-/** Copy one region of the skin onto a box's six faces. */
-function mapBox(geometry: THREE.BoxGeometry, face: Record<string, [number, number, number, number]>) {
+/** One flat face of a box, textured with a region of the skin, placed by hand. */
+function face(
+  width: number,
+  height: number,
+  region: [number, number, number, number],
+  position: [number, number, number],
+  rotation: [number, number, number],
+  material: THREE.Material,
+) {
+  const geometry = new THREE.PlaneGeometry(width, height);
   const uv = geometry.attributes.uv as THREE.BufferAttribute;
-  const order = ["right", "left", "top", "bottom", "front", "back"];
-  for (let index = 0; index < 6; index += 1) {
-    const [u0, v0, w, h] = face[order[index]];
-    const left = u0 / 64;
-    const right = (u0 + w) / 64;
-    // flipY is off, so v runs down from the top of the texture, the way the layout does.
-    const top = v0 / 64;
-    const bottom = (v0 + h) / 64;
-    const base = index * 4;
-    uv.setXY(base + 0, left, top);
-    uv.setXY(base + 1, right, top);
-    uv.setXY(base + 2, left, bottom);
-    uv.setXY(base + 3, right, bottom);
-  }
+  const [u0, v0, w, h] = region;
+  // flipY is off, so v runs down from the top of the texture, the way the layout does.
+  const left = u0 / 64;
+  const right = (u0 + w) / 64;
+  const top = v0 / 64;
+  const bottom = (v0 + h) / 64;
+  uv.setXY(0, left, top);
+  uv.setXY(1, right, top);
+  uv.setXY(2, left, bottom);
+  uv.setXY(3, right, bottom);
   uv.needsUpdate = true;
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.position.set(position[0], position[1], position[2]);
+  mesh.rotation.set(rotation[0], rotation[1], rotation[2]);
+  return mesh;
 }
 
+/** The six faces of a player part, each textured with its own part of the skin. */
 function box(
   size: [number, number, number],
   pos: [number, number, number],
-  face: Record<string, [number, number, number, number]>,
+  faces: Record<string, [number, number, number, number]>,
   material: THREE.Material,
 ) {
-  const geometry = new THREE.BoxGeometry(size[0], size[1], size[2]);
-  mapBox(geometry, face);
-  const mesh = new THREE.Mesh(geometry, material);
-  mesh.position.set(pos[0], pos[1], pos[2]);
-  return mesh;
+  const [w, h, d] = size;
+  const [x, y, z] = pos;
+  const group = new THREE.Group();
+  group.position.set(x, y, z);
+  const half = [w / 2, h / 2, d / 2];
+  group.add(face(w, h, faces.front, [0, 0, half[2]], [0, 0, 0], material));
+  group.add(face(w, h, faces.back, [0, 0, -half[2]], [0, Math.PI, 0], material));
+  group.add(face(d, h, faces.right, [half[0], 0, 0], [0, Math.PI / 2, 0], material));
+  group.add(face(d, h, faces.left, [-half[0], 0, 0], [0, -Math.PI / 2, 0], material));
+  group.add(face(w, d, faces.top, [0, half[1], 0], [-Math.PI / 2, 0, 0], material));
+  group.add(face(w, d, faces.bottom, [0, -half[1], 0], [Math.PI / 2, 0, 0], material));
+  return group;
 }
 
 /** A soft round shadow to sit under the feet. */
@@ -100,9 +116,9 @@ function neon(colour: string, intensity = 1.4) {
 /** The crown: a ring of boxes on the outer head layer, with chunky points. */
 function crown() {
   const group = new THREE.Group();
-  const band = neon("#6a4bd8", 0.45);
-  const glow = neon("#8ffcff", 1.5);
-  const purple = neon("#a888ff", 1.3);
+  const band = neon("#4b2fa8", 0.12);
+  const glow = neon("#8ffcff", 0.42);
+  const purple = neon("#7c5cf0", 0.3);
   const segments = 12;
   for (let index = 0; index < segments; index += 1) {
     const angle = (index / segments) * Math.PI * 2;
@@ -125,7 +141,7 @@ function crown() {
   for (let index = 0; index < points; index += 1) {
     const angle = (index / points) * Math.PI * 2 + Math.PI / points;
     const radius = 3.9;
-    const height = 1.5 + (index % 2) * 0.5;
+    const height = 1.2 + (index % 2) * 0.4;
     const spike = new THREE.Mesh(new THREE.BoxGeometry(1.25, height, 1.25), index % 2 === 0 ? glow : purple);
     spike.position.set(Math.sin(angle) * radius, 33.8 + height / 2, Math.cos(angle) * radius);
     spike.rotation.y = angle;
@@ -155,10 +171,10 @@ function wings() {
     const shoulder = new THREE.Vector2(side * 1.9, 26.2);
     const wrist = new THREE.Vector2(side * 6.2, 30.0);
     const tips = [
-      new THREE.Vector2(side * 8.4, 32.2),
-      new THREE.Vector2(side * 10.2, 30.0),
-      new THREE.Vector2(side * 10.4, 26.8),
-      new THREE.Vector2(side * 9.0, 24.0),
+      new THREE.Vector2(side * 10.4, 34.4),
+      new THREE.Vector2(side * 13.4, 31.4),
+      new THREE.Vector2(side * 13.6, 26.6),
+      new THREE.Vector2(side * 11.2, 22.4),
     ];
     // The membrane, one rounded lobe between each pair of fingers.
     for (let index = 0; index < tips.length - 1; index += 1) {
@@ -175,7 +191,7 @@ function wings() {
       shape.lineTo(wrist.x, wrist.y);
       const geometry = new THREE.ExtrudeGeometry(shape, { depth: 0.25, bevelEnabled: false });
       const mesh = new THREE.Mesh(geometry, membrane);
-      mesh.position.z = -4.5;
+      mesh.position.z = -5.6;
       group.add(mesh);
     }
     // The arm, the bones and their veins, then the curled magenta tips.
@@ -188,13 +204,13 @@ function wings() {
       group.add(mesh);
       return mesh;
     };
-    bar(shoulder, wrist, 0.9, bone, -4.2);
-    bar(shoulder, wrist, 0.3, vein, -4.05);
+    bar(shoulder, wrist, 0.9, bone, -5.3);
+    bar(shoulder, wrist, 0.3, vein, -5.15);
     for (const tip of tips) {
-      bar(wrist, tip, 0.55, bone, -4.15);
-      bar(wrist, tip, 0.16, vein, -4.0);
+      bar(wrist, tip, 0.55, bone, -5.25);
+      bar(wrist, tip, 0.16, vein, -5.1);
       const curl = new THREE.Vector2(tip.x + side * 0.6, tip.y - 0.55);
-      bar(tip, curl, 0.42, tipGlow, -4.05);
+      bar(tip, curl, 0.42, tipGlow, -5.15);
     }
   }
   return group;
@@ -249,8 +265,13 @@ export function player3d(options: Options): HTMLCanvasElement | null {
   camera.position.set(20, 36, 74);
   camera.lookAt(0, 15, 0);
 
-  scene.add(new THREE.AmbientLight(0x33436b, 2.2));
-  const key = new THREE.DirectionalLight(0xffffff, 2.4);
+  // Broad, soft fill so no face of the model ever goes black: his render is lit evenly
+  // with the neon doing the accent work.
+  scene.add(new THREE.AmbientLight(0xa8bcd8, 2.6));
+  const fill = new THREE.DirectionalLight(0xdce8ff, 1.5);
+  fill.position.set(-16, 20, 30);
+  scene.add(fill);
+  const key = new THREE.DirectionalLight(0xffffff, 2.0);
   key.position.set(14, 34, 26);
   scene.add(key);
   const rim = new THREE.DirectionalLight(0x9fd8ff, 1.6);
@@ -315,10 +336,9 @@ export function player3d(options: Options): HTMLCanvasElement | null {
   stage.add(shadow);
   scene.add(stage);
 
-  (window as any).__p3d = { texture, skinMaterial, camera, figure, scene };
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
-  const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.55, 0.5, 0.72);
+  const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.38, 0.4, 0.86);
   composer.addPass(bloom);
 
   let yaw = -0.35;
