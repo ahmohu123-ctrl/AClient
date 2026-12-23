@@ -85,7 +85,7 @@ body {
 .main {
   position: relative;
   overflow: hidden;
-  background-image: linear-gradient(180deg, rgba(6, 11, 18, 0.35), rgba(6, 11, 18, 0.72)), var(--stage-image, none);
+  background-image: linear-gradient(180deg, rgba(6, 11, 18, 0.18), rgba(6, 11, 18, 0.55)), var(--stage-image, none);
   background-size: cover;
   background-position: center;
   background-color: #0a1119;
@@ -99,7 +99,7 @@ body {
     radial-gradient(120% 90% at 50% 10%, rgba(41, 201, 223, 0.16), transparent 62%),
     radial-gradient(90% 70% at 50% 100%, rgba(131, 65, 220, 0.20), transparent 70%),
     linear-gradient(180deg, #0b1420 0%, #0a1119 55%, #070c12 100%);
-  opacity: 0.55;
+  opacity: 0.34;
   pointer-events: none;
 }
 
@@ -338,6 +338,12 @@ body {
 .card-1::before { background: radial-gradient(120% 100% at 15% 20%, rgba(41, 201, 223, 0.32), transparent 60%); }
 .card-2::before { background: radial-gradient(120% 100% at 85% 15%, rgba(131, 65, 220, 0.32), transparent 60%); }
 .card-3::before { background: radial-gradient(120% 100% at 50% 0%, rgba(87, 247, 249, 0.24), transparent 65%); }
+
+/* each card crops a different part of the artwork, so the row does not read as the
+   same picture three times */
+.card-1 { background-position: 22% 62%; }
+.card-2 { background-position: 58% 44%; }
+.card-3 { background-position: 86% 70%; }
 
 /* ------------------------------------------------------------------ panel */
 

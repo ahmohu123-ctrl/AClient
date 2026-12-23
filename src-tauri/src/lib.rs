@@ -175,6 +175,16 @@ pub fn run() {
             microsoft_begin_login,
             instance_launch,
         ])
+        .setup(|app| {
+            // CI opens one screen per run so every screen can be photographed in the
+            // packaged build: ACLIENT_SCREEN=Mods sets the hash the front end reads.
+            if let Ok(screen) = std::env::var("ACLIENT_SCREEN") {
+                if let Some(window) = tauri::Manager::get_webview_window(app, "main") {
+                    let _ = window.eval(&format!("location.hash = '#{}'", screen));
+                }
+            }
+            Ok(())
+        })
         .run(tauri::generate_context!())
         .expect("error while running AClient");
 }

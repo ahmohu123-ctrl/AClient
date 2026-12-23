@@ -9,6 +9,7 @@
 // manifest, mods and icons from Modrinth, server status from a real ping. Where
 // there is no real content there is an honest empty state.
 
+import stageArt from "./art/stage-default.svg?url";
 import { interactive, rovingGroup } from "./interaction";
 import { screenChange } from "./vfx";
 
@@ -32,10 +33,10 @@ const state = {
   selectedVersion: "",
   screen: "Home" as Screen,
   account: { name: "Player", kind: "offline" as "offline" | "microsoft" },
-  // Dev preview only: a real photograph standing in for the artwork so a render can
-  // be judged. The shipped build never shows it - it shows the player's own
-  // screenshot, and falls back to the gradient when there is none. See docs/SPEC.md.
-  screenshot: (import.meta.env.DEV ? "/dev/stage-preview.jpg" : null) as string | null,
+  // The hero artwork. This is AClient's own drawing, bundled with the app so the
+  // packaged build never opens on a flat gradient. When the player has screenshots
+  // of their own, the newest one takes its place. See docs/SPEC.md.
+  screenshot: stageArt as string | null,
   // The player's own skin texture, as a data URL. Read from a PNG the player
   // picks, so the figure on the pedestal is their real skin and never stock art.
   skin: (localStorage.getItem("aclient.skin")
@@ -369,6 +370,14 @@ function mods(): HTMLElement {
 
 // -------------------------------------------------------------- servers
 
+function versionRange(raw?: string): string {
+  if (!raw) return "";
+  const range = String(raw).match(/(\d+(?:\.\d+)*(?:\.[xX])?\+?)\s*(?:-|–|—|to)\s*(\d+(?:\.\d+)*(?:\.[xX])?\+?)/);
+  if (range) return `Versions ${range[1]} to ${range[2]}`;
+  const single = String(raw).match(/\d+(?:\.\d+)*(?:\.[xX])?\+?/);
+  return single ? `Versions ${single[0]}` : "";
+}
+
 function serverRow(server: ServerStatus): HTMLElement {
   const card = el("article", "server-card" + (server.online ? " online" : ""));
   const top = el("div", "server-top");
@@ -395,9 +404,10 @@ function serverRow(server: ServerStatus): HTMLElement {
       : "no answer from the server"),
   );
 
-  const versions = server.online && server.version
-    ? `Versions ${String(server.version).replace(/\s*-\s*/g, " to ").replace(/ to /g, " to ")}`
-    : "";
+  // The version string arrives with the server's own words in front of it
+  // ("We support: 1.20-1.26.4", "WynnProxy 1.9.x-26.x+"). Keep the range, drop
+  // the rest, and label it in words.
+  const versions = server.online ? versionRange(server.version) : "";
   const meta = el("div", "server-meta", server.online
     ? `${versions || "Version range unknown"}${server.latency ? ` · ${server.latency} ms` : ""}`
     : "offline or unreachable");

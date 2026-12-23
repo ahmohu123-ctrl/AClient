@@ -47,7 +47,7 @@ jobs:
           Write-Host "Installer exit code: $($process.ExitCode)"
           Get-ChildItem "$env:LOCALAPPDATA\AClient" -ErrorAction SilentlyContinue | Select-Object Name, Length
 
-      - name: Launch it and photograph the real window
+      - name: Launch it and photograph every screen
         shell: pwsh
         run: |
           Add-Type -AssemblyName System.Windows.Forms
@@ -56,9 +56,6 @@ jobs:
           using System;
           using System.Runtime.InteropServices;
           public class NativeWindow {
-            [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
-            [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
-            [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT rect);
             [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
           }
           "@
@@ -68,35 +65,41 @@ jobs:
           if (-not $exe) { throw "AClient executable was not installed" }
           Write-Host "Launching $($exe.FullName)"
 
-          $app = Start-Process -FilePath $exe.FullName -PassThru
-          Start-Sleep -Seconds 15
-          if ($app.HasExited) { throw "AClient exited with code $($app.ExitCode)" }
-
-          # The runner's screen is small (1024x768) and its DWM frame bleeds a few
-          # pixels past the window rect, which drags a neighbouring window into the
-          # shot. Maximise instead and photograph the working area the window fills:
-          # the whole app, nothing else.
+          # The runner's screen is small (1024x768). Maximise and photograph the
+          # working area, so the shot is the whole app and never a neighbouring
+          # window bleeding through the DWM frame.
           $screen = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
-          $handle = (Get-Process -Id $app.Id).MainWindowHandle
-          [NativeWindow]::ShowWindow($handle, 3) | Out-Null
-          Start-Sleep -Seconds 4
+          $screens = @("Home", "Mods", "Servers", "Cosmetics", "Settings", "Profile")
 
-          Write-Host "Window rect: $($screen.Width)x$($screen.Height) at $($screen.X),$($screen.Y)"
+          foreach ($name in $screens) {
+            Get-Process AClient -ErrorAction SilentlyContinue | Stop-Process -Force
+            Start-Sleep -Seconds 2
 
-          $bitmap = New-Object System.Drawing.Bitmap $screen.Width, $screen.Height
-          $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
-          $graphics.CopyFromScreen($screen.X, $screen.Y, 0, 0, (New-Object System.Drawing.Size $screen.Width, $screen.Height))
-          $bitmap.Save("$PWD\aclient-window.png", [System.Drawing.Imaging.ImageFormat]::Png)
-          $graphics.Dispose(); $bitmap.Dispose()
+            $app = Start-Process -FilePath $exe.FullName -PassThru -Environment @{ ACLIENT_SCREEN = $name }
+            Start-Sleep -Seconds 14
+            if ($app.HasExited) { throw "AClient exited with code $($app.ExitCode) while opening $name" }
 
-          Write-Host "Window title: $((Get-Process -Id $app.Id).MainWindowTitle)"
-          Get-Item "$PWD\aclient-window.png" | Select-Object Name, Length
+            $handle = (Get-Process -Id $app.Id).MainWindowHandle
+            [NativeWindow]::ShowWindow($handle, 3) | Out-Null
+            Start-Sleep -Seconds 3
+
+            $bitmap = New-Object System.Drawing.Bitmap $screen.Width, $screen.Height
+            $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+            $graphics.CopyFromScreen($screen.X, $screen.Y, 0, 0, (New-Object System.Drawing.Size $screen.Width, $screen.Height))
+            $file = if ($name -eq "Home") { "$PWD\aclient-window.png" } else { "$PWD\aclient-window-$name.png" }
+            $bitmap.Save($file, [System.Drawing.Imaging.ImageFormat]::Png)
+            $graphics.Dispose(); $bitmap.Dispose()
+            Write-Host "Photographed $name -> $file"
+          }
+
+          Get-Process AClient -ErrorAction SilentlyContinue | Stop-Process -Force
+          Get-ChildItem "$PWD\aclient-window*.png" | Select-Object Name, Length
 
       - name: Upload the screenshot
         uses: actions/upload-artifact@v4
         with:
           name: aclient-window-screenshot
-          path: aclient-window.png
+          path: aclient-window*.png
           if-no-files-found: error
 
       - name: Close the app
