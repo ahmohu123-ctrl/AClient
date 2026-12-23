@@ -16,26 +16,18 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The optimizer panel from his mockup: the frame-rate card, three one-click presets,
- * the toggle grid, and the boost button.
+ * AClient's optimizer panel, drawn in the launcher's language: the same glass card and
+ * gradient edge as the pause menu, a compact frame-rate card, the presets as one
+ * segmented control, and the switches on a two-column grid.
  *
- * Every number and every switch here is the game's own. The frame rate is the one the
- * game reports, the percentages are worked out from the frame rate measured before a
- * preset was applied and the one measured after, and each toggle reads and writes a
- * real vanilla option - the panel has no settings of its own to drift out of date.
+ * Every number here is the game's own. The frame rate is the one the game reports, the
+ * change is measured before and after a preset is applied, and each switch reads and
+ * writes a real vanilla option - the panel keeps no settings of its own that could
+ * drift away from what the game is actually doing.
  */
 public class AClientOptimizerScreen extends Screen {
-    private static final int PANEL_W = 340;
-    private static final int HEADER = 46;
-    private static final int PAD = 14;
-    // Measured against the window at open time, so a small game window gets a smaller
-    // panel rather than a panel with its bottom cut off.
-    private int cardH = 46;
-    private int labelH = 12;
-    private int btnH = 22;
-    private int toggleH = 28;
-    private int footH = 26;
-    private int gap = 6;
+    private static final int PANEL_W = 300;
+    private static final int PAD = 12;
 
     private static final int PRESET_BALANCED = 0;
     private static final int PRESET_MAX_FPS = 1;
@@ -48,13 +40,13 @@ public class AClientOptimizerScreen extends Screen {
     private static final int TOGGLE_CLOUDS = 3;
     private static final int TOGGLE_LIGHTING = 4;
     private static final String[] TOGGLE_NAMES = {
-            "Entity Culling", "Particle Limiter", "Chunk Distance", "Clouds", "Smooth Lighting"};
-    private static final String[] TOGGLE_NOTES = {
-            "Entities drawn at 50% distance", "Particles set to minimal",
-            "View distance held at 6 chunks", "Clouds turned off",
-            "Smooth lighting turned off"};
+            "Entity culling", "Particles", "View distance", "Clouds", "Smooth lighting"};
 
-    /** One focusable thing on the panel: a preset, a toggle, or one of the two footer buttons. */
+    private static final int KIND_PRESET = 0;
+    private static final int KIND_TOGGLE = 1;
+    private static final int KIND_BACK = 2;
+    private static final int KIND_BOOST = 3;
+
     private static final class Item {
         final int kind;
         final int index;
@@ -73,19 +65,22 @@ public class AClientOptimizerScreen extends Screen {
         }
     }
 
-    private static final int KIND_PRESET = 0;
-    private static final int KIND_TOGGLE = 1;
-    private static final int KIND_BACK = 2;
-    private static final int KIND_BOOST = 3;
-
     private final Screen parent;
     private final List<Item> items = new ArrayList<>();
     private int panelX;
     private int panelY;
     private int panelH;
 
+    private int headerH = 26;
+    private int cardH = 38;
+    private int labelH = 9;
+    private int segH = 18;
+    private int toggleH = 18;
+    private int footH = 18;
+    private int gap = 5;
+
     private int preset = PRESET_MAX_FPS;
-    private int focus = 4;
+    private int focus = 0;
     private int hovered = -1;
 
     private int fpsBefore = -1;
@@ -101,37 +96,54 @@ public class AClientOptimizerScreen extends Screen {
         return MinecraftClient.getInstance().options;
     }
 
+    private int heightFor() {
+        return PAD + headerH + gap + cardH + gap + labelH + segH + gap + labelH
+                + toggleH * 3 + gap * 2 + gap + footH + PAD;
+    }
+
     @Override
     protected void init() {
         items.clear();
-        panelX = (this.width - PANEL_W) / 2;
-        int avail = this.height - 8;
-        cardH = 46; labelH = 12; btnH = 22; toggleH = 28; footH = 26; gap = 6;
-        while (heightFor() > avail && (gap > 2 || toggleH > 18 || cardH > 30 || btnH > 16 || footH > 18)) {
-            if (gap > 2) gap -= 1;
-            else if (toggleH > 18) toggleH -= 1;
-            else if (cardH > 30) cardH -= 2;
-            else if (btnH > 16) btnH -= 1;
-            else footH -= 1;
+        int avail = this.height - 10;
+        headerH = 26;
+        cardH = 38;
+        labelH = 9;
+        segH = 18;
+        toggleH = 18;
+        footH = 18;
+        gap = 5;
+        while (heightFor() > avail && (gap > 2 || toggleH > 14 || cardH > 26 || segH > 14 || footH > 14)) {
+            if (gap > 2) {
+                gap -= 1;
+            } else if (toggleH > 14) {
+                toggleH -= 1;
+            } else if (cardH > 26) {
+                cardH -= 2;
+            } else if (segH > 14) {
+                segH -= 1;
+            } else {
+                footH -= 1;
+            }
         }
         panelH = heightFor();
-        panelY = Math.max(6, (this.height - panelH) / 2);
+        panelX = Math.max(8, (this.width - PANEL_W) / 2);
+        panelY = Math.max(5, (this.height - panelH) / 2);
 
         int x = panelX + PAD;
         int w = PANEL_W - PAD * 2;
+        int y = panelY + PAD + headerH + gap + cardH + gap + labelH;
 
-        int y = panelY + HEADER + cardH + gap + labelH;
-        int btnW = (w - gap * 2) / 3;
+        int segW = w / 3;
         for (int i = 0; i < 3; i++) {
             Item item = new Item(KIND_PRESET, i);
-            item.x = x + i * (btnW + gap);
+            item.x = x + i * segW;
             item.y = y;
-            item.w = btnW;
-            item.h = btnH;
+            item.w = segW;
+            item.h = segH;
             items.add(item);
         }
 
-        y += btnH + gap + labelH;
+        y += segH + gap + labelH;
         int colW = (w - gap) / 2;
         for (int i = 0; i < 5; i++) {
             Item item = new Item(KIND_TOGGLE, i);
@@ -142,23 +154,23 @@ public class AClientOptimizerScreen extends Screen {
             items.add(item);
         }
 
-        y = panelY + panelH - 10 - footH;
+        y = panelY + panelH - PAD - footH;
         Item back = new Item(KIND_BACK, 0);
         back.x = x;
         back.y = y;
-        back.w = 96;
+        back.w = 92;
         back.h = footH;
         items.add(back);
 
         Item boost = new Item(KIND_BOOST, 0);
-        boost.w = 132;
+        boost.w = 108;
         boost.h = footH;
         boost.x = panelX + PANEL_W - PAD - boost.w;
         boost.y = y;
         items.add(boost);
 
-        // The panel opens on a fresh measurement, so a second visit never shows the
-        // frame rate from the last one as if it were this one.
+        // A fresh measurement every time the panel opens, so a second visit never shows
+        // the frame rate from the last one as if it were this one.
         fpsBefore = MinecraftClient.getInstance().getCurrentFps();
         fpsAfter = -1;
         appliedAt = 0L;
@@ -166,12 +178,7 @@ public class AClientOptimizerScreen extends Screen {
         AClientHud.log("AClient optimizer panel opened");
     }
 
-    private int heightFor() {
-        return HEADER + cardH + gap + labelH + btnH + gap + labelH
-                + toggleH * 3 + gap * 2 + gap + footH + 10;
-    }
-
-    /* ---- the real settings behind the toggles ---- */
+    /* ---- the real settings behind the switches ---- */
 
     private boolean toggleOn(int index) {
         GameOptions o = options();
@@ -217,7 +224,6 @@ public class AClientOptimizerScreen extends Screen {
         markApplied();
     }
 
-    /** Applies a preset: the same settings the toggles show, set together. */
     private void applyPreset(int index) {
         GameOptions o = options();
         fpsBefore = MinecraftClient.getInstance().getCurrentFps();
@@ -250,11 +256,6 @@ public class AClientOptimizerScreen extends Screen {
         markApplied();
     }
 
-    /**
-     * The frame rate the game reports right now is the one before the change; two
-     * seconds later the panel reads it again, so the boost line is a measurement and
-     * not a claim.
-     */
     private void markApplied() {
         fpsAfter = -1;
         appliedAt = System.currentTimeMillis();
@@ -267,7 +268,7 @@ public class AClientOptimizerScreen extends Screen {
 
     private void hover() {
         MinecraftClient.getInstance().getSoundManager()
-                .play(PositionedSoundInstance.ui(SoundEvents.UI_BUTTON_CLICK, 0.35F));
+                .play(PositionedSoundInstance.ui(SoundEvents.UI_BUTTON_CLICK, 0.32F));
     }
 
     private void activate(Item item) {
@@ -302,38 +303,38 @@ public class AClientOptimizerScreen extends Screen {
 
     @Override
     public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
-        context.fill(0, 0, this.width, this.height, 0x88050B14);
+        this.applyBlur(context);
+        context.fill(0, 0, this.width, this.height, 0x66040A12);
     }
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         this.renderBackground(context, mouseX, mouseY, delta);
-
         if (fpsAfter < 0 && appliedAt > 0L && System.currentTimeMillis() - appliedAt > 2000L) {
             fpsAfter = MinecraftClient.getInstance().getCurrentFps();
         }
 
-        AClientStyle.rounded(context, panelX, panelY, PANEL_W, panelH, 10, AClientStyle.CARD);
-        AClientStyle.edge(context, panelX, panelY, PANEL_W, panelH, 10);
+        AClientStyle.rounded(context, panelX, panelY, PANEL_W, panelH, 10, AClientStyle.GLASS);
+        AClientStyle.gradientBorder(context, panelX, panelY, PANEL_W, panelH, 10);
 
-        // Header: the green bolt, the title, the one-line description.
-        AClientStyle.bolt(context, panelX + PAD, panelY + 12, AClientStyle.GREEN);
-        context.drawText(this.textRenderer, "ACLIENT OPTIMIZER", panelX + PAD + 18, panelY + 12, AClientStyle.GREEN, false);
-        context.drawText(this.textRenderer, "One-click performance tuner & FPS booster",
-                panelX + PAD + 18, panelY + 24, AClientStyle.MUTED, false);
+        int headY = panelY + PAD;
+        AClientStyle.icon(context, AClientStyle.ICON_BOLT, panelX + PAD, headY + 3, AClientStyle.ACCENT);
+        context.drawText(this.textRenderer, "ACLIENT OPTIMIZER", panelX + PAD + 16, headY + 1, AClientStyle.TEXT, false);
+        context.drawText(this.textRenderer, "Frame rate and the game's own settings",
+                panelX + PAD + 16, headY + 11, AClientStyle.MUTED, false);
+        context.fill(panelX + PAD, headY + headerH - 4, panelX + PANEL_W - PAD, headY + headerH - 3, 0x1AFFFFFF);
 
-        drawBoostCard(context);
+        drawCard(context);
 
         int x = panelX + PAD;
         int w = PANEL_W - PAD * 2;
-        int y = panelY + HEADER + cardH + gap;
-        context.drawText(this.textRenderer, "One-Click Presets", x, y, AClientStyle.MUTED, false);
+        int y = panelY + PAD + headerH + gap + cardH + gap;
+        context.drawText(this.textRenderer, "PRESETS", x, y, AClientStyle.MUTED, false);
         y += labelH;
 
         hovered = -1;
         for (int i = 0; i < items.size(); i++) {
-            Item item = items.get(i);
-            if (item.inside(mouseX, mouseY)) {
+            if (items.get(i).inside(mouseX, mouseY)) {
                 hovered = i;
             }
         }
@@ -342,15 +343,9 @@ public class AClientOptimizerScreen extends Screen {
             hover();
         }
 
-        for (int i = 0; i < items.size(); i++) {
-            Item item = items.get(i);
-            if (item.kind == KIND_PRESET) {
-                drawPreset(context, item, i == focus);
-            }
-        }
-
-        y += btnH + gap;
-        context.drawText(this.textRenderer, "Smart Optimization Toggle", x, y, AClientStyle.MUTED, false);
+        drawSegmented(context);
+        y += segH + gap;
+        context.drawText(this.textRenderer, "SWITCHES", x, y, AClientStyle.MUTED, false);
 
         for (int i = 0; i < items.size(); i++) {
             Item item = items.get(i);
@@ -358,99 +353,106 @@ public class AClientOptimizerScreen extends Screen {
                 drawToggle(context, item, i == focus);
             }
         }
-
         for (int i = 0; i < items.size(); i++) {
             Item item = items.get(i);
             if (item.kind == KIND_BACK) {
-                drawButton(context, item, "Back to Pause", AClientStyle.ROW,
-                        i == focus ? AClientStyle.CYAN : AClientStyle.EDGE, AClientStyle.TEXT);
+                drawButton(context, item, "Back to pause", i == focus, false);
             } else if (item.kind == KIND_BOOST) {
-                drawBoost(context, item, i == focus);
+                drawButton(context, item, "Boost now", i == focus, true);
             }
         }
-
-        AClientStyle.centred(context, this.textRenderer, "Tab - move   Enter - choose   Esc - back",
-                panelX, PANEL_W, panelY + panelH - 8, AClientStyle.MUTED);
     }
 
-    private void drawBoostCard(DrawContext context) {
+    private void drawCard(DrawContext context) {
         int x = panelX + PAD;
-        int y = panelY + HEADER;
+        int y = panelY + PAD + headerH + gap;
         int w = PANEL_W - PAD * 2;
-        AClientStyle.rounded(context, x, y, w, cardH, 8, 0xFF12271F);
-        AClientStyle.border(context, x, y, w, cardH, 8, 0xFF1F4A36);
-
-        // The gauge: a row of ticks that rises and falls, kept inside the card whatever
-        // height the card ended up with.
-        int gx = x + 10;
-        int base = y + cardH - 8;
-        int tallest = Math.max(6, cardH - 22);
-        for (int i = 0; i < 9; i++) {
-            int h = 4 + (i < 5 ? i : 8 - i) * tallest / 10;
-            context.fill(gx + i * 3, base - h, gx + i * 3 + 2, base, i < 6 ? AClientStyle.GREEN : 0xFF1F4A36);
-        }
+        AClientStyle.rounded(context, x, y, w, cardH, 7, AClientStyle.CARD_SOLID);
+        AClientStyle.border(context, x, y, w, cardH, 7, 0x1FFFFFFF);
 
         int now = MinecraftClient.getInstance().getCurrentFps();
-        String headline;
-        String detail;
+        int shown = fpsAfter > 0 ? fpsAfter : now;
+        context.drawText(this.textRenderer, "FPS", x + 10, y + 6, AClientStyle.MUTED, false);
+        context.drawText(this.textRenderer, String.valueOf(shown), x + 10, y + 16, AClientStyle.ACCENT_BRIGHT, false);
+
+        String line;
         if (fpsAfter > 0 && fpsBefore > 0) {
             int delta = fpsAfter - fpsBefore;
-            String percent = fpsBefore <= 0 ? ""
-                    : (delta >= 0 ? "  (+" : "  (") + Math.round(100.0F * delta / fpsBefore) + "%)";
-            headline = "FPS BOOST: " + fpsBefore + " \u2192 " + fpsAfter + " FPS" + percent;
-            detail = "Measured before and after this preset  \u2022  view distance "
-                    + options().getViewDistance().getValue() + " chunks";
+            String percent = (delta >= 0 ? "  +" : "  ") + Math.round(100.0F * delta / fpsBefore) + "%";
+            line = fpsBefore + " \u2192 " + fpsAfter + " FPS" + percent;
         } else if (appliedAt > 0L) {
-            headline = "FPS: " + now + " FPS";
-            detail = "Measuring the new frame rate\u2026";
+            line = "measuring the new frame rate\u2026";
         } else {
-            headline = "FPS: " + now + " FPS";
-            detail = "Apply a preset to compare before and after";
+            line = "apply a preset to compare before and after";
         }
-        context.drawText(this.textRenderer, headline, x + 42, y + (cardH - 18) / 2, AClientStyle.TEXT, false);
-        context.drawText(this.textRenderer, detail, x + 42, y + (cardH - 18) / 2 + 11, AClientStyle.MUTED, false);
+        context.drawText(this.textRenderer, line, x + 44, y + 9, AClientStyle.TEXT, false);
+        context.drawText(this.textRenderer,
+                "view distance " + options().getViewDistance().getValue() + " chunks",
+                x + 44, y + 21, AClientStyle.MUTED, false);
     }
 
-    private void drawPreset(DrawContext context, Item item, boolean focused) {
-        boolean chosen = item.index == preset;
-        int fill = chosen ? 0xFF143D2A : AClientStyle.ROW;
-        int edge = chosen ? AClientStyle.GREEN : (focused ? AClientStyle.CYAN : AClientStyle.EDGE);
-        AClientStyle.rounded(context, item.x, item.y, item.w, item.h, 7, fill);
-        AClientStyle.border(context, item.x, item.y, item.w, item.h, 7, edge);
-        AClientStyle.centred(context, this.textRenderer, PRESET_NAMES[item.index],
-                item.x, item.w, item.y + (item.h - 8) / 2, chosen ? AClientStyle.TEXT : 0xFFC9D8EC);
+    private void drawSegmented(DrawContext context) {
+        Item first = null;
+        int totalW = 0;
+        for (Item item : items) {
+            if (item.kind == KIND_PRESET) {
+                if (first == null) {
+                    first = item;
+                }
+                totalW = item.x + item.w - first.x;
+            }
+        }
+        if (first == null) {
+            return;
+        }
+        AClientStyle.rounded(context, first.x, first.y, totalW, first.h, 6, 0x14FFFFFF);
+        AClientStyle.border(context, first.x, first.y, totalW, first.h, 6, 0x1FFFFFFF);
+
+        for (int i = 0; i < items.size(); i++) {
+            Item item = items.get(i);
+            if (item.kind != KIND_PRESET) {
+                continue;
+            }
+            boolean chosen = item.index == preset;
+            boolean focused = i == focus;
+            if (chosen) {
+                AClientStyle.rounded(context, item.x, item.y, item.w, item.h, 6, 0x3329C9DF);
+                AClientStyle.border(context, item.x, item.y, item.w, item.h, 6, AClientStyle.ACCENT);
+            } else if (focused) {
+                AClientStyle.border(context, item.x, item.y, item.w, item.h, 6, 0x8829C9DF);
+            }
+            AClientStyle.centred(context, this.textRenderer, PRESET_NAMES[item.index],
+                    item.x, item.w, item.y + (item.h - 8) / 2,
+                    chosen ? AClientStyle.ACCENT_BRIGHT : AClientStyle.SOFT);
+        }
     }
 
     private void drawToggle(DrawContext context, Item item, boolean focused) {
         boolean on = toggleOn(item.index);
-        AClientStyle.rounded(context, item.x, item.y, item.w, item.h, 7, AClientStyle.ROW);
-        AClientStyle.border(context, item.x, item.y, item.w, item.h, 7,
-                focused ? AClientStyle.CYAN : AClientStyle.EDGE);
-        context.drawText(this.textRenderer, TOGGLE_NAMES[item.index], item.x + 8, item.y + 5, AClientStyle.TEXT, false);
-        context.drawText(this.textRenderer, TOGGLE_NOTES[item.index], item.x + 8, item.y + 15, AClientStyle.MUTED, false);
-
-        int pillW = 26;
-        int pillX = item.x + item.w - pillW - 7;
-        int pillY = item.y + (item.h - 12) / 2;
-        AClientStyle.rounded(context, pillX, pillY, pillW, 12, 6, on ? 0xFF1E6B45 : 0xFF2A3B52);
-        AClientStyle.border(context, pillX, pillY, pillW, 12, 6, on ? AClientStyle.GREEN : AClientStyle.EDGE);
-        AClientStyle.centred(context, this.textRenderer, on ? "ON" : "OFF", pillX, pillW, pillY + 2,
-                on ? AClientStyle.GREEN : AClientStyle.MUTED);
+        AClientStyle.rounded(context, item.x, item.y, item.w, item.h, 6,
+                focused ? 0x24FFFFFF : 0x10FFFFFF);
+        AClientStyle.border(context, item.x, item.y, item.w, item.h, 6,
+                focused ? AClientStyle.ACCENT : 0x1AFFFFFF);
+        context.drawText(this.textRenderer, TOGGLE_NAMES[item.index],
+                item.x + 8, item.y + (item.h - 8) / 2, AClientStyle.TEXT, false);
+        AClientStyle.toggleSwitch(context, item.x + item.w - 30, item.y + (item.h - 12) / 2, on);
     }
 
-    private void drawButton(DrawContext context, Item item, String label, int fill, int edge, int text) {
-        AClientStyle.rounded(context, item.x, item.y, item.w, item.h, 7, fill);
-        AClientStyle.border(context, item.x, item.y, item.w, item.h, 7, edge);
-        AClientStyle.centred(context, this.textRenderer, label, item.x, item.w, item.y + (item.h - 8) / 2, text);
-    }
-
-    private void drawBoost(DrawContext context, Item item, boolean focused) {
-        AClientStyle.gradientBar(context, item.x, item.y, item.w, item.h, 7, 0xFF2FE08A, 0xFF19C06F);
-        AClientStyle.border(context, item.x, item.y, item.w, item.h, 7, focused ? AClientStyle.TEXT : 0xFF6CF0AE);
-        AClientStyle.bolt(context, item.x + 12, item.y + 6, 0xFF06281A);
-        context.drawText(this.textRenderer, "BOOST NOW", item.x + 30, item.y + 5, 0xFF06281A, false);
-        context.drawText(this.textRenderer, fpsAfter > 0 ? "Applied" : "Ready to Optimize",
-                item.x + 30, item.y + 15, 0xFF0B4A31, false);
+    private void drawButton(DrawContext context, Item item, String label, boolean focused, boolean primary) {
+        if (primary) {
+            AClientStyle.gradientBar(context, item.x, item.y, item.w, item.h, 6,
+                    focused ? 0xFF3AD9EC : AClientStyle.ACCENT, focused ? 0xFF9A63E8 : AClientStyle.VIOLET);
+            AClientStyle.border(context, item.x, item.y, item.w, item.h, 6,
+                    focused ? AClientStyle.ACCENT_BRIGHT : 0x3329C9DF);
+            AClientStyle.centred(context, this.textRenderer, label, item.x, item.w,
+                    item.y + (item.h - 8) / 2, 0xFF04121A);
+            return;
+        }
+        AClientStyle.rounded(context, item.x, item.y, item.w, item.h, 6, focused ? 0x24FFFFFF : 0x12FFFFFF);
+        AClientStyle.border(context, item.x, item.y, item.w, item.h, 6,
+                focused ? AClientStyle.ACCENT : 0x1FFFFFFF);
+        AClientStyle.centred(context, this.textRenderer, label, item.x, item.w,
+                item.y + (item.h - 8) / 2, AClientStyle.TEXT);
     }
 
     @Override

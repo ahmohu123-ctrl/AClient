@@ -1,13 +1,13 @@
 package dev.aclient.mod;
 
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.Click;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.screen.TitleScreen;
 import net.minecraft.client.gui.screen.advancement.AdvancementsScreen;
 import net.minecraft.client.gui.screen.multiplayer.MultiplayerScreen;
 import net.minecraft.client.gui.screen.option.OptionsScreen;
-import net.minecraft.client.gui.Click;
 import net.minecraft.client.input.KeyInput;
 import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.sound.SoundEvents;
@@ -17,21 +17,25 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * AClient's own pause menu, drawn from his mockup: the card on the left with the mark,
- * the gradient Resume bar, AClient Settings, the Optimizer, a grid of the game's own
- * screens, and Disconnect.
+ * AClient's pause menu inside the game.
  *
- * Every row does the thing it says. The grid opens the game's own Options, the mods
- * that are really loaded, the server list, and the advancement list; Disconnect leaves
- * the world; the version line is the version of the jar that is running.
+ * It is drawn from the launcher's own tokens - the glass card, the gradient edge, the
+ * type sizes and the row grid are the ones the launcher's screens use - because it is
+ * the same product, not a dialog that happens to be called AClient. The game behind it
+ * is blurred by the game's own blur pass, so the panel sits on the world rather than on
+ * a flat scrim.
+ *
+ * Every row does the thing it says: Resume returns to the world, AClient Settings and
+ * the Optimizer open AClient's own panels, the four tiles open the game's own screens,
+ * and Disconnect leaves the world.
  */
 public class AClientPauseScreen extends Screen {
-    private static final int PANEL_W = 208;
-    private static final int ROW_MAX = 26;
-    private static final int ROW_MIN = 15;
-    private static final int GAP_MAX = 6;
-    private static final int GAP_MIN = 3;
-    private static final int HEADER = 58;
+    private static final int PANEL_W = 224;
+    private static final int ROW_H = 22;
+    private static final int GAP = 4;
+    private static final int HEADER = 34;
+    private static final int PAD = 12;
+    private static final int FOOTER = 14;
 
     private static final int KIND_RESUME = 0;
     private static final int KIND_ROW = 1;
@@ -43,17 +47,13 @@ public class AClientPauseScreen extends Screen {
     private int panelX;
     private int panelY;
     private int panelH;
-    // The card is measured against the window, not against a fixed size: a small game
-    // window would otherwise cut the last rows off, which is what happened on the
-    // runner's 854x480 client area.
-    private int rowH = ROW_MAX;
-    private int gap = GAP_MAX;
     private int selected = -1;
     private int hovered = -1;
 
     private static final class Item {
         final String label;
         final int kind;
+        final int icon;
         final Runnable action;
         int x;
         int y;
@@ -61,9 +61,10 @@ public class AClientPauseScreen extends Screen {
         int h;
         boolean hot;
 
-        Item(String label, int kind, Runnable action) {
+        Item(String label, int kind, int icon, Runnable action) {
             this.label = label;
             this.kind = kind;
+            this.icon = icon;
             this.action = action;
         }
 
@@ -79,65 +80,52 @@ public class AClientPauseScreen extends Screen {
     @Override
     protected void init() {
         items.clear();
-        panelX = Math.max(14, this.width / 4 - PANEL_W / 2 + 8);
-        int avail = this.height - 12;
-        rowH = ROW_MAX;
-        gap = GAP_MAX;
-        while (heightFor(rowH, gap) > avail && (rowH > ROW_MIN || gap > GAP_MIN)) {
-            if (gap > GAP_MIN) {
-                gap -= 1;
-            } else {
-                rowH -= 1;
-            }
-        }
-        panelH = heightFor(rowH, gap);
+        panelX = Math.max(10, (this.width - PANEL_W) / 2);
+        panelH = Math.min(this.height - 12,
+                PAD + HEADER + ROW_H * 3 + GAP * 2 + GAP + ROW_H * 2 + GAP + GAP + ROW_H + GAP + FOOTER + PAD);
         panelY = Math.max(6, (this.height - panelH) / 2);
 
-        int x = panelX + 14;
-        int w = PANEL_W - 28;
-        int y = panelY + HEADER + gap;
+        int x = panelX + PAD;
+        int w = PANEL_W - PAD * 2;
+        int y = panelY + PAD + HEADER;
 
-        items.add(row("Resume", KIND_RESUME, x, y, w, this::resume));
-        y += rowH + gap;
-        items.add(row("AClient Settings", KIND_ROW, x, y, w, () -> open(new AClientSettingsScreen(this))));
-        y += rowH + gap;
-        items.add(row("AClient Optimizer", KIND_OPTIMIZER, x, y, w, () -> open(new AClientOptimizerScreen(this))));
-        y += rowH + gap;
+        items.add(row("Resume", KIND_RESUME, AClientStyle.ICON_PLAY, x, y, w, this::resume));
+        y += ROW_H + GAP;
+        items.add(row("AClient Settings", KIND_ROW, AClientStyle.ICON_GEAR, x, y, w,
+                () -> open(new AClientSettingsScreen(this))));
+        y += ROW_H + GAP;
+        items.add(row("AClient Optimizer", KIND_OPTIMIZER, AClientStyle.ICON_BOLT, x, y, w,
+                () -> open(new AClientOptimizerScreen(this))));
+        y += ROW_H + GAP;
 
-        int tileW = (w - gap) / 2;
-        items.add(tile("Options", x, y, tileW, () -> open(new OptionsScreen(this, this.client.options))));
-        items.add(tile("Mods", x + tileW + gap, y, tileW, () -> open(new AClientModsScreen(this))));
-        y += rowH + gap;
-        items.add(tile("Servers", x, y, tileW, this::leaveToServers));
-        items.add(tile("Advancements", x + tileW + gap, y, tileW, this::openAdvancements));
-        y += rowH + gap;
+        int tileW = (w - GAP) / 2;
+        items.add(tile("Options", AClientStyle.ICON_SLIDERS, x, y, tileW,
+                () -> open(new OptionsScreen(this, this.client.options))));
+        items.add(tile("Mods", AClientStyle.ICON_MODS, x + tileW + GAP, y, tileW,
+                () -> open(new AClientModsScreen(this))));
+        y += ROW_H + GAP;
+        items.add(tile("Servers", AClientStyle.ICON_GLOBE, x, y, tileW, this::leaveToServers));
+        items.add(tile("Advancements", AClientStyle.ICON_TROPHY, x + tileW + GAP, y, tileW,
+                this::openAdvancements));
+        y += ROW_H + GAP;
 
-        items.add(row("Disconnect", KIND_DANGER, x, y, w, this::disconnect));
+        items.add(row("Disconnect", KIND_DANGER, AClientStyle.ICON_POWER, x, y, w, this::disconnect));
 
         selected = 0;
         AClientHud.log("AClient pause menu opened with " + items.size() + " rows");
     }
 
-    private static int heightFor(int row, int gap) {
-        return HEADER + gap + row * 3 + gap * 2 + (row * 2 + gap) + gap + row + 26;
-    }
-
-    private Item row(String label, int kind, int x, int y, int w, Runnable action) {
-        Item item = new Item(label, kind, action);
+    private Item row(String label, int kind, int icon, int x, int y, int w, Runnable action) {
+        Item item = new Item(label, kind, icon, action);
         item.x = x;
         item.y = y;
         item.w = w;
-        item.h = rowH;
+        item.h = ROW_H;
         return item;
     }
 
-    private Item tile(String label, int x, int y, int w, Runnable action) {
-        Item item = new Item(label, KIND_TILE, action);
-        item.x = x;
-        item.y = y;
-        item.w = w;
-        item.h = rowH;
-        return item;
+    private Item tile(String label, int icon, int x, int y, int w, Runnable action) {
+        return row(label, KIND_TILE, icon, x, y, w, action);
     }
 
     private void open(Screen screen) {
@@ -173,6 +161,11 @@ public class AClientPauseScreen extends Screen {
                 .play(PositionedSoundInstance.ui(SoundEvents.UI_BUTTON_CLICK, 1.0F));
     }
 
+    private void hover() {
+        MinecraftClient.getInstance().getSoundManager()
+                .play(PositionedSoundInstance.ui(SoundEvents.UI_BUTTON_CLICK, 0.32F));
+    }
+
     @Override
     public void close() {
         MinecraftClient.getInstance().setScreen(null);
@@ -185,8 +178,10 @@ public class AClientPauseScreen extends Screen {
 
     @Override
     public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
-        // The world stays visible behind the panel, the way his mockup has it.
-        context.fill(0, 0, this.width, this.height, 0x66050B14);
+        // The game's own blur pass, then a thin dark wash: the world stays readable
+        // behind the glass instead of disappearing under a flat rectangle.
+        this.applyBlur(context);
+        context.fill(0, 0, this.width, this.height, 0x55040A12);
     }
 
     @Override
@@ -194,15 +189,14 @@ public class AClientPauseScreen extends Screen {
         this.renderBackground(context, mouseX, mouseY, delta);
         AClientHud.readout(context, this.textRenderer);
 
-        AClientStyle.rounded(context, panelX, panelY, PANEL_W, panelH, 10, AClientStyle.CARD);
-        AClientStyle.edge(context, panelX, panelY, PANEL_W, panelH, 10);
+        AClientStyle.rounded(context, panelX, panelY, PANEL_W, panelH, 10, AClientStyle.GLASS);
+        AClientStyle.gradientBorder(context, panelX, panelY, PANEL_W, panelH, 10);
 
-        int logoX = panelX + 18;
-        int logoY = panelY + 16;
-        AClientStyle.mark(context, logoX, logoY, 26);
-        context.drawText(this.textRenderer, "ACLIENT", logoX + 36, logoY + 3, AClientStyle.TEXT, false);
-        context.drawText(this.textRenderer, "GAME PAUSED", logoX + 36, logoY + 16, AClientStyle.MUTED, false);
-        context.fill(panelX + 14, panelY + 50, panelX + PANEL_W - 14, panelY + 51, 0x33FFFFFF);
+        int headY = panelY + PAD;
+        AClientStyle.mark(context, panelX + PAD, headY + 2, 14);
+        context.drawText(this.textRenderer, "ACLIENT", panelX + PAD + 21, headY + 1, AClientStyle.TEXT, false);
+        context.drawText(this.textRenderer, "GAME PAUSED", panelX + PAD + 21, headY + 11, AClientStyle.MUTED, false);
+        context.fill(panelX + PAD, headY + 25, panelX + PANEL_W - PAD, headY + 26, 0x1AFFFFFF);
 
         int under = -1;
         for (int i = 0; i < items.size(); i++) {
@@ -211,60 +205,65 @@ public class AClientPauseScreen extends Screen {
             if (item.hot) {
                 under = i;
             }
-            drawItem(context, item);
+            drawItem(context, item, i == selected);
         }
         if (under >= 0 && under != hovered) {
-            MinecraftClient.getInstance().getSoundManager()
-                    .play(PositionedSoundInstance.ui(SoundEvents.UI_BUTTON_CLICK, 0.35F));
+            hover();
         }
         hovered = under;
 
         String version = "v" + AClientCompanion.VERSION;
-        AClientStyle.centred(context, this.textRenderer, version, panelX, PANEL_W, panelY + panelH - 16, AClientStyle.MUTED);
+        int versionW = this.textRenderer.getWidth(version);
+        context.drawText(this.textRenderer, version,
+                panelX + PANEL_W - PAD - versionW, panelY + panelH - PAD - 8, AClientStyle.MUTED, false);
+        context.drawText(this.textRenderer, "Tab - move   Enter - choose",
+                panelX + PAD, panelY + panelH - PAD - 8, AClientStyle.MUTED, false);
     }
 
-    private void drawItem(DrawContext context, Item item) {
+    private void drawItem(DrawContext context, Item item, boolean focused) {
         int x = item.x;
         int y = item.y;
         int w = item.w;
         int h = item.h;
-        int right = x + w;
-        int bottom = y + h;
-        boolean hot = item.hot || items.indexOf(item) == selected;
+        boolean hot = item.hot || focused;
 
+        int fill;
+        int border;
+        int text;
         switch (item.kind) {
             case KIND_RESUME -> {
-                AClientStyle.gradientBar(context, x, y, w, h, 8,
-                        hot ? 0xFF6BF3FF : AClientStyle.CYAN, hot ? 0xFFA98CFF : AClientStyle.PURPLE);
-                int textX = x + (w - this.textRenderer.getWidth(item.label)) / 2 + 7;
-                AClientStyle.play(context, textX - 16, y + h / 2 - 5, 0xFFFFFFFF);
-                context.drawText(this.textRenderer, item.label, textX, y + (h - 8) / 2, 0xFFFFFFFF, false);
+                // The primary action: the launcher's accent gradient, at row height.
+                AClientStyle.gradientBar(context, x, y, w, h, 6,
+                        hot ? 0xFF3AD9EC : AClientStyle.ACCENT, hot ? 0xFF9A63E8 : AClientStyle.VIOLET);
+                AClientStyle.border(context, x, y, w, h, 6, hot ? AClientStyle.ACCENT_BRIGHT : 0x3329C9DF);
+                AClientStyle.icon(context, item.icon, x + 9, y + (h - 10) / 2, 0xFF04121A);
+                context.drawText(this.textRenderer, item.label, x + 26, y + (h - 8) / 2, 0xFF04121A, false);
+                return;
             }
             case KIND_OPTIMIZER -> {
-                AClientStyle.rounded(context, x, y, w, h, 8, hot ? 0xFF14361F : 0xFF112A19);
-                AClientStyle.border(context, x, y, w, h, 8, hot ? AClientStyle.GREEN : 0xFF2E9E63);
-                AClientStyle.bolt(context, x + 11, y + 7, AClientStyle.GREEN);
-                context.drawText(this.textRenderer, item.label, x + 30, y + (h - 8) / 2, AClientStyle.TEXT, false);
+                fill = hot ? 0x2E29C9DF : 0x1A29C9DF;
+                border = hot ? AClientStyle.ACCENT : 0x5529C9DF;
+                text = AClientStyle.ACCENT_BRIGHT;
             }
             case KIND_DANGER -> {
-                AClientStyle.rounded(context, x, y, w, h, 8, hot ? 0xFF3A1B22 : 0xFF2A1418);
-                AClientStyle.border(context, x, y, w, h, 8, hot ? AClientStyle.RED : 0xFF6E2A34);
-                context.drawText(this.textRenderer, item.label, x + 14, y + (h - 8) / 2,
-                        hot ? 0xFFFFC7CE : 0xFFE8A0A9, false);
-            }
-            case KIND_TILE -> {
-                AClientStyle.rounded(context, x, y, w, h, 8, hot ? AClientStyle.ROW_HOT : AClientStyle.ROW);
-                AClientStyle.border(context, x, y, w, h, 8, hot ? AClientStyle.CYAN : AClientStyle.EDGE);
-                AClientStyle.centred(context, this.textRenderer, item.label, x, w, y + (h - 8) / 2,
-                        hot ? AClientStyle.TEXT : 0xFFC9D8EC);
+                fill = hot ? 0x33E0576B : 0x14E0576B;
+                border = hot ? 0xFFE0576B : 0x44E0576B;
+                text = 0xFFF2A5B0;
             }
             default -> {
-                AClientStyle.rounded(context, x, y, w, h, 8, hot ? AClientStyle.ROW_HOT : AClientStyle.ROW);
-                AClientStyle.border(context, x, y, w, h, 8, hot ? AClientStyle.CYAN : AClientStyle.EDGE);
-                AClientStyle.gear(context, x + 11, y + 7, hot ? AClientStyle.CYAN : 0xFF7FB4D8);
-                context.drawText(this.textRenderer, item.label, x + 30, y + (h - 8) / 2, AClientStyle.TEXT, false);
+                fill = hot ? 0x24FFFFFF : 0x12FFFFFF;
+                border = hot ? AClientStyle.ACCENT : 0x1FFFFFFF;
+                text = AClientStyle.TEXT;
             }
         }
+
+        AClientStyle.rounded(context, x, y, w, h, 6, fill);
+        AClientStyle.border(context, x, y, w, h, 6, border);
+        int iconColour = item.kind == KIND_DANGER ? 0xFFE0576B
+                : item.kind == KIND_OPTIMIZER ? AClientStyle.ACCENT
+                : hot ? AClientStyle.ACCENT_BRIGHT : AClientStyle.SOFT;
+        AClientStyle.icon(context, item.icon, x + 9, y + (h - 10) / 2, iconColour);
+        context.drawText(this.textRenderer, item.label, x + 26, y + (h - 8) / 2, text, false);
     }
 
     @Override
@@ -272,6 +271,7 @@ public class AClientPauseScreen extends Screen {
         if (click.button() == 0) {
             for (Item item : items) {
                 if (item.inside(click.x(), click.y())) {
+                    selected = items.indexOf(item);
                     item.action.run();
                     return true;
                 }
@@ -292,9 +292,10 @@ public class AClientPauseScreen extends Screen {
             selected = back
                     ? (selected <= 0 ? items.size() - 1 : selected - 1)
                     : (selected + 1) % items.size();
+            hover();
             return true;
         }
-        if ((keyCode == 257 || keyCode == 335) && selected >= 0 && selected < items.size()) {
+        if ((keyCode == 257 || keyCode == 335 || keyCode == 32) && selected >= 0 && selected < items.size()) {
             items.get(selected).action.run();
             return true;
         }

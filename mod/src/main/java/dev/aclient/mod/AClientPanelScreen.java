@@ -72,18 +72,20 @@ public abstract class AClientPanelScreen extends Screen {
 
     @Override
     public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
-        context.fill(0, 0, this.width, this.height, 0x88050B14);
+        // The same treatment as the pause menu: the game's own blur, then a thin wash.
+        this.applyBlur(context);
+        context.fill(0, 0, this.width, this.height, 0x66040A12);
     }
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         this.renderBackground(context, mouseX, mouseY, delta);
-        AClientStyle.rounded(context, panelX, panelY, PANEL_W, panelH, 10, AClientStyle.CARD);
-        AClientStyle.edge(context, panelX, panelY, PANEL_W, panelH, 10);
+        AClientStyle.rounded(context, panelX, panelY, PANEL_W, panelH, 10, AClientStyle.GLASS);
+        AClientStyle.gradientBorder(context, panelX, panelY, PANEL_W, panelH, 10);
 
-        AClientStyle.mark(context, panelX + 16, panelY + 10, 24);
-        context.drawText(this.textRenderer, this.title.getString(), panelX + 48, panelY + 12, AClientStyle.TEXT, false);
-        context.drawText(this.textRenderer, subtitle(), panelX + 48, panelY + 24, AClientStyle.MUTED, false);
+        AClientStyle.mark(context, panelX + 16, panelY + 12, 14);
+        context.drawText(this.textRenderer, this.title.getString(), panelX + 36, panelY + 10, AClientStyle.TEXT, false);
+        context.drawText(this.textRenderer, subtitle(), panelX + 36, panelY + 21, AClientStyle.MUTED, false);
         context.fill(panelX + 14, panelY + HEADER - 6, panelX + PANEL_W - 14, panelY + HEADER - 5, 0x33FFFFFF);
 
         java.util.List<String> labels = labels();

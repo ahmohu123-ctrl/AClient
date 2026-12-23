@@ -8,8 +8,16 @@ import net.minecraft.client.gui.DrawContext;
  * and the small marks. Kept in one place so every panel looks like the same product.
  */
 public final class AClientStyle {
-    public static final int TEXT = 0xFFEAF3FF;
-    public static final int MUTED = 0xFF8FA6C4;
+    // The launcher's own tokens, copied from src/design/tokens.css: the in-game panels
+    // are the same product, so they are drawn from the same numbers.
+    public static final int TEXT = 0xFFE8EEF6;
+    public static final int MUTED = 0xFF7D8B9C;
+    public static final int SOFT = 0xFF9FB0C4;
+    public static final int GLASS = 0xD20F141C;
+    public static final int CARD_SOLID = 0xFF151E29;
+    public static final int ACCENT = 0xFF29C9DF;
+    public static final int ACCENT_BRIGHT = 0xFF57F7F9;
+    public static final int VIOLET = 0xFF8341DC;
     public static final int CARD = 0xF2101A2B;
     public static final int ROW = 0xFF182437;
     public static final int ROW_HOT = 0xFF22344E;
@@ -107,4 +115,98 @@ public final class AClientStyle {
     public static void centred(DrawContext context, TextRenderer renderer, String text, int x, int w, int y, int colour) {
         context.drawText(renderer, text, x + (w - renderer.getWidth(text)) / 2, y, colour, false);
     }
+
+    /** A one-pixel border that runs from the accent to the violet, like the launcher's. */
+    public static void gradientBorder(DrawContext context, int x, int y, int w, int h, int radius) {
+        for (int i = 0; i < w; i++) {
+            int colour = blend(0x8829C9DF, 0x888341DC, (float) i / Math.max(1, w - 1));
+            boolean inCorner = i < radius || i > w - radius - 1;
+            if (!inCorner) {
+                context.fill(x + i, y, x + i + 1, y + 1, colour);
+                context.fill(x + i, y + h - 1, x + i + 1, y + h, colour);
+            }
+        }
+        for (int i = 0; i < h; i++) {
+            boolean inCorner = i < radius || i > h - radius - 1;
+            if (!inCorner) {
+                context.fill(x, y + i, x + 1, y + i + 1, 0x8829C9DF);
+                context.fill(x + w - 1, y + i, x + w, y + i + 1, 0x888341DC);
+            }
+        }
+    }
+
+    /** A switch: the track and the knob, at the state it is really in. */
+    public static void toggleSwitch(DrawContext context, int x, int y, boolean on) {
+        int w = 22;
+        int h = 12;
+        rounded(context, x, y, w, h, 6, on ? 0xFF1B5C46 : 0xFF202B38);
+        border(context, x, y, w, h, 6, on ? ACCENT : 0xFF2C3947);
+        int knob = on ? x + w - 11 : x + 2;
+        rounded(context, knob, y + 2, 8, 8, 4, on ? ACCENT_BRIGHT : 0xFF6C7A8A);
+    }
+
+    /** The row icons, drawn small and flat: they sit on one axis in every panel. */
+    public static void icon(DrawContext context, int kind, int x, int y, int colour) {
+        switch (kind) {
+            case ICON_PLAY -> {
+                for (int row = 0; row < 8; row++) {
+                    int half = Math.abs(4 - row);
+                    context.fill(x + 2 + (4 - half), y + row, x + 4 + (4 - half), y + row + 1, colour);
+                }
+            }
+            case ICON_GEAR -> {
+                context.fill(x + 2, y, x + 8, y + 10, colour);
+                context.fill(x, y + 2, x + 10, y + 8, colour);
+                context.fill(x + 3, y + 3, x + 7, y + 7, CARD_SOLID);
+            }
+            case ICON_BOLT -> {
+                context.fill(x + 5, y, x + 8, y + 4, colour);
+                context.fill(x + 2, y + 3, x + 8, y + 6, colour);
+                context.fill(x, y + 5, x + 5, y + 10, colour);
+            }
+            case ICON_SLIDERS -> {
+                for (int i = 0; i < 3; i++) {
+                    int row = y + 1 + i * 4;
+                    context.fill(x, row, x + 10, row + 1, colour);
+                    context.fill(x + (i == 1 ? 6 : 2), row - 1, x + (i == 1 ? 8 : 4), row + 2, colour);
+                }
+            }
+            case ICON_MODS -> {
+                context.fill(x, y, x + 6, y + 6, colour);
+                context.fill(x + 4, y + 4, x + 10, y + 10, colour);
+                context.fill(x + 1, y + 1, x + 5, y + 5, CARD_SOLID);
+            }
+            case ICON_GLOBE -> {
+                context.fill(x + 1, y, x + 9, y + 1, colour);
+                context.fill(x + 1, y + 9, x + 9, y + 10, colour);
+                context.fill(x, y + 1, x + 1, y + 9, colour);
+                context.fill(x + 9, y + 1, x + 10, y + 9, colour);
+                context.fill(x + 1, y + 4, x + 9, y + 5, colour);
+                context.fill(x + 4, y + 1, x + 5, y + 9, colour);
+            }
+            case ICON_TROPHY -> {
+                context.fill(x + 2, y, x + 8, y + 5, colour);
+                context.fill(x + 4, y + 5, x + 6, y + 8, colour);
+                context.fill(x + 2, y + 8, x + 8, y + 10, colour);
+                context.fill(x, y + 1, x + 2, y + 3, colour);
+                context.fill(x + 8, y + 1, x + 10, y + 3, colour);
+            }
+            case ICON_POWER -> {
+                context.fill(x + 4, y, x + 6, y + 5, colour);
+                context.fill(x + 1, y + 2, x + 2, y + 7, colour);
+                context.fill(x + 8, y + 2, x + 9, y + 7, colour);
+                context.fill(x + 1, y + 7, x + 9, y + 9, colour);
+            }
+            default -> context.fill(x, y + 4, x + 10, y + 6, colour);
+        }
+    }
+
+    public static final int ICON_PLAY = 0;
+    public static final int ICON_GEAR = 1;
+    public static final int ICON_BOLT = 2;
+    public static final int ICON_SLIDERS = 3;
+    public static final int ICON_MODS = 4;
+    public static final int ICON_GLOBE = 5;
+    public static final int ICON_TROPHY = 6;
+    public static final int ICON_POWER = 7;
 }
