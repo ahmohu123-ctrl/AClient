@@ -14,9 +14,10 @@ repositories {
 
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
-    // Yarn does not publish mappings for this game version yet, so the mod builds
-    // against Mojang's own mappings.
-    mappings loom.officialMojangMappings()
+    // Yarn publishes no mappings for the 26.x versions yet and Mojang publishes no
+    // official ones for them either, so the mod builds against the newest version that
+    // has a working toolchain: 1.21.11.
+    mappings "net.fabricmc:yarn:1.21.11+build.6:v2"
     modImplementation "net.fabricmc:fabric-loader:${project.fabric_loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 }
@@ -29,14 +30,14 @@ processResources {
 }
 
 java {
-    toolchain { languageVersion = JavaLanguageVersion.of(25) }
+    toolchain { languageVersion = JavaLanguageVersion.of(21) }
     withSourcesJar()
-    sourceCompatibility = JavaVersion.VERSION_25
-    targetCompatibility = JavaVersion.VERSION_25
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
 }
 
 tasks.withType(JavaCompile).configureEach {
-    it.options.release = 25
+    it.options.release = 21
 }
 
 jar {
