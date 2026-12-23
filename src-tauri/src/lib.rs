@@ -165,6 +165,17 @@ fn instance_launch(state: State<AppState>, id: String) -> Result<serde_json::Val
     }))
 }
 
+/// The tail of an instance's own log, so the launcher (and CI) can report what the
+/// game itself said, rather than what the launcher hopes it said.
+#[tauri::command]
+fn instance_log(id: String, lines: usize) -> Result<String, String> {
+    let path = db::instance_dir(&id).join("logs").join("latest.log");
+    let text = std::fs::read_to_string(&path).map_err(|error| error.to_string())?;
+    let all: Vec<&str> = text.lines().collect();
+    let start = all.len().saturating_sub(lines.max(1));
+    Ok(all[start..].join("\n"))
+}
+
 #[tauri::command]
 fn crash_latest(id: String) -> Result<Option<features::CrashReport>, String> {
     features::latest_crash(&db::instance_dir(&id)).map_err(|error| error.to_string())
@@ -223,6 +234,7 @@ pub fn run() {
             restore_backup,
             server_check,
             instance_repair,
+            instance_log,
         ])
         .setup(|app| {
             // CI opens one screen per run so every screen can be photographed in the
@@ -240,6 +252,17 @@ pub fn run() {
                     std::thread::sleep(std::time::Duration::from_secs(6));
                     if let Some(window) = tauri::Manager::get_webview_window(&handle, "main") {
                         let _ = window.eval("window.__aclientSelftest && window.__aclientSelftest()");
+                    }
+                });
+            }
+            // CI proves the launch path from the installed app: create an offline
+            // account, launch, then read the game's own log back.
+            if std::env::var("ACLIENT_LAUNCH_TEST").as_deref() == Ok("1") {
+                let handle = app.handle().clone();
+                std::thread::spawn(move || {
+                    std::thread::sleep(std::time::Duration::from_secs(6));
+                    if let Some(window) = tauri::Manager::get_webview_window(&handle, "main") {
+                        let _ = window.eval("window.__aclientLaunchTest && window.__aclientLaunchTest()");
                     }
                 });
             }

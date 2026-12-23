@@ -103,4 +103,5 @@ export const api = {
   serverCheck: (host: string, version: string) =>
     callStrict<ServerCheck>("server_check", { host, version }),
   repair: (version: string) => callStrict<RepairReport>("instance_repair", { version }),
+  log: (id: string, lines: number) => callStrict<string>("instance_log", { id, lines }),
 };

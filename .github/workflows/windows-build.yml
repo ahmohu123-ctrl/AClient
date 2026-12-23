@@ -131,6 +131,46 @@ jobs:
           $graphics.Dispose(); $bitmap.Dispose()
           Get-Process AClient -ErrorAction SilentlyContinue | Stop-Process -Force
 
+      - name: Launch Minecraft from the installed app
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Windows.Forms
+          Add-Type -AssemblyName System.Drawing
+          Add-Type -TypeDefinition @"
+          using System;
+          using System.Runtime.InteropServices;
+          public class NativeWindow4 {
+            [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
+          }
+          "@
+
+          $exe = Get-ChildItem "$env:LOCALAPPDATA\AClient\*.exe" -ErrorAction SilentlyContinue |
+                 Where-Object { $_.Name -notlike "uninstall*" } | Select-Object -First 1
+          if (-not $exe) { throw "AClient executable was not installed" }
+
+          Get-Process AClient -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Sleep -Seconds 2
+
+          $screen = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
+          $app = Start-Process -FilePath $exe.FullName -PassThru -Environment @{ ACLIENT_SCREEN = "Home"; ACLIENT_LAUNCH_TEST = "1" }
+          # The version files, the Java start and the game's first log lines all have
+          # to happen inside this window, so give it five minutes before the shot.
+          Start-Sleep -Seconds 300
+          if ($app.HasExited) { throw "AClient exited with code $($app.ExitCode) during the launch test" }
+
+          $handle = (Get-Process -Id $app.Id).MainWindowHandle
+          [NativeWindow4]::ShowWindow($handle, 3) | Out-Null
+          Start-Sleep -Seconds 3
+          $bitmap = New-Object System.Drawing.Bitmap $screen.Width, $screen.Height
+          $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+          $graphics.CopyFromScreen($screen.X, $screen.Y, 0, 0, (New-Object System.Drawing.Size $screen.Width, $screen.Height))
+          $bitmap.Save("$PWD\aclient-launch.png", [System.Drawing.Imaging.ImageFormat]::Png)
+          $graphics.Dispose(); $bitmap.Dispose()
+
+          Get-ChildItem "$env:APPDATA\AClient\instances" -Recurse -Filter "latest.log" -ErrorAction SilentlyContinue |
+            Select-Object FullName, Length
+          Get-Process AClient, java, javaw -ErrorAction SilentlyContinue | Stop-Process -Force
+
       - name: Photograph the crash and backup states from real files
         shell: pwsh
         run: |
@@ -216,6 +256,7 @@ jobs:
             aclient-selftest.png
             aclient-crash.png
             aclient-profile-state.png
+            aclient-launch.png
           if-no-files-found: error
 
       - name: Close the app

@@ -1223,3 +1223,43 @@ load().then(render).catch(render);
   }
   return steps.join(" | ");
 };
+
+// CI also proves the launch itself from the installed app: an offline account, an
+// instance, a real launch, and then the game's own log read back. Every line it
+// writes is something the launcher was told, not something it assumes.
+(window as unknown as { __aclientLaunchTest: () => Promise<string> }).__aclientLaunchTest = async () => {
+  document.body.classList.add("selftest");
+  const steps: string[] = [];
+  const say = (text: string) => {
+    steps.push(text);
+    const line = document.querySelector(".stage-status");
+    if (line) line.innerHTML = `<i class="dot"></i> ${steps.join(" \u00b7 ")}`;
+  };
+  try {
+    const account = await api.offlineAccount("Player");
+    say(`account ${account?.name ?? "refused"}`);
+    const version = state.selectedVersion || "1.21.1";
+    say(`version ${version}`);
+    const id = await api.createInstance(`Launch test ${version}`, version, "fabric");
+    say(`instance ${id.slice(0, 8)}`);
+    const result = await api.launch(id);
+    say(`pid ${result.pid}`);
+    say(`${result.assets_downloaded} assets`);
+    // The game writes its log as it starts; read it back and keep the lines that
+    // show how far it got.
+    for (let attempt = 0; attempt < 20; attempt += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 3000));
+      try {
+        const log = await api.log(id, 6);
+        const last = log.split("\n").filter(Boolean).pop() ?? "";
+        say(`log: ${last.slice(0, 120)}`);
+        break;
+      } catch {
+        say(`log ${attempt + 1}: not written yet`);
+      }
+    }
+  } catch (error) {
+    say(`failed: ${error instanceof Error ? error.message : String(error)}`);
+  }
+  return steps.join(" | ");
+};
