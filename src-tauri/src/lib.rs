@@ -148,7 +148,7 @@ fn instance_launch(state: State<AppState>, id: String) -> Result<serde_json::Val
     let backups = features::backup_worlds(&instance.id, &instance_dir)
         .map_err(|error| error.to_string())?;
 
-    let prepared = version::prepare_loaded(&summary, &instance.loader)
+    let mut prepared = version::prepare_loaded(&summary, &instance.loader)
         .map_err(|error| error.to_string())?;
     // The runtime this version needs, downloaded into AClient's own folder when the
     // machine does not have it.
