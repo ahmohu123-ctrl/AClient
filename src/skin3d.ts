@@ -232,11 +232,11 @@ function cosmeticQuads(worn: Worn[]): Quad[] {
       // tapered, so from the front they rise behind the shoulders rather than beside
       // the hands.
       for (const side of [-1, 1] as const) {
-        const root = side * 2.2;
+        const root = side * 1.6;
         const feathers: [number, number, number, number][] = [
-          [1.0, 7.4, 25.4, 32.4],
-          [2.0, 10.2, 20.4, 29.6],
-          [3.0, 12.6, 15.4, 26.4],
+          [1.0, 7.0, 23.6, 31.0],
+          [2.0, 9.8, 18.6, 28.0],
+          [3.0, 12.2, 13.6, 24.8],
         ];
         for (const [near, far, yLow, yHigh] of feathers) {
           const nearX = root + side * near;
