@@ -344,6 +344,75 @@ jobs:
           $graphics2.Dispose(); $bitmap2.Dispose()
           Get-Process AClient -ErrorAction SilentlyContinue | Stop-Process -Force
 
+      - name: Java and Gradle for the companion mod
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.8.0"
+
+      - name: Build the companion mod jar
+        working-directory: mod
+        run: gradle build --no-daemon -x test
+
+      # The pause menu is AClient's own screen inside the game, so the only proof that
+      # counts is a photograph of it. The jar goes into the instance the launcher made,
+      # the game is started, Escape is pressed, and the menu is photographed; then Tab
+      # twice and Enter open the Optimizer, and that panel is photographed too.
+      - name: Photograph AClient's pause menu inside the game
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Windows.Forms
+          Add-Type -AssemblyName System.Drawing
+
+          $jar = Get-ChildItem "mod/build/libs/*.jar" |
+                 Where-Object { $_.Name -notlike "*sources*" } | Select-Object -First 1
+          if (-not $jar) { throw "the companion jar was not built" }
+          $instance = Get-ChildItem "$env:APPDATA\AClient\instances" -Directory -ErrorAction SilentlyContinue |
+                      Sort-Object LastWriteTime -Descending | Select-Object -First 1
+          if (-not $instance) { throw "no instance folder for the companion mod" }
+          New-Item -ItemType Directory -Force -Path "$($instance.FullName)\mods" | Out-Null
+          Copy-Item $jar.FullName "$($instance.FullName)\mods\aclient-companion.jar" -Force
+          Write-Host "Companion jar: $($jar.FullName) -> $($instance.FullName)\mods"
+
+          $exe = Get-ChildItem "$env:LOCALAPPDATA\AClient\*.exe" -ErrorAction SilentlyContinue |
+                 Where-Object { $_.Name -notlike "uninstall*" } | Select-Object -First 1
+          $app = Start-Process -FilePath $exe.FullName -PassThru -Environment @{
+            ACLIENT_SCREEN = "Home"
+            ACLIENT_LAUNCH_TEST = "1"
+            GALLIUM_DRIVER = "llvmpipe"
+            LIBGL_ALWAYS_SOFTWARE = "1"
+            MESA_GL_VERSION_OVERRIDE = "4.6"
+          }
+          Start-Sleep -Seconds 200
+
+          $screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $shot = {
+            param($path)
+            $bitmap = New-Object System.Drawing.Bitmap $screen.Width, $screen.Height
+            $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+            $graphics.CopyFromScreen($screen.X, $screen.Y, 0, 0, (New-Object System.Drawing.Size $screen.Width, $screen.Height))
+            $bitmap.Save($path, [System.Drawing.Imaging.ImageFormat]::Png)
+            $graphics.Dispose(); $bitmap.Dispose()
+          }
+
+          [System.Windows.Forms.SendKeys]::SendWait("{ESC}")
+          Start-Sleep -Seconds 4
+          & $shot "$PWD\aclient-pause-menu.png"
+          [System.Windows.Forms.SendKeys]::SendWait("{TAB}{TAB}{ENTER}")
+          Start-Sleep -Seconds 4
+          & $shot "$PWD\aclient-optimizer.png"
+
+          Get-ChildItem "$($instance.FullName)" -Recurse -File -ErrorAction SilentlyContinue |
+            Where-Object { $_.Name -in @("latest.log") } |
+            Select-Object -First 1 |
+            ForEach-Object { Get-Content $_.FullName -Tail 40 | Write-Host; Copy-Item $_.FullName "$PWD\companion-latest.log" -Force }
+          Get-Process AClient, java, javaw -ErrorAction SilentlyContinue | Stop-Process -Force
+
       - name: Upload the screenshot
         uses: actions/upload-artifact@v4
         with:
@@ -356,6 +425,9 @@ jobs:
             aclient-launch.png
             aclient-launch-gl.png
             aclient-launch-neoforge.png
+            aclient-pause-menu.png
+            aclient-optimizer.png
+            companion-latest.log
             launch-neoforge.log
             launch-gl.log
             launch-*.log
