@@ -273,10 +273,10 @@ function cosmeticQuads(worn: Worn[]): Quad[] {
         [-4.3, -3.9, -4.3, 4.3],
       ];
       for (const [x0, x1, z0, z1] of plates) {
-        quads.push(...taper(rect(x0, x1, z0, z1), rect(x0, x1, z0, z1), 32.2, 33.6, colour));
+        quads.push(...taper(rect(x0, x1, z0, z1), rect(x0, x1, z0, z1), 31.6, 33.8, colour));
       }
       for (const [x0, x1, z0, z1] of plates) {
-        quads.push(...taper(rect(x0, x1, z0, z1), rect(x0, x1, z0, z1), 33.6, 33.9, NEON));
+        quads.push(...taper(rect(x0, x1, z0, z1), rect(x0, x1, z0, z1), 33.8, 34.4, NEON));
         for (const quad of quads.slice(-6)) quad.glow = "rgba(87, 247, 249, 0.55)";
       }
       const spikes: [number, number, number][] = [
@@ -288,10 +288,10 @@ function cosmeticQuads(worn: Worn[]): Quad[] {
         quads.push(...taper(
           rect(x - wide, x + wide, z - wide, z + wide),
           rect(x - 0.22, x + 0.22, z - 0.22, z + 0.22),
-          33.9, 33.9 + height, NEON));
+          34.4, 34.4 + height, NEON));
         for (const quad of quads.slice(-6)) quad.glow = "rgba(87, 247, 249, 0.6)";
       }
-      quads.push(...solidBox([1.4, 1.4, 1.4], [-0.7, 33.0, -5.2], NEON));
+      quads.push(...solidBox([1.4, 1.4, 1.4], [-0.7, 33.0, -5.4], NEON));
         } else if (item.art === "halo") {
       quads.push(...solidBox([8, 0.5, 8], [-4, 37.6, -4], colour));
     } else if (item.art === "lantern") {
@@ -299,32 +299,39 @@ function cosmeticQuads(worn: Worn[]): Quad[] {
       quads.push(...solidBox([1.5, 1.7, 1.5], [5.55, 27.8, -0.75], colour));
     } else if (item.art === "wings") {
       const wingStart = quads.length;
-      // Cyber dragon wings, as his picture draws them: a fan of membrane panels rising
-      // beside the head, each finger a glowing spar, the membrane lit from inside.
+      // Cyber dragon wings: an arm off the shoulder, then the membrane fanning from the
+      // wrist with a glowing spar down each finger, as his picture draws them.
       for (const side of [-1, 1] as const) {
-        const root: [number, number] = [side * 3.2, 26.6];
+        const shoulder: [number, number] = [side * 2.6, 26.0];
+        const wrist: [number, number] = [side * 5.4, 30.6];
         const tips: [number, number][] = [
-          [side * 5.4, 31.6],
-          [side * 8.6, 32.4],
-          [side * 11.4, 30.6],
-          [side * 11.8, 27.0],
-          [side * 9.6, 23.8],
-          [side * 6.2, 22.8],
+          [side * 7.4, 33.2],
+          [side * 10.2, 33.0],
+          [side * 12.4, 30.8],
+          [side * 12.6, 27.2],
+          [side * 10.8, 24.2],
+          [side * 7.6, 23.0],
         ];
         const z = -4.4;
+        // The arm: one thick spar from the shoulder to the wrist.
+        quads.push(...bar(shoulder, wrist, 0.7, z + 0.3, "#1d1436"));
+        quads.push(...bar(shoulder, wrist, 0.24, z + 0.5, NEON, "rgba(87, 247, 249, 0.8)"));
+        // The membrane: a panel between each pair of fingers, from the wrist out.
         for (let index = 0; index < tips.length - 1; index += 1) {
-          quads.push(...panel([root, tips[index], tips[index + 1]], z, 0.3, "#3a2a72"));
-          for (const quad of quads.slice(-5)) quad.glow = "rgba(120, 80, 220, 0.30)";
+          quads.push(...panel([wrist, tips[index], tips[index + 1]], z, 0.3, "#5b46a8"));
+          for (const quad of quads.slice(-5)) quad.glow = "rgba(120, 200, 255, 0.42)";
         }
-        // Each finger is a spar with a vein of light running down it.
+        // The trailing panel closes the fan back to the shoulder.
+        quads.push(...panel([wrist, tips[tips.length - 1], shoulder], z, 0.3, "#4a3a90"));
+        for (const quad of quads.slice(-5)) quad.glow = "rgba(120, 200, 255, 0.34)";
         for (const tip of tips) {
-          quads.push(...bar(root, tip, 0.5, z + 0.3, "#1d1436"));
-          quads.push(...bar(root, tip, 0.16, z + 0.5, NEON, "rgba(87, 247, 249, 0.85)"));
+          quads.push(...bar(wrist, tip, 0.5, z + 0.45, "#241a44"));
+          quads.push(...bar(wrist, tip, 0.14, z + 0.55, NEON, "rgba(87, 247, 249, 0.55)"));
         }
         // The outline of the whole wing, so the membrane reads as one shape.
-        const edge: [number, number][] = [root, ...tips, root];
+        const edge: [number, number][] = [shoulder, wrist, ...tips, shoulder];
         for (let index = 0; index < edge.length - 1; index += 1) {
-          quads.push(...bar(edge[index], edge[index + 1], 0.3, z + 0.35, "#6b4fd0", "rgba(150, 110, 255, 0.55)"));
+          quads.push(...bar(edge[index], edge[index + 1], 0.28, z + 0.35, "#6b4fd0", "rgba(150, 110, 255, 0.5)"));
         }
       }
       for (const quad of quads.slice(wingStart)) quad.bias = -4.5;
