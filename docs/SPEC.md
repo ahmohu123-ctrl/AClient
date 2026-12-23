@@ -241,3 +241,19 @@ Discipline, because it must never cost frames while the game runs:
   per effect, and the animation loop stops when the last particle dies
 - effects are suspended entirely while the game is running
 - `prefers-reduced-motion` turns motion off and keeps the feedback
+
+
+## Self-review gate before any screenshot
+
+Nothing goes to Main until it has passed this, on every screen, every time:
+
+1. Open the screen at the real window size, and at 1280x720 and 1920x1080.
+2. Compare it against his reference image for that screen (37727 for Mods, 37726 for
+   Home, and so on) for: content filling the full width and height with no dead space
+   at the sides or the bottom, card scale matching the reference, alignment, spacing
+   rhythm, no clipped or overflowing text, no missing or placeholder icon, no
+   half-empty rows.
+3. Fix what fails, then shoot again.
+4. The report says which screens were reviewed and what was fixed - never just "done".
+
+Obvious visual defects are ours to catch. He should never have to point one out.
