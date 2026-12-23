@@ -130,10 +130,10 @@ function wings() {
     canvas.height = 4;
     const ctx = canvas.getContext("2d")!;
     const paint = ctx.createLinearGradient(0, 0, 64, 0);
-    paint.addColorStop(0, "#0e9ec4");
-    paint.addColorStop(0.3, "#3a6ae0");
-    paint.addColorStop(0.62, "#2fc8e8");
-    paint.addColorStop(1, "#a8f0ff");
+    paint.addColorStop(0, "#077fa6");
+    paint.addColorStop(0.32, "#1d5fc4");
+    paint.addColorStop(0.66, "#0fa6c8");
+    paint.addColorStop(1, "#3fc9e0");
     ctx.fillStyle = paint;
     ctx.fillRect(0, 0, 64, 4);
     const texture = new THREE.CanvasTexture(canvas);
@@ -213,7 +213,7 @@ function wings() {
     for (let index = 0; index < rimPositions.count; index += 1) {
       const x = rimPositions.getX(index);
       const y = rimPositions.getY(index);
-      rimPositions.setXY(index, cx + (x - cx) * 1.11, cy + (y - cy) * 1.11);
+      rimPositions.setXY(index, cx + (x - cx) * 1.17, cy + (y - cy) * 1.17);
     }
     rimPositions.needsUpdate = true;
     const edge = new THREE.Mesh(
@@ -230,9 +230,22 @@ function wings() {
       const bone = tube(finger, 0.34, spine);
       bone.position.z = -2.72;
       wing.add(bone);
+      const knob = new THREE.Mesh(new THREE.SphereGeometry(0.42, 10, 10), spine);
+      knob.position.set(finger[2][0], finger[2][1], -2.72);
+      wing.add(knob);
       const tip = finger[2];
-      const glow = new THREE.Mesh(new THREE.SphereGeometry(0.34, 10, 10), tipGlow);
-      glow.position.set(tip[0], tip[1], -2.72);
+      // A rounded, curled tip: a small curve turning back on itself, capped with a bead.
+      const curlCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(tip[0], tip[1], 0),
+        new THREE.Vector3(tip[0] + side * 0.5, tip[1] - 0.35, 0),
+        new THREE.Vector3(tip[0] + side * 0.75, tip[1] - 0.05, 0),
+        new THREE.Vector3(tip[0] + side * 0.55, tip[1] + 0.3, 0),
+      ]);
+      const curlMesh = new THREE.Mesh(new THREE.TubeGeometry(curlCurve, 12, 0.26, 6, false), spine);
+      curlMesh.position.z = -2.72;
+      wing.add(curlMesh);
+      const glow = new THREE.Mesh(new THREE.SphereGeometry(0.3, 10, 10), tipGlow);
+      glow.position.set(tip[0] + side * 0.55, tip[1] + 0.3, -2.72);
       wing.add(glow);
     }
     // Splayed out from the back, the way his sit: the wing plane angles away from the
@@ -268,12 +281,13 @@ export function player3d(options: Options): HTMLCanvasElement | null {
   canvas.tabIndex = 0;
   let renderer: THREE.WebGLRenderer;
   try {
-    renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+    renderer = new THREE.WebGLRenderer({ canvas, alpha: false, antialias: true });
     if (!renderer.getContext()) return null;
   } catch {
     return null;
   }
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  renderer.setClearColor(0x0d1524, 1);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.0;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -281,6 +295,7 @@ export function player3d(options: Options): HTMLCanvasElement | null {
   const scene = new THREE.Scene();
   // A dark blue-grey behind the figure, not pure black: his rail is lit, not void.
   scene.background = new THREE.Color("#0d1524");
+  canvas.style.background = "#0d1524";
   const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 400);
   camera.position.set(20, 32, 90);
   camera.lookAt(0, 13, 0);
@@ -320,8 +335,8 @@ export function player3d(options: Options): HTMLCanvasElement | null {
   shaftCanvas.height = 128;
   const shaftCtx = shaftCanvas.getContext("2d")!;
   const shaftPaint = shaftCtx.createRadialGradient(32, 64, 2, 32, 64, 30);
-  shaftPaint.addColorStop(0, "rgba(130, 226, 255, 0.16)");
-  shaftPaint.addColorStop(0.5, "rgba(130, 226, 255, 0.07)");
+  shaftPaint.addColorStop(0, "rgba(140, 228, 255, 0.34)");
+  shaftPaint.addColorStop(0.5, "rgba(140, 228, 255, 0.16)");
   shaftPaint.addColorStop(1, "rgba(130, 226, 255, 0)");
   shaftCtx.fillStyle = shaftPaint;
   shaftCtx.fillRect(0, 0, 64, 128);
