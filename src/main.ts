@@ -36,6 +36,13 @@ const state = {
   // be judged. The shipped build never shows it - it shows the player's own
   // screenshot, and falls back to the gradient when there is none. See docs/SPEC.md.
   screenshot: (import.meta.env.DEV ? "/dev/stage-preview.jpg" : null) as string | null,
+  // The player's own skin texture, as a data URL. Read from a PNG the player
+  // picks, so the figure on the pedestal is their real skin and never stock art.
+  skin: (localStorage.getItem("aclient.skin")
+    // Dev preview only, like the stage photograph: ?skin shows the figure with a
+    // sample texture so the slicing can be checked. The shipped build reads the
+    // player's own PNG.
+    ?? (import.meta.env.DEV && location.search.includes("skin") ? "/dev/test-skin.png" : null)) as string | null,
 };
 
 const fmt = new Intl.NumberFormat("en-US");
@@ -210,26 +217,29 @@ function homeStage(): HTMLElement {
 
 function homeCards(): HTMLElement {
   const row = el("div", "cards");
-  const captions = ["Latest news", "Patch notes", "Community server"];
+  const server = state.servers.find((entry) => entry.online) ?? state.servers[0];
+  const release = state.releases.find((v) => v.id === state.selectedVersion);
 
-  captions.forEach((caption, index) => {
-    const card = el("article", "card");
-    const captionEl = el("div", "card-caption", caption);
+  const card = (index: number, caption: string, meta: string, detail: string) => {
+    const node = el("article", `card card-${index + 1}`);
+    node.append(
+      el("div", "card-meta", meta),
+      el("div", "card-caption", caption),
+    );
+    if (detail) node.append(el("div", "card-detail", detail));
+    interactive(node, { kind: "card", label: `${caption}. ${meta}` });
+    return node;
+  };
 
-    if (index === 0 && state.mods[0]) {
-      const mod = state.mods[0];
-      card.title = `${mod.title} by ${mod.author} · ${compact(mod.downloads)} downloads`;
-    }
-    if (index === 1) {
-      const release = state.releases.find((v) => v.id === state.selectedVersion);
-      captionEl.textContent = `Patch notes ${state.selectedVersion}`;
-      if (release) card.title = `Minecraft ${state.selectedVersion}, released ${release.releaseTime.slice(0, 10)}`;
-    }
-    if (index === 2) card.title = "No server joined yet";
-
-    card.appendChild(captionEl);
-    row.appendChild(card);
-  });
+  const news = state.mods[0];
+  row.append(
+    card(0, "Latest news", news ? `${news.title} · ${compact(news.downloads)} downloads` : "Mods come from Modrinth",
+      news ? summarise(news.description, 72) : "Nothing loaded yet"),
+    card(1, `Patch notes ${state.selectedVersion}`, release ? `Minecraft ${release.releaseTime.slice(0, 10)}` : "Mojang's release manifest",
+      "The version this instance runs"),
+    card(2, "Community server", server ? `${server.host} · ${server.latency ?? 0} ms` : "No server checked yet",
+      server ? (server.online ? `${server.players ?? 0} of ${server.max ?? 0} players online` : "Offline right now") : "Servers ping from the Servers screen"),
+  );
   return row;
 }
 
@@ -547,20 +557,105 @@ function profile(): HTMLElement {
 
 // ---------------------------------------------------------------- shell
 
+// The player on the pedestal is drawn from the player's own skin texture: the
+// standard 64x64 layout, cut into the front faces of head, torso, arms and legs.
+// Nothing here is a Mojang asset - the pixels are whatever skin the player picked.
+function playerFigure(skin: string): HTMLElement {
+  const figure = el("div", "figure");
+  const scale = 7;
+  const part = (cls: string, w: number, h: number, x: number, y: number, left: number, top: number) => {
+    const node = el("div", `part ${cls}`);
+    node.style.width = `${w * scale}px`;
+    node.style.height = `${h * scale}px`;
+    node.style.left = `${left * scale}px`;
+    node.style.top = `${top * scale}px`;
+    node.style.backgroundImage = `url(${skin})`;
+    node.style.backgroundSize = `${64 * scale}px ${64 * scale}px`;
+    node.style.backgroundPosition = `${-x * scale}px ${-y * scale}px`;
+    return node;
+  };
+  figure.append(
+    part("skin-head", 8, 8, 8, 8, 4, 0),
+    part("skin-arm", 4, 12, 44, 20, 0, 8),
+    part("skin-arm", 4, 12, 36, 52, 12, 8),
+    part("skin-torso", 8, 12, 20, 20, 4, 8),
+    part("skin-leg", 4, 12, 4, 20, 4, 20),
+    part("skin-leg", 4, 12, 20, 52, 8, 20),
+  );
+  return figure;
+}
+
+// No skin yet: our own silhouette in the launcher's palette, with the way to get
+// a real one right under it.
+function silhouetteFigure(): HTMLElement {
+  const figure = el("div", "figure figure-empty");
+  const block = (cls: string, left: number, top: number, w: number, h: number) => {
+    const node = el("div", `silhouette ${cls}`);
+    node.style.left = `${left * 7}px`;
+    node.style.top = `${top * 7}px`;
+    node.style.width = `${w * 7}px`;
+    node.style.height = `${h * 7}px`;
+    return node;
+  };
+  figure.append(
+    block("skin-head", 4, 0, 8, 8),
+    block("skin-arm", 0, 8, 4, 12),
+    block("skin-arm", 12, 8, 4, 12),
+    block("skin-torso", 4, 8, 8, 12),
+    block("skin-leg", 4, 20, 4, 12),
+    block("skin-leg", 8, 20, 4, 12),
+  );
+  return figure;
+}
+
+function characterPanel(): HTMLElement {
+  const character = el("div", "character");
+  const stage = el("div", "character-stage");
+  stage.append(state.skin ? playerFigure(state.skin) : silhouetteFigure(), el("div", "platform"));
+
+  const name = el("div", "character-name", state.account.name);
+  const note = el("div", "character-note",
+    state.skin ? "Your skin" : "No skin yet · pick a PNG and it appears here");
+  character.append(stage, name, note);
+
+  const picker = el("input", "skin-input") as HTMLInputElement;
+  picker.type = "file";
+  picker.accept = "image/png";
+  picker.addEventListener("change", () => {
+    const file = picker.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      state.skin = String(reader.result);
+      try { localStorage.setItem("aclient.skin", state.skin); } catch { /* private mode */ }
+      render();
+    };
+    reader.readAsDataURL(file);
+  });
+  const choose = el("button", "ghost character-action", state.skin ? "Change skin" : "Choose a skin");
+  interactive(choose, { kind: "chip", label: "Choose a skin", onActivate: () => picker.click() });
+  character.append(picker, choose);
+  return character;
+}
+
 function panelFor(_screen: Screen): HTMLElement | null {
   // His Mods Manager has no right rail in the launcher: the grid owns the whole
   // window. An empty panel is dead space, so Mods returns none.
   if (_screen === "Mods") return null;
   const panel = el("aside", "panel");
-  const character = el("div", "character");
-  character.append(el("div", "character-empty", "Your skin appears here"), el("div", "platform"));
+  panel.append(characterPanel());
 
   const friends = el("div", "friends");
   const head = el("div", "friends-head");
-  head.append(el("span", "friends-title", "Friends online"), el("span", "friends-count", "—"));
-  friends.append(head, el("div", "friends-empty", "No friends yet · connect an account to see yours"));
-
-  panel.append(character, friends);
+  head.append(el("span", "friends-title", "Friends online"), el("span", "friends-count", "0"));
+  friends.append(
+    head,
+    el("div", "friends-empty",
+      state.account.kind === "microsoft"
+        ? "No friends online right now."
+        : "No friend list yet. Microsoft sign-in is not set up in this build."),
+  );
+  panel.append(friends);
   return panel;
 }
 

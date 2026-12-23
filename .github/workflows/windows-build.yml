@@ -52,6 +52,16 @@ jobs:
         run: |
           Add-Type -AssemblyName System.Windows.Forms
           Add-Type -AssemblyName System.Drawing
+          Add-Type -TypeDefinition @"
+          using System;
+          using System.Runtime.InteropServices;
+          public class NativeWindow {
+            [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
+            [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
+            [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT rect);
+            [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
+          }
+          "@
 
           $exe = Get-ChildItem "$env:LOCALAPPDATA\AClient\*.exe" -ErrorAction SilentlyContinue |
                  Where-Object { $_.Name -notlike "uninstall*" } | Select-Object -First 1
@@ -62,10 +72,25 @@ jobs:
           Start-Sleep -Seconds 15
           if ($app.HasExited) { throw "AClient exited with code $($app.ExitCode)" }
 
-          $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-          $bitmap = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height
+          # The runner's screen is small (1024x768). Size the window to fit it so the
+          # whole window is on screen and nothing is cut off by the desktop edge.
+          $screen = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
+          $handle = (Get-Process -Id $app.Id).MainWindowHandle
+          $width = [Math]::Min(1344, $screen.Width - 8)
+          $height = [Math]::Min(756, $screen.Height - 8)
+          [NativeWindow]::ShowWindow($handle, 9) | Out-Null
+          [NativeWindow]::SetWindowPos($handle, [IntPtr]::Zero, $screen.X, $screen.Y, $width, $height, 0x0040) | Out-Null
+          Start-Sleep -Seconds 4
+
+          $rect = New-Object NativeWindow+RECT
+          [NativeWindow]::GetWindowRect($handle, [ref]$rect) | Out-Null
+          $w = $rect.Right - $rect.Left
+          $h = $rect.Bottom - $rect.Top
+          Write-Host "Window rect: $($rect.Left),$($rect.Top) ${w}x${h}"
+
+          $bitmap = New-Object System.Drawing.Bitmap $w, $h
           $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
-          $graphics.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
+          $graphics.CopyFromScreen($rect.Left, $rect.Top, 0, 0, (New-Object System.Drawing.Size $w, $h))
           $bitmap.Save("$PWD\aclient-window.png", [System.Drawing.Imaging.ImageFormat]::Png)
           $graphics.Dispose(); $bitmap.Dispose()
 
