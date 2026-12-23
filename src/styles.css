@@ -717,17 +717,48 @@ body {
 .mod-toggle.on::after { transform: translateX(16px); background: #8ffcff; }
 
 .page-footer {
-  display: flex; align-items: center; gap: 8px; padding-top: 10px;
+  flex: none;
+  display: flex; align-items: center; gap: 8px;
+  padding: 9px 0 12px;
+  margin-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
   font-size: 11.5px; color: #8d9bab;
 }
 
 .page-footer .sep { color: #4d5a68; }
 
 /* title and version never wrap: the title truncates first */
-.mod-title-row { flex-wrap: nowrap; min-width: 0; }
-.mod-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.mod-version { white-space: nowrap; flex: none; }
+.mod-title {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.mod-chips { display: flex; gap: 6px; margin: 5px 0 4px; }
+.mod-chip {
+  font-size: 10.5px; letter-spacing: 0.02em; padding: 2px 7px; border-radius: 6px;
+  color: #9fb0c4; background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
 
 /* a row that runs past the fold reads as "more below" rather than as a clipped card */
-.mod-grid { -webkit-mask-image: linear-gradient(180deg, #000 0, #000 calc(100% - 18px), transparent 100%);
-  mask-image: linear-gradient(180deg, #000 0, #000 calc(100% - 18px), transparent 100%); }
+.mod-grid { padding-right: 4px; scrollbar-width: thin; }
+
+/* Mods owns the whole window: no right rail, so the shell loses its third column */
+.shell-wide { grid-template-columns: var(--sidebar-width) 1fr; }
+.page-mods { padding-bottom: 0; }
+
+/* titles wrap inside the card instead of running past its edge, and the card uses
+   its full height rather than leaving a gap under the description */
+.mod-title { overflow-wrap: anywhere; word-break: break-word; }
+.mod-desc { -webkit-line-clamp: 3; }
+.mod-card { align-content: center; }
+.mod-body { justify-content: center; }
+.nav-label { font-size: 12px; }
+
+/* wide enough columns that a long single-word mod name fits on one line */
+.mod-grid { grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); }
+.mod-title { font-size: 13.5px; }

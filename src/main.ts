@@ -240,10 +240,10 @@ function modCard(mod: ModHit): HTMLElement {
   icon.loading = "lazy";
 
   const body = el("div", "mod-body");
-  const titleRow = el("div", "mod-title-row");
-  titleRow.append(el("span", "mod-title", mod.title),
-    el("span", "mod-version", state.selectedVersion + " · mod"));
-  body.append(titleRow, el("div", "mod-desc", mod.description || ""));
+  const chipLine = el("div", "mod-chips");
+  chipLine.append(el("span", "mod-chip", state.selectedVersion), el("span", "mod-chip", "mod"));
+  body.append(el("div", "mod-title", mod.title), chipLine,
+    el("div", "mod-desc", mod.description || ""));
 
   const controls = el("div", "mod-controls");
   const gear = el("button", "mod-gear", "⚙");
@@ -534,7 +534,10 @@ function profile(): HTMLElement {
 
 // ---------------------------------------------------------------- shell
 
-function panelFor(_screen: Screen): HTMLElement {
+function panelFor(_screen: Screen): HTMLElement | null {
+  // His Mods Manager has no right rail in the launcher: the grid owns the whole
+  // window. An empty panel is dead space, so Mods returns none.
+  if (_screen === "Mods") return null;
   const panel = el("aside", "panel");
   const character = el("div", "character");
   character.append(el("div", "character-empty", "Your skin appears here"), el("div", "platform"));
@@ -560,8 +563,10 @@ function mainFor(screen: Screen): HTMLElement {
 function render() {
   const app = document.getElementById("app")!;
   app.innerHTML = "";
-  const shell = el("div", "shell");
-  shell.append(sidebar(), mainFor(state.screen), panelFor(state.screen));
+  const panel = panelFor(state.screen);
+  const shell = el("div", "shell" + (panel ? "" : " shell-wide"));
+  shell.append(sidebar(), mainFor(state.screen));
+  if (panel) shell.append(panel);
   app.appendChild(shell);
 }
 
