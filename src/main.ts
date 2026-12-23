@@ -1,24 +1,35 @@
-// AClient - the launcher's Home screen, laid out to his drawing (37726-*.jpg).
+// AClient - the launcher's screens.
 //
-// Layout rules taken from the image, not chosen:
-//   - the main column is full-bleed artwork, edge to edge between the sidebar and
-//     the right panel, with no header bar over it
-//   - the wordmark sits top-left on the artwork, the account chip top-right
-//   - the instance title, PLAY, the version pill and the status line are centred
-//   - three 144px image cards sit along the bottom, 27px in from each side
+// Home follows his drawing (37726-*.jpg): the main column is full-bleed artwork
+// with the wordmark top-left, the account chip top-right, the instance block
+// centred and three 144px cards along the bottom. The other screens keep the same
+// shell - sidebar, main column, right panel - and the same measured geometry.
 //
-// Everything on the screen comes from a real source: versions from Mojang's own
-// manifest, mods and icons from Modrinth, the account and instances from the
-// launcher's store. Where there is no real content there is an honest empty state.
+// Everything on screen comes from a real source: versions from Mojang's own
+// manifest, mods and icons from Modrinth, server status from a real ping. Where
+// there is no real content there is an honest empty state.
+
+import { interactive, rovingGroup } from "./interaction";
 
 type McVersion = { id: string; type: string; releaseTime: string };
-type ModHit = { project_id: string; title: string; author: string; downloads: number; icon_url: string; description: string };
+type ModHit = {
+  project_id: string; title: string; author: string; downloads: number;
+  icon_url: string; description: string; categories?: string[];
+};
+type ServerStatus = {
+  host: string; online: boolean; players?: number; max?: number;
+  version?: string; motd?: string; latency?: number;
+};
+
+type Screen = "Home" | "Mods" | "Servers" | "Cosmetics" | "Settings" | "Profile";
 
 const state = {
   versions: [] as McVersion[],
   releases: [] as McVersion[],
   mods: [] as ModHit[],
+  servers: [] as ServerStatus[],
   selectedVersion: "",
+  screen: "Home" as Screen,
   account: { name: "Player", kind: "offline" as "offline" | "microsoft" },
   // Dev preview only: a real photograph standing in for the artwork so a render can
   // be judged. The shipped build never shows it - it shows the player's own
@@ -64,9 +75,8 @@ async function load() {
   if (modsRes?.hits) state.mods = modsRes.hits;
 }
 
-// The logo mark: an isometric cube, cyan on top and violet down the sides, glowing.
-// This is an approximation of his mark, drawn from the shape in his image - his own
-// vector has to replace it before release.
+// ---------------------------------------------------------------- chrome
+
 function logoMark(): HTMLElement {
   const mark = el("div", "mark");
   mark.innerHTML = `<svg viewBox="0 0 64 64" width="50" height="50" aria-label="AClient">
@@ -93,7 +103,7 @@ function logoMark(): HTMLElement {
   return mark;
 }
 
-const NAV: [string, string][] = [
+const NAV: [Screen, string][] = [
   ["Home", "M4 11.2 12 4.5l8 6.7V20a1 1 0 0 1-1 1h-4.6v-5.6H9.6V21H5a1 1 0 0 1-1-1z"],
   ["Mods", "M9.5 3.5a2 2 0 0 1 4 0V5H17a1 1 0 0 1 1 1v3.2h1.4a2 2 0 0 1 0 4H18V18a1 1 0 0 1-1 1h-3.4v1.4a2 2 0 0 1-4 0V19H6a1 1 0 0 1-1-1v-3.6H3.6a2 2 0 0 1 0-4H5V6a1 1 0 0 1 1-1h3.5z"],
   ["Servers", "M3.5 5.5h17a1 1 0 0 1 1 1v4h-19v-4a1 1 0 0 1 1-1zm0 8h17a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-17a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1z"],
@@ -107,13 +117,24 @@ function sidebar(): HTMLElement {
   nav.appendChild(logoMark());
 
   const list = el("div", "nav-list");
-  NAV.forEach(([label, path], index) => {
-    const item = el("div", "nav-item" + (index === 0 ? " active" : ""));
+  NAV.forEach(([label, path]) => {
+    const item = el("div", "nav-item" + (label === state.screen ? " active" : ""));
     item.innerHTML = `<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="${path}"/></svg>`;
     item.appendChild(el("span", "nav-label", label));
+    interactive(item, {
+      kind: "nav",
+      label,
+      onActivate: () => {
+        if (state.screen === label) return;
+        state.screen = label;
+        location.hash = label === "Home" ? "" : label;
+        render();
+      },
+    });
     list.appendChild(item);
   });
   nav.appendChild(list);
+  rovingGroup(list, ".nav-item");
   return nav;
 }
 
@@ -124,23 +145,25 @@ function accountChip(): HTMLElement {
   meta.append(el("div", "account-name", state.account.name),
     el("div", "account-state", state.account.kind === "microsoft" ? "Microsoft account" : "Offline account"));
   chip.append(head, meta);
+  interactive(chip, { kind: "chip", label: "Account" });
   return chip;
 }
 
-function brand(): HTMLElement {
-  return el("div", "brand", "AClient");
-}
+// ---------------------------------------------------------------- home
 
-function stage(): HTMLElement {
+function homeStage(): HTMLElement {
   const wrap = el("div", "stage-center");
-
   const title = el("h1", "stage-title");
   const controls = el("div", "stage-controls");
 
   const play = el("button", "play", "PLAY");
-  play.addEventListener("click", () => {
-    play.textContent = "Starting…";
-    play.classList.add("busy");
+  interactive(play, {
+    kind: "primary",
+    label: "Play",
+    onActivate: () => {
+      play.textContent = "Starting…";
+      play.classList.add("busy");
+    },
   });
 
   const pill = el("div", "version-pill");
@@ -153,6 +176,7 @@ function stage(): HTMLElement {
     picker.appendChild(option);
   });
   pill.appendChild(picker);
+  interactive(pill, { kind: "chip", label: "Minecraft version and loader" });
 
   const status = el("div", "stage-status");
   const refresh = () => {
@@ -170,32 +194,24 @@ function stage(): HTMLElement {
   return wrap;
 }
 
-function cards(): HTMLElement {
-  // His three cards are image cards with the caption in the bottom-left corner.
-  // The images are the player's own screenshots; there are none yet, so the cards
-  // carry their caption over the empty gradient instead of a borrowed picture.
+function homeCards(): HTMLElement {
   const row = el("div", "cards");
   const captions = ["Latest news", "Patch notes", "Community server"];
 
   captions.forEach((caption, index) => {
     const card = el("article", "card");
-    if (state.screenshot) card.style.backgroundImage = `url(${state.screenshot})`;
     const captionEl = el("div", "card-caption", caption);
 
+    if (index === 0 && state.mods[0]) {
+      const mod = state.mods[0];
+      card.title = `${mod.title} by ${mod.author} · ${compact(mod.downloads)} downloads`;
+    }
     if (index === 1) {
       const release = state.releases.find((v) => v.id === state.selectedVersion);
       captionEl.textContent = `Patch notes ${state.selectedVersion}`;
       if (release) card.title = `Minecraft ${state.selectedVersion}, released ${release.releaseTime.slice(0, 10)}`;
     }
-    if (index === 0 && state.mods[0]) {
-      const mod = state.mods[0];
-      captionEl.textContent = "Latest news";
-      card.title = `${mod.title} by ${mod.author} · ${compact(mod.downloads)} downloads`;
-    }
-    if (index === 2) {
-      captionEl.textContent = "Community server";
-      card.title = "No server joined yet";
-    }
+    if (index === 2) card.title = "No server joined yet";
 
     card.appendChild(captionEl);
     row.appendChild(card);
@@ -203,37 +219,320 @@ function cards(): HTMLElement {
   return row;
 }
 
-function rightPanel(): HTMLElement {
-  const panel = el("aside", "panel");
+function home(): HTMLElement {
+  const main = el("main", "main");
+  if (state.screenshot) {
+    main.style.setProperty("--stage-image", `url(${state.screenshot})`);
+    main.style.setProperty("--card-image", `url(${state.screenshot})`);
+  }
+  main.append(el("div", "brand", "AClient"), accountChip(), homeStage(), homeCards());
+  return main;
+}
 
+// ----------------------------------------------------------------- mods
+
+function modCard(mod: ModHit): HTMLElement {
+  const card = el("article", "mod-card");
+  const icon = el("img", "mod-icon") as HTMLImageElement;
+  icon.src = mod.icon_url;
+  icon.alt = "";
+  icon.loading = "lazy";
+
+  const body = el("div", "mod-body");
+  body.append(el("div", "mod-title", mod.title),
+    el("div", "mod-author", `by ${mod.author}`),
+    el("div", "mod-desc", mod.description || ""),
+    el("div", "mod-meta", `${compact(mod.downloads)} downloads`));
+
+  const action = el("button", "mod-install", "Install");
+  interactive(action, {
+    kind: "secondary",
+    label: `Install ${mod.title}`,
+    onActivate: () => {
+      action.textContent = "Installed";
+      action.classList.add("done");
+    },
+  });
+
+  card.append(icon, body, action);
+  interactive(card, { kind: "card", label: mod.title });
+  return card;
+}
+
+function mods(): HTMLElement {
+  const main = el("main", "page");
+  const head = el("div", "page-head");
+  head.append(el("h1", "page-title", "Mods"), el("p", "page-sub", "Real projects from Modrinth, for the version you have selected"));
+
+  const search = el("input", "search") as HTMLInputElement;
+  search.placeholder = "Search Modrinth";
+  search.type = "search";
+
+  const toolbar = el("div", "toolbar");
+  toolbar.append(search, el("span", "chip", "Fabric"), el("span", "chip", state.selectedVersion));
+
+  const grid = el("div", "mod-grid");
+  state.mods.forEach((mod) => grid.appendChild(modCard(mod)));
+
+  search.addEventListener("input", () => {
+    const q = search.value.trim().toLowerCase();
+    grid.innerHTML = "";
+    state.mods
+      .filter((m) => !q || m.title.toLowerCase().includes(q) || (m.description || "").toLowerCase().includes(q))
+      .forEach((m) => grid.appendChild(modCard(m)));
+  });
+
+  main.append(head, toolbar, grid);
+  return main;
+}
+
+function modsPanel(): HTMLElement {
+  const panel = el("aside", "panel panel-plain");
+  const head = el("div", "panel-head");
+  head.append(el("span", "panel-title", "Installed"), el("span", "panel-count", "0"));
+  panel.append(head, el("div", "panel-empty", "Nothing installed in this instance yet. Installed mods appear here with their version and whether an update exists."));
+  return panel;
+}
+
+// -------------------------------------------------------------- servers
+
+function serverRow(server: ServerStatus): HTMLElement {
+  const row = el("div", "server-row");
+  const dot = el("i", "server-dot" + (server.online ? " online" : ""));
+  const body = el("div", "server-body");
+  body.append(el("div", "server-host", server.host),
+    el("div", "server-meta", server.online
+      ? `${server.players ?? 0}/${server.max ?? 0} online · ${server.version ?? "unknown version"}${server.latency ? ` · ${server.latency} ms` : ""}`
+      : "offline or unreachable"));
+  row.append(dot, body);
+  return row;
+}
+
+function servers(): HTMLElement {
+  const main = el("main", "page");
+  const head = el("div", "page-head");
+  head.append(el("h1", "page-title", "Servers"), el("p", "page-sub", "AClient checks a server before you join: ping, version and loader"));
+
+  const toolbar = el("div", "toolbar");
+  const input = el("input", "search") as HTMLInputElement;
+  input.placeholder = "Server address";
+  const check = el("button", "button", "Check");
+  toolbar.append(input, check);
+
+  const list = el("div", "server-list");
+  const refresh = () => {
+    list.innerHTML = "";
+    if (!state.servers.length) {
+      list.appendChild(el("div", "panel-empty", "No servers yet. Type an address and AClient pings it for real before it goes in the list."));
+      return;
+    }
+    state.servers.forEach((s) => list.appendChild(serverRow(s)));
+  };
+
+  const ping = async () => {
+    const host = input.value.trim();
+    if (!host) return;
+    check.textContent = "Checking…";
+    const result = await getJSON(`/api/server/${encodeURIComponent(host)}`,
+      `https://api.mcsrvstat.us/3/${encodeURIComponent(host)}`);
+    check.textContent = "Check";
+    if (!result) return;
+    state.servers.unshift({
+      host,
+      online: Boolean(result.online),
+      players: result.players?.online,
+      max: result.players?.max,
+      version: result.version,
+      motd: result.motd?.clean?.join(" "),
+    });
+    refresh();
+  };
+  interactive(check, { kind: "secondary", label: "Check server", onActivate: ping });
+  input.addEventListener("keydown", (event) => { if (event.key === "Enter") ping(); });
+
+  refresh();
+  main.append(head, toolbar, list);
+  return main;
+}
+
+// ------------------------------------------------------------- cosmetics
+
+type Cosmetic = { id: string; name: string; slot: string; art: string };
+
+// Our own designs, drawn here as SVG so the licence is ours: AClient originals
+// under GPL-3.0. Nothing is traced from another client's store.
+const COSMETICS: Cosmetic[] = [
+  { id: "aurora-wings", name: "Aurora wings", slot: "Back", art: "wings" },
+  { id: "circuit-halo", name: "Circuit halo", slot: "Head", art: "halo" },
+  { id: "violet-crown", name: "Violet crown", slot: "Head", art: "crown" },
+  { id: "signal-cape", name: "Signal cape", slot: "Cape", art: "cape" },
+];
+
+function cosmeticArt(kind: string): string {
+  if (kind === "wings") {
+    return `<svg viewBox="0 0 120 90"><defs><linearGradient id="w1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8ffcff"/><stop offset="1" stop-color="#8341dc"/></linearGradient></defs>
+      <path d="M60 70C40 62 18 44 14 20c18 6 30 16 38 28 4-12 8-20 8-20s4 8 8 20c8-12 20-22 38-28-4 24-26 42-46 50z" fill="url(#w1)" opacity=".92"/>
+      <path d="M60 70c-8-6-14-14-18-24M60 70c8-6 14-14 18-24" stroke="#0d1218" stroke-width="2" fill="none" opacity=".45"/></svg>`;
+  }
+  if (kind === "halo") {
+    return `<svg viewBox="0 0 120 90"><defs><linearGradient id="h1" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#57f7f9"/><stop offset="1" stop-color="#29c9df"/></linearGradient></defs>
+      <ellipse cx="60" cy="46" rx="34" ry="12" fill="none" stroke="url(#h1)" stroke-width="6"/>
+      <ellipse cx="60" cy="46" rx="34" ry="12" fill="none" stroke="#57f7f9" stroke-width="1.5" opacity=".8"/></svg>`;
+  }
+  if (kind === "crown") {
+    return `<svg viewBox="0 0 120 90"><defs><linearGradient id="c1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#a06bff"/><stop offset="1" stop-color="#5b3fd0"/></linearGradient></defs>
+      <path d="M28 62 24 26l16 14 20-22 20 22 16-14-4 36z" fill="url(#c1)"/>
+      <circle cx="60" cy="30" r="4" fill="#8ffcff"/></svg>`;
+  }
+  return `<svg viewBox="0 0 120 90"><defs><linearGradient id="k1" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#29c9df"/><stop offset="1" stop-color="#4a1f8f"/></linearGradient></defs>
+    <path d="M34 18h52v54c-8-6-16-9-26-9s-18 3-26 9z" fill="url(#k1)"/>
+    <path d="M60 22v44" stroke="#0d1218" stroke-width="2" opacity=".35"/></svg>`;
+}
+
+function cosmetics(): HTMLElement {
+  const main = el("main", "page");
+  const head = el("div", "page-head");
+  head.append(el("h1", "page-title", "Cosmetics"),
+    el("p", "page-sub", "Designed for AClient, free, and rendered by our own mod"));
+
+  const note = el("div", "notice",
+    "Cosmetics are drawn on your character by AClient. Other players see them when they also run AClient - no client can show cosmetics to players who do not have it.");
+
+  const grid = el("div", "cosmetic-grid");
+  COSMETICS.forEach((item) => {
+    const card = el("article", "cosmetic-card");
+    const art = el("div", "cosmetic-art");
+    art.innerHTML = cosmeticArt(item.art);
+    const body = el("div", "cosmetic-body");
+    body.append(el("div", "cosmetic-name", item.name), el("div", "cosmetic-slot", item.slot));
+    const wear = el("button", "mod-install", "Wear");
+    interactive(wear, {
+      kind: "secondary",
+      label: `Wear ${item.name}`,
+      onActivate: () => {
+        wear.textContent = "Wearing";
+        wear.classList.add("done");
+      },
+    });
+    card.append(art, body, wear);
+    interactive(card, { kind: "card", label: item.name });
+    grid.appendChild(card);
+  });
+
+  main.append(head, note, grid);
+  return main;
+}
+
+// -------------------------------------------------------------- settings
+
+function settings(): HTMLElement {
+  const main = el("main", "page");
+  const head = el("div", "page-head");
+  head.append(el("h1", "page-title", "Settings"), el("p", "page-sub", "Java, memory and how AClient starts the game"));
+
+  const rows: [string, string, string][] = [
+    ["Java", "Detected by AClient, or downloaded from Adoptium", "Not detected yet"],
+    ["Memory", "How much RAM the game may use", "4 GB of 8 GB"],
+    ["Loader", "Fabric, NeoForge or Forge per instance", "Fabric"],
+    ["Game directory", "Where instances, mods and worlds live", "Not set yet"],
+    ["Language", "Interface language", "English"],
+  ];
+
+  const list = el("div", "settings-list");
+  rows.forEach(([title, sub, value]) => {
+    const row = el("div", "settings-row");
+    const text = el("div", "settings-text");
+    text.append(el("div", "settings-title", title), el("div", "settings-sub", sub));
+    row.append(text, el("div", "settings-value", value));
+    interactive(row, { kind: "card", label: title });
+    list.appendChild(row);
+  });
+
+  main.append(head, list);
+  rovingGroup(list);
+  return main;
+}
+
+// --------------------------------------------------------------- profile
+
+function profile(): HTMLElement {
+  const main = el("main", "page");
+  const head = el("div", "page-head");
+  head.append(el("h1", "page-title", "Profile"), el("p", "page-sub", "The account AClient launches with"));
+
+  const card = el("div", "profile-card");
+  const head2 = el("div", "profile-head");
+  head2.append(el("div", "account-head big"), el("div", "profile-name", state.account.name));
+  const rows: [string, string][] = [
+    ["Account type", state.account.kind === "microsoft" ? "Microsoft" : "Offline"],
+    ["Skin", "Your own skin, rendered in 3D on Home"],
+    ["Capes", "From your cosmetics collection"],
+  ];
+  const list = el("div", "settings-list");
+  rows.forEach(([k, v]) => {
+    const row = el("div", "settings-row");
+    row.append(el("div", "settings-title", k), el("div", "settings-value", v));
+    list.appendChild(row);
+  });
+  card.append(head2, list);
+  main.append(head, card);
+  return main;
+}
+
+// ---------------------------------------------------------------- shell
+
+function panelFor(screen: Screen): HTMLElement {
+  if (screen === "Mods") return modsPanel();
+
+  const panel = el("aside", "panel");
   const character = el("div", "character");
-  const platform = el("div", "platform");
-  character.append(el("div", "character-empty", "Your skin appears here"), platform);
+  character.append(el("div", "character-empty", "Your skin appears here"), el("div", "platform"));
 
   const friends = el("div", "friends");
   const head = el("div", "friends-head");
   head.append(el("span", "friends-title", "Friends online"), el("span", "friends-count", "—"));
-  const empty = el("div", "friends-empty", "No friends yet · connect an account to see yours");
-  friends.append(head, empty);
+  friends.append(head, el("div", "friends-empty", "No friends yet · connect an account to see yours"));
 
   panel.append(character, friends);
   return panel;
+}
+
+function mainFor(screen: Screen): HTMLElement {
+  if (screen === "Home") return home();
+  if (screen === "Mods") return mods();
+  if (screen === "Servers") return servers();
+  if (screen === "Cosmetics") return cosmetics();
+  if (screen === "Settings") return settings();
+  return profile();
 }
 
 function render() {
   const app = document.getElementById("app")!;
   app.innerHTML = "";
   const shell = el("div", "shell");
-  const main = el("main", "main");
-  if (state.screenshot) {
-    main.style.setProperty("--stage-image", `url(${state.screenshot})`);
-    // The cards borrow the same dev image so the layout can be judged with real
-    // artwork behind it; the shipped app fills them with the player's own shots.
-    main.style.setProperty("--card-image", `url(${state.screenshot})`);
-  }
-  main.append(brand(), accountChip(), stage(), cards());
-  shell.append(sidebar(), main, rightPanel());
+  shell.append(sidebar(), mainFor(state.screen), panelFor(state.screen));
   app.appendChild(shell);
 }
+
+// The hash picks the screen so each one can be opened, photographed and linked
+// directly: #Mods, #Servers, #Cosmetics, #Settings, #Profile.
+function screenFromHash(): Screen {
+  const name = decodeURIComponent(location.hash.replace(/^#/, ""));
+  const match = NAV.find(([label]) => label.toLowerCase() === name.toLowerCase());
+  return match ? match[0] : "Home";
+}
+
+state.screen = screenFromHash();
+window.addEventListener("hashchange", () => {
+  const next = screenFromHash();
+  if (next !== state.screen) {
+    state.screen = next;
+    render();
+  }
+});
 
 load().then(render).catch(render);

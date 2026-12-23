@@ -202,3 +202,26 @@ Two limits already told to him, and they stand:
 - A brand-new mod cannot be loaded into a running game: Minecraft loads mods at
   startup. Enabling and disabling existing mods can be instant; a new one needs one
   quick restart.
+
+
+## Reporting cadence
+
+He wants updates in batches of three finished things, each with a picture from inside
+the game. Work stays itemised so three real finished things can be counted, and every
+batch carries an in-game screenshot rather than only a launcher render.
+
+## Interaction layer - no exceptions
+
+Every interactive element anywhere in AClient - title screen, main menu, ESC pause
+menu, settings, optimizer, mods, servers, advancements, cosmetics, the launcher
+screens - gets, from one shared system rather than per screen:
+
+- a hover state and its own hover sound
+- a press sound and a pressed state
+- a smooth transition between every state (nothing snaps)
+- a visible focus ring and a keyboard equivalent (Enter/Space to activate, arrows
+  inside a group, Escape to leave)
+
+If a control cannot do all of that, it does not ship. The layer lives in
+`src/interaction.ts`; the sounds are synthesised with WebAudio so there are no audio
+assets and no licensing question, and each control kind has its own voice.
