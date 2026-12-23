@@ -51,61 +51,6 @@ jobs:
           Write-Host "Installer exit code: $($process.ExitCode)"
           Get-ChildItem "$env:LOCALAPPDATA\AClient" -ErrorAction SilentlyContinue | Select-Object Name, Length
 
-      - name: Launch it and photograph every screen
-        shell: pwsh
-        run: |
-          Add-Type -AssemblyName System.Windows.Forms
-          Add-Type -AssemblyName System.Drawing
-          Add-Type -TypeDefinition @"
-          using System;
-          using System.Runtime.InteropServices;
-          public class NativeWindow {
-            [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
-          }
-          "@
-
-          $exe = Get-ChildItem "$env:LOCALAPPDATA\AClient\*.exe" -ErrorAction SilentlyContinue |
-                 Where-Object { $_.Name -notlike "uninstall*" } | Select-Object -First 1
-          if (-not $exe) { throw "AClient executable was not installed" }
-          Write-Host "Launching $($exe.FullName)"
-
-          # The runner's screen is small (1024x768). Maximise and photograph the
-          # working area, so the shot is the whole app and never a neighbouring
-          # window bleeding through the DWM frame.
-          $screen = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
-          $screens = @("Home", "Mods", "Servers", "Cosmetics", "Settings", "Profile")
-
-          foreach ($name in $screens) {
-            Get-Process AClient -ErrorAction SilentlyContinue | Stop-Process -Force
-            Start-Sleep -Seconds 2
-
-            $app = Start-Process -FilePath $exe.FullName -PassThru -Environment @{ ACLIENT_SCREEN = $name }
-            Start-Sleep -Seconds 14
-            if ($app.HasExited) { throw "AClient exited with code $($app.ExitCode) while opening $name" }
-
-            $handle = (Get-Process -Id $app.Id).MainWindowHandle
-            [NativeWindow]::ShowWindow($handle, 3) | Out-Null
-            Start-Sleep -Seconds 3
-
-            $file = if ($name -eq "Home") { "$PWD\aclient-window.png" } else { "$PWD\aclient-window-$name.png" }
-            # The webview can be black for a moment after the window is maximised, so a
-            # shot that is nearly one flat colour is retaken rather than shipped.
-            for ($attempt = 1; $attempt -le 4; $attempt++) {
-              $bitmap = New-Object System.Drawing.Bitmap $screen.Width, $screen.Height
-              $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
-              $graphics.CopyFromScreen($screen.X, $screen.Y, 0, 0, (New-Object System.Drawing.Size $screen.Width, $screen.Height))
-              $bitmap.Save($file, [System.Drawing.Imaging.ImageFormat]::Png)
-              $graphics.Dispose(); $bitmap.Dispose()
-              if ((Get-Item $file).Length -gt 40000) { break }
-              Write-Host "  $name came out blank (attempt $attempt); waiting for the window to paint"
-              Start-Sleep -Seconds 4
-            }
-            Write-Host "Photographed $name -> $file"
-          }
-
-          Get-Process AClient -ErrorAction SilentlyContinue | Stop-Process -Force
-          Get-ChildItem "$PWD\aclient-window*.png" | Select-Object Name, Length
-
       - name: Self test - the packaged app calls the Rust commands
         shell: pwsh
         run: |
@@ -267,6 +212,61 @@ jobs:
               Copy-Item $_.FullName "$PWD\launch-neoforge.log" -Force
             }
           Get-Process AClient, java, javaw -ErrorAction SilentlyContinue | Stop-Process -Force
+
+      - name: Launch it and photograph every screen
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Windows.Forms
+          Add-Type -AssemblyName System.Drawing
+          Add-Type -TypeDefinition @"
+          using System;
+          using System.Runtime.InteropServices;
+          public class NativeWindow {
+            [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
+          }
+          "@
+
+          $exe = Get-ChildItem "$env:LOCALAPPDATA\AClient\*.exe" -ErrorAction SilentlyContinue |
+                 Where-Object { $_.Name -notlike "uninstall*" } | Select-Object -First 1
+          if (-not $exe) { throw "AClient executable was not installed" }
+          Write-Host "Launching $($exe.FullName)"
+
+          # The runner's screen is small (1024x768). Maximise and photograph the
+          # working area, so the shot is the whole app and never a neighbouring
+          # window bleeding through the DWM frame.
+          $screen = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
+          $screens = @("Home", "Mods", "Servers", "Cosmetics", "Settings", "Profile")
+
+          foreach ($name in $screens) {
+            Get-Process AClient -ErrorAction SilentlyContinue | Stop-Process -Force
+            Start-Sleep -Seconds 2
+
+            $app = Start-Process -FilePath $exe.FullName -PassThru -Environment @{ ACLIENT_SCREEN = $name }
+            Start-Sleep -Seconds 14
+            if ($app.HasExited) { throw "AClient exited with code $($app.ExitCode) while opening $name" }
+
+            $handle = (Get-Process -Id $app.Id).MainWindowHandle
+            [NativeWindow]::ShowWindow($handle, 3) | Out-Null
+            Start-Sleep -Seconds 3
+
+            $file = if ($name -eq "Home") { "$PWD\aclient-window.png" } else { "$PWD\aclient-window-$name.png" }
+            # The webview can be black for a moment after the window is maximised, so a
+            # shot that is nearly one flat colour is retaken rather than shipped.
+            for ($attempt = 1; $attempt -le 4; $attempt++) {
+              $bitmap = New-Object System.Drawing.Bitmap $screen.Width, $screen.Height
+              $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+              $graphics.CopyFromScreen($screen.X, $screen.Y, 0, 0, (New-Object System.Drawing.Size $screen.Width, $screen.Height))
+              $bitmap.Save($file, [System.Drawing.Imaging.ImageFormat]::Png)
+              $graphics.Dispose(); $bitmap.Dispose()
+              if ((Get-Item $file).Length -gt 40000) { break }
+              Write-Host "  $name came out blank (attempt $attempt); waiting for the window to paint"
+              Start-Sleep -Seconds 4
+            }
+            Write-Host "Photographed $name -> $file"
+          }
+
+          Get-Process AClient -ErrorAction SilentlyContinue | Stop-Process -Force
+          Get-ChildItem "$PWD\aclient-window*.png" | Select-Object Name, Length
 
       - name: Photograph the crash and backup states from real files
         shell: pwsh
