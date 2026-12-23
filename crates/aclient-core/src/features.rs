@@ -8,6 +8,7 @@
 use crate::{paths, version, Error, Result};
 use serde::Serialize;
 use std::fs;
+use std::io::Write;
 use std::path::{Path, PathBuf};
 
 // ---------------------------------------------------------------- crash reader
@@ -473,4 +474,72 @@ Suspected Mods: sodium
         assert!(dir.join("mods/sodium-fabric-0.5.8.jar").is_file());
         let _ = fs::remove_dir_all(&dir);
     }
+}
+
+/// A mod from Modrinth, installed the way everything else here is: the newest build
+/// that actually matches this instance's game version and loader, downloaded into the
+/// instance's own mods folder. A project with no build for this instance is a plain
+/// answer, not a silent download of something that will not load.
+pub fn install_mod(
+    instance_dir: &std::path::Path,
+    game_version: &str,
+    loader: &str,
+    project: &str,
+) -> Result<String> {
+    let client = reqwest::blocking::Client::builder()
+        .user_agent("AClient/0.1 (launcher)")
+        .build()?;
+    let loader_name = if loader.eq_ignore_ascii_case("neoforge") {
+        "neoforge"
+    } else if loader.eq_ignore_ascii_case("forge") {
+        "forge"
+    } else {
+        "fabric"
+    };
+    let url = format!(
+        "https://api.modrinth.com/v2/project/{project}/version?game_versions=%5B%22{game_version}%22%5D&loaders=%5B%22{loader_name}%22%5D"
+    );
+    let response = client.get(&url).send()?;
+    if !response.status().is_success() {
+        return Err(Error::msg(format!(
+            "Modrinth refused the request (HTTP {})",
+            response.status().as_u16()
+        )));
+    }
+    let versions: Vec<serde_json::Value> = response.json()?;
+    let newest = versions
+        .first()
+        .ok_or_else(|| Error::msg(format!("no {loader_name} build for Minecraft {game_version}")))?;
+    let file = newest
+        .get("files")
+        .and_then(|files| files.as_array())
+        .and_then(|files| {
+            files
+                .iter()
+                .find(|file| file.get("primary").and_then(|primary| primary.as_bool()).unwrap_or(false))
+                .or_else(|| files.first())
+        })
+        .ok_or_else(|| Error::msg("Modrinth listed that version with no file"))?;
+    let url = file
+        .get("url")
+        .and_then(|url| url.as_str())
+        .ok_or_else(|| Error::msg("Modrinth listed a file with no download"))?;
+    let name = file
+        .get("filename")
+        .and_then(|name| name.as_str())
+        .ok_or_else(|| Error::msg("Modrinth listed a file with no name"))?;
+
+    let mods = instance_dir.join("mods");
+    std::fs::create_dir_all(&mods)?;
+    let target = mods.join(name);
+    if target.is_file() {
+        return Ok(name.to_string());
+    }
+    let mut response = client.get(url).send()?.error_for_status()?;
+    let temp = target.with_extension("part");
+    let mut out = std::fs::File::create(&temp)?;
+    std::io::copy(&mut response, &mut out)?;
+    out.flush()?;
+    std::fs::rename(&temp, &target)?;
+    Ok(name.to_string())
 }

@@ -190,6 +190,20 @@ fn crash_latest(id: String) -> Result<Option<features::CrashReport>, String> {
     features::latest_crash(&db::instance_dir(&id)).map_err(|error| error.to_string())
 }
 
+/// Install a Modrinth project into an instance: the newest build that matches the
+/// instance's own version and loader, in the instance's mods folder.
+#[tauri::command]
+fn mod_install(state: State<AppState>, id: String, project: String) -> Result<String, String> {
+    let connection = connection(&state)?;
+    let instances = db::list_instances(&connection).map_err(|error| error.to_string())?;
+    let instance = instances
+        .into_iter()
+        .find(|instance| instance.id == id)
+        .ok_or_else(|| format!("no instance {id}"))?;
+    features::install_mod(&db::instance_dir(&instance.id), &instance.version, &instance.loader, &project)
+        .map_err(|error| error.to_string())
+}
+
 #[tauri::command]
 fn mod_set_enabled(id: String, file: String, enabled: bool) -> Result<String, String> {
     features::set_mod_enabled(&db::instance_dir(&id), &file, enabled).map_err(|error| error.to_string())
@@ -238,6 +252,7 @@ pub fn run() {
             instance_launch,
             crash_latest,
             mod_set_enabled,
+            mod_install,
             backups_list,
             backup_worlds,
             restore_backup,

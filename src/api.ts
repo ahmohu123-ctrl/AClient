@@ -97,6 +97,8 @@ export const api = {
   // The four features. Each one works on the instance's real files or a real server,
   // and returns what it found, so the screens can say it plainly.
   crashLatest: (id: string) => call<CrashReport | null>("crash_latest", { id }),
+  installMod: (id: string, project: string) =>
+    callStrict<string>("mod_install", { id, project }),
   setModEnabled: (id: string, file: string, enabled: boolean) =>
     callStrict<string>("mod_set_enabled", { id, file, enabled }),
   backups: (id: string) => call<Backup[]>("backups_list", { id }),

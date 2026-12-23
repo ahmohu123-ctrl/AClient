@@ -214,6 +214,26 @@ function accountChip(): HTMLElement {
 
 // ---------------------------------------------------------------- home
 
+// The instance the screens act on: the one for the version and loader the pill shows,
+// created the first time something needs it.
+async function ensureInstance(): Promise<Instance | null> {
+  if (!inTauri()) return null;
+  const existing = state.instances.find(
+    (i) => i.version === state.selectedVersion && i.loader.toLowerCase() === state.loader);
+  if (existing) return existing;
+  const id = await api.createInstance(
+    `${loaderName()} ${state.selectedVersion}`, state.selectedVersion, state.loader);
+  state.instances = (await api.instances()) ?? state.instances;
+  return state.instances.find((i) => i.id === id) ?? null;
+}
+
+/// What just happened on the Mods screen, in the line under its title, so the answer
+/// to a press is visible where the press was.
+function setModsNote(text: string) {
+  const note = document.querySelector(".page-mods .page-sub");
+  if (note) note.textContent = text;
+}
+
 function loaderName(): string {
   return state.loader === "neoforge" ? "NeoForge" : state.loader === "forge" ? "Forge" : "Fabric";
 }
@@ -415,15 +435,41 @@ function modCard(mod: ModHit): HTMLElement {
   const controls = el("div", "mod-controls");
   const gear = el("button", "mod-gear", "⚙");
   interactive(gear, { kind: "secondary", label: `Settings for ${mod.title}` });
+  // The switch is the install switch, and it does the real thing: the newest build of
+  // this project that matches the instance's version and loader is downloaded into the
+  // instance's mods folder by the Rust side. If there is no such build, it says so and
+  // stays off rather than turning on a lie.
   const toggle = el("button", "mod-toggle", "");
   toggle.setAttribute("role", "switch");
   toggle.setAttribute("aria-checked", "false");
   interactive(toggle, {
     kind: "toggle",
-    label: `Enable ${mod.title}`,
+    label: `Install ${mod.title}`,
     onActivate: () => {
-      const on = toggle.classList.toggle("on");
-      toggle.setAttribute("aria-checked", on ? "true" : "false");
+      void (async () => {
+        if (toggle.classList.contains("on")) {
+          toggle.classList.remove("on");
+          toggle.setAttribute("aria-checked", "false");
+          return;
+        }
+        const instance = await ensureInstance();
+        if (!instance) {
+          setModsNote(`The Rust side is not running in this window, so nothing can be installed from here.`);
+          return;
+        }
+        toggle.classList.add("busy");
+        try {
+          const file = await api.installMod(instance.id, mod.project_id);
+          toggle.classList.remove("busy");
+          toggle.classList.add("on");
+          toggle.setAttribute("aria-checked", "true");
+          setModsNote(`${file} is in ${instance.name}'s mods folder.`);
+        } catch (error) {
+          toggle.classList.remove("busy");
+          const message = error instanceof Error ? error.message : String(error);
+          setModsNote(`${mod.title}: ${message}`);
+        }
+      })();
     },
   });
   controls.append(gear, toggle);
