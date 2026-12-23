@@ -200,14 +200,17 @@ pub(crate) fn download(client: &reqwest::blocking::Client, url: &str, target: &P
         return Ok(());
     }
     if let Some(parent) = target.parent() {
-        std::fs::create_dir_all(paths::long(parent))?;
+        std::fs::create_dir_all(paths::long(parent))
+            .map_err(|error| Error::msg(format!("cannot create {}: {error}", parent.display())))?;
     }
     let mut response = client.get(url).send()?.error_for_status()?;
     let temp = target.with_extension("part");
-    let mut file = std::fs::File::create(paths::long(&temp))?;
+    let mut file = std::fs::File::create(paths::long(&temp))
+        .map_err(|error| Error::msg(format!("cannot write {}: {error}", temp.display())))?;
     std::io::copy(&mut response, &mut file)?;
     file.flush()?;
-    std::fs::rename(paths::long(&temp), paths::long(target))?;
+    std::fs::rename(paths::long(&temp), paths::long(target))
+        .map_err(|error| Error::msg(format!("cannot keep {}: {error}", target.display())))?;
     Ok(())
 }
 

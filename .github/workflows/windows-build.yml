@@ -394,7 +394,7 @@ jobs:
             LIBGL_ALWAYS_SOFTWARE = "1"
             MESA_GL_VERSION_OVERRIDE = "4.6"
           }
-          Start-Sleep -Seconds 200
+          Start-Sleep -Seconds 120
 
           $screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
           $shot = {
@@ -419,9 +419,20 @@ jobs:
             [DllImport("user32.dll")] public static extern void mouse_event(uint flag, uint dx, uint dy, uint data, UIntPtr extra);
           }
           "@
-          $game = Get-Process javaw -ErrorAction SilentlyContinue |
-                  Where-Object { $_.MainWindowTitle -like "*Minecraft*" } | Select-Object -First 1
+          # The game takes its time to open, and how long depends on the runner, so the
+          # window is waited for rather than assumed: up to six minutes, checked often.
+          $game = $null
+          for ($i = 0; $i -lt 36 -and -not $game; $i++) {
+            Start-Sleep -Seconds 10
+            $game = Get-Process javaw -ErrorAction SilentlyContinue |
+                    Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1
+            if (-not $game) {
+              $game = Get-Process java -ErrorAction SilentlyContinue |
+                      Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1
+            }
+          }
           if (-not $game) { throw "the game window is not open" }
+          Write-Host "Game window: $($game.ProcessName) '$($game.MainWindowTitle)'"
           [GameWindow]::SetForegroundWindow($game.MainWindowHandle) | Out-Null
           Start-Sleep -Seconds 2
           $rect = New-Object GameWindow+RECT
