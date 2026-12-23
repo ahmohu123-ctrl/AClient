@@ -225,3 +225,19 @@ screens - gets, from one shared system rather than per screen:
 If a control cannot do all of that, it does not ship. The layer lives in
 `src/interaction.ts`; the sounds are synthesised with WebAudio so there are no audio
 assets and no licensing question, and each control kind has its own voice.
+
+
+## Effect layer - same rule as the sounds
+
+Visual effects, not plain buttons: particles, glow, subtle reflections, motion
+trails and transitions between screens, from one shared layer every screen draws
+from (`src/vfx.ts`, wired into `src/interaction.ts`).
+
+Discipline, because it must never cost frames while the game runs:
+
+- effects serve feedback - hover, press, screen change, launch, a warning - and
+  nothing else is decorated
+- one canvas for the whole app, a hard cap on particles, a few hundred milliseconds
+  per effect, and the animation loop stops when the last particle dies
+- effects are suspended entirely while the game is running
+- `prefers-reduced-motion` turns motion off and keeps the feedback
