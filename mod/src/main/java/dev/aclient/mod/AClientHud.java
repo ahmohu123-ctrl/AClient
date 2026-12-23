@@ -1,6 +1,8 @@
 package dev.aclient.mod;
 
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.font.TextRenderer;
+import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.network.ClientPlayNetworkHandler;
 import net.minecraft.client.network.PlayerListEntry;
 import org.slf4j.Logger;
@@ -37,5 +39,27 @@ public final class AClientHud {
         }
         PlayerListEntry entry = handler.getPlayerListEntry(client.player.getUuid());
         return entry == null ? -1 : entry.getLatency();
+    }
+
+    /**
+     * The corner readout, drawn on AClient's pause menu: the frame rate the game is
+     * running at and the latency the connection reports, or a dash when there is no
+     * connection. Nothing here is estimated.
+     */
+    public static void readout(DrawContext context, TextRenderer renderer) {
+        if (!AClientConfig.readout()) {
+            return;
+        }
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client.options.hudHidden) {
+            return;
+        }
+        String fps = "FPS: " + fps();
+        int ping = ping();
+        String latency = ping < 0 ? "Ping: -" : "Ping: " + ping + "ms";
+        int width = Math.max(renderer.getWidth(fps), renderer.getWidth(latency)) + 12;
+        context.fill(6, 6, 6 + width, 36, 0xB0000000);
+        context.drawText(renderer, fps, 12, 11, 0xFFE8F6FF, false);
+        context.drawText(renderer, latency, 12, 23, 0xFF9FD8FF, false);
     }
 }

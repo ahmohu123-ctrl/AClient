@@ -2,6 +2,10 @@
   "required": true,
   "package": "dev.aclient.mod.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["PauseScreenMixin"],
-  "injectors": { "defaultRequire": 1 }
+  "client": [
+    "PauseSwapMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
 }

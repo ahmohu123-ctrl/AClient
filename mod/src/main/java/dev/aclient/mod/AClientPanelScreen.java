@@ -1,0 +1,128 @@
+package dev.aclient.mod;
+
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.sound.PositionedSoundInstance;
+import net.minecraft.sound.SoundEvents;
+import net.minecraft.text.Text;
+
+/**
+ * The shared shape of AClient's own in-game screens: the card, the header, a Back row
+ * at the bottom, and a list of rows that each do one thing.
+ */
+public abstract class AClientPanelScreen extends Screen {
+    protected static final int PANEL_W = 268;
+    protected static final int ROW_H = 24;
+    protected static final int GAP = 5;
+    protected static final int HEADER = 44;
+
+    protected final Screen parent;
+    protected int panelX;
+    protected int panelY;
+    protected int panelH;
+
+    protected AClientPanelScreen(Screen parent, String title) {
+        super(Text.literal(title));
+        this.parent = parent;
+    }
+
+    protected abstract String subtitle();
+
+    /** The rows, top to bottom: a label and what it does. */
+    protected abstract java.util.List<String> labels();
+
+    protected abstract void activate(int index);
+
+    protected abstract String footer();
+
+    protected int rows() {
+        return labels().size();
+    }
+
+    @Override
+    protected void init() {
+        panelX = (this.width - PANEL_W) / 2;
+        panelH = HEADER + GAP + rows() * (ROW_H + GAP) + 22 + 24;
+        panelY = Math.max(10, (this.height - panelH) / 2);
+    }
+
+    protected int rowY(int index) {
+        return panelY + HEADER + GAP + index * (ROW_H + GAP);
+    }
+
+    protected boolean rowHot(int index, double mouseX, double mouseY) {
+        int x = panelX + 14;
+        int y = rowY(index);
+        int w = PANEL_W - 28;
+        return mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + ROW_H;
+    }
+
+    protected void click() {
+        MinecraftClient.getInstance().getSoundManager()
+                .play(PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK.value(), 1.0F));
+    }
+
+    @Override
+    public void close() {
+        MinecraftClient.getInstance().setScreen(this.parent);
+    }
+
+    @Override
+    public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
+        context.fill(0, 0, this.width, this.height, 0x88050B14);
+    }
+
+    @Override
+    public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+        this.renderBackground(context, mouseX, mouseY, delta);
+        AClientStyle.rounded(context, panelX, panelY, PANEL_W, panelH, 10, AClientStyle.CARD);
+        AClientStyle.edge(context, panelX, panelY, PANEL_W, panelH, 10);
+
+        AClientStyle.mark(context, panelX + 16, panelY + 10, 24);
+        context.drawText(this.textRenderer, this.title.getString(), panelX + 48, panelY + 12, AClientStyle.TEXT, false);
+        context.drawText(this.textRenderer, subtitle(), panelX + 48, panelY + 24, AClientStyle.MUTED, false);
+        context.fill(panelX + 14, panelY + HEADER - 6, panelX + PANEL_W - 14, panelY + HEADER - 5, 0x33FFFFFF);
+
+        java.util.List<String> labels = labels();
+        for (int i = 0; i < labels.size(); i++) {
+            int x = panelX + 14;
+            int y = rowY(i);
+            int w = PANEL_W - 28;
+            boolean hot = rowHot(i, mouseX, mouseY);
+            AClientStyle.rounded(context, x, y, w, ROW_H, 8, hot ? AClientStyle.ROW_HOT : AClientStyle.ROW);
+            AClientStyle.border(context, x, y, w, ROW_H, 8, hot ? AClientStyle.CYAN : AClientStyle.EDGE);
+            context.drawText(this.textRenderer, labels.get(i), x + 12, y + (ROW_H - 8) / 2,
+                    hot ? AClientStyle.TEXT : 0xFFC9D8EC, false);
+        }
+
+        String footer = footer();
+        if (!footer.isEmpty()) {
+            context.drawText(this.textRenderer, footer, panelX + 16, panelY + panelH - 34, AClientStyle.MUTED, false);
+        }
+        AClientStyle.centred(context, this.textRenderer, "Esc - back", panelX, PANEL_W, panelY + panelH - 14, AClientStyle.MUTED);
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (button == 0) {
+            for (int i = 0; i < rows(); i++) {
+                if (rowHot(i, mouseX, mouseY)) {
+                    click();
+                    activate(i);
+                    return true;
+                }
+            }
+        }
+        return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (keyCode == 256) {
+            close();
+            return true;
+        }
+        return super.keyPressed(keyCode, scanCode, modifiers);
+    }
+}
