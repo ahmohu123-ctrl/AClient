@@ -1118,3 +1118,13 @@ body:not(.selftest) .stage-status { max-width: 560px; }
 .selftest .stage-center { max-width: 100%; padding-inline: 18px; }
 .selftest .stage-status { font-size: 10.5px; letter-spacing: 0.04em; }
 .settings-value.bad { color: #ffb4a2; }
+
+/* The Installed view lists jars that are on disk: no project icon exists for a local
+   file, so the card runs from its own text instead of leaving a hole where art goes. */
+.mod-card-file { grid-template-columns: 1fr auto; }
+.mod-card-file .mod-body { padding-left: 4px; }
+.mod-card-file .mod-title { font-size: 13px; letter-spacing: 0; overflow-wrap: anywhere; }
+.mod-grid-empty { display: block; }
+.mod-grid-empty .panel-empty { display: block; padding: 18px 20px; }
+.mod-grid-empty .panel-empty strong { display: block; margin-bottom: 6px; color: #e8f6ff; }
+.mod-grid-empty .panel-empty span { display: block; color: #8ea3b8; font-size: 13px; }

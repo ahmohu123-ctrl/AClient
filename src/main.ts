@@ -487,6 +487,72 @@ function modCard(mod: ModHit): HTMLElement {
   return card;
 }
 
+/// The Installed view: the jars that are really in the instance's mods folder, each with
+/// the switch that turns it off or back on. An empty folder says so rather than showing
+/// anything invented.
+async function showInstalled(grid: HTMLElement, footer: HTMLElement) {
+  const empty = (title: string, note: string) => {
+    const box = el("div", "panel-empty");
+    box.append(el("strong", "", title), el("span", "", note));
+    return box;
+  };
+  grid.innerHTML = "";
+  footer.innerHTML = "";
+  grid.classList.add("mod-grid-empty");
+  const instance = await ensureInstance();
+  if (!instance) {
+    setModsNote("The Rust side is not running in this window, so the mods folder cannot be read.");
+    grid.append(empty("Installed mods cannot be read here",
+      "This window has no launcher behind it. The installed list comes from the instance's own mods folder."));
+    return;
+  }
+  const mods = (await api.installedMods(instance.id)) ?? [];
+  if (mods.length > 0) grid.classList.remove("mod-grid-empty");
+  setModsNote(`What is really in ${instance.name}'s mods folder.`);
+  if (mods.length === 0) {
+    grid.append(empty("No mods in this instance yet",
+      `Add one from the All Mods tab and its jar lands in ${instance.name}'s mods folder.`));
+  }
+  mods.forEach((mod) => {
+    const card = el("article", "mod-card mod-card-file");
+    const body = el("div", "mod-body");
+    const chips = el("div", "mod-chips");
+    chips.append(el("span", "mod-chip", mod.enabled ? "on" : "off"),
+      el("span", "mod-chip", state.selectedVersion));
+    body.append(el("div", "mod-title", mod.file), chips,
+      el("div", "mod-desc", mod.enabled ? "Loaded when the game starts." : "Renamed to .disabled, so the game skips it."));
+    const controls = el("div", "mod-controls");
+    const toggle = el("button", "mod-toggle" + (mod.enabled ? " on" : ""), "");
+    toggle.setAttribute("role", "switch");
+    toggle.setAttribute("aria-checked", mod.enabled ? "true" : "false");
+    interactive(toggle, {
+      kind: "toggle",
+      label: `Turn ${mod.file} ${mod.enabled ? "off" : "on"}`,
+      onActivate: () => {
+        void (async () => {
+          toggle.classList.add("busy");
+          try {
+            const said = await api.setModEnabled(instance.id, mod.file, !mod.enabled);
+            setModsNote(said);
+            await showInstalled(grid, footer);
+          } catch (error) {
+            toggle.classList.remove("busy");
+            setModsNote(error instanceof Error ? error.message : String(error));
+          }
+        })();
+      },
+    });
+    controls.append(toggle);
+    card.append(body, controls);
+    interactive(card, { kind: "card", label: mod.file });
+    grid.append(card);
+  });
+  const on = mods.filter((m) => m.enabled).length;
+  footer.append(el("span", "", `${mods.length} jar${mods.length === 1 ? "" : "s"} in ${instance.name}`),
+    el("span", "sep", "•"), el("span", "", `${on} on, ${mods.length - on} off`),
+    el("span", "sep", "•"), el("span", "", loaderName() + " " + state.selectedVersion));
+}
+
 function mods(): HTMLElement {
   // His Mods Manager (37727): the artwork runs edge to edge behind everything, the
   // title and account chip sit on it, then the search row, the filter chips, and a
@@ -518,26 +584,36 @@ function mods(): HTMLElement {
       onActivate: () => {
         chips.querySelectorAll(".filter-chip").forEach((node) => node.classList.remove("active"));
         chip.classList.add("active");
+        if (label === "Installed") void showInstalled(grid, footer);
+        else void fillBrowse(grid, footer);
       },
     });
     chips.appendChild(chip);
   });
 
   const grid = el("div", "mod-grid");
-  state.mods.forEach((mod) => grid.appendChild(modCard(mod)));
+  const footer = el("div", "page-footer");
 
-  search.addEventListener("input", () => {
+  const fillBrowse = (target: HTMLElement, foot: HTMLElement) => {
     const q = search.value.trim().toLowerCase();
-    grid.innerHTML = "";
+    target.innerHTML = "";
     state.mods
       .filter((m) => !q || m.title.toLowerCase().includes(q) || (m.description || "").toLowerCase().includes(q))
-      .forEach((m) => grid.appendChild(modCard(m)));
-  });
+      .forEach((m) => target.appendChild(modCard(m)));
+    foot.innerHTML = "";
+    foot.append(el("span", "", `${state.mods.length} mods listed`),
+      el("span", "sep", "•"), el("span", "", `${loaderName()} ${state.selectedVersion}`),
+      el("span", "sep", "•"), el("span", "", "Check for Updates"));
+  };
+  fillBrowse(grid, footer);
 
-  const footer = el("div", "page-footer");
-  footer.append(el("span", "", `${state.mods.length} mods listed`),
-    el("span", "sep", "•"), el("span", "", `Fabric ${state.selectedVersion}`),
-    el("span", "sep", "•"), el("span", "", "Check for Updates"));
+  search.addEventListener("input", () => {
+    if (chips.querySelector(".filter-chip.active")?.textContent === "Installed") {
+      void showInstalled(grid, footer);
+      return;
+    }
+    fillBrowse(grid, footer);
+  });
 
   main.append(head, toolbar, chips, grid, foldFade(false), footer);
   return main;

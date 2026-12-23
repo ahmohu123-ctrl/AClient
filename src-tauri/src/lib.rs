@@ -209,6 +209,12 @@ fn mod_install(state: State<AppState>, id: String, project: String) -> Result<St
         .map_err(|error| error.to_string())
 }
 
+/// The jars that are actually in an instance's mods folder.
+#[tauri::command]
+fn mods_installed(id: String) -> Result<Vec<features::InstalledMod>, String> {
+    Ok(features::list_mods(&db::instance_dir(&id)))
+}
+
 #[tauri::command]
 fn mod_set_enabled(id: String, file: String, enabled: bool) -> Result<String, String> {
     features::set_mod_enabled(&db::instance_dir(&id), &file, enabled).map_err(|error| error.to_string())
@@ -257,6 +263,7 @@ pub fn run() {
             instance_launch,
             crash_latest,
             mod_set_enabled,
+            mods_installed,
             mod_install,
             backups_list,
             backup_worlds,

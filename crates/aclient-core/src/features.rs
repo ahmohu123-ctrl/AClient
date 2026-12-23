@@ -147,6 +147,40 @@ pub fn installed_mods(instance_dir: &Path) -> Vec<(String, String)> {
         .collect()
 }
 
+/// A jar in an instance's mods folder, as the Mods screen's Installed list shows it.
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+pub struct InstalledMod {
+    pub id: String,
+    pub file: String,
+    pub enabled: bool,
+}
+
+/// Every jar in the mods folder, disabled ones included: the real contents of the
+/// folder, not a memory of what a search once said.
+pub fn list_mods(instance_dir: &Path) -> Vec<InstalledMod> {
+    let dir = instance_dir.join("mods");
+    let Ok(entries) = fs::read_dir(&dir) else {
+        return Vec::new();
+    };
+    let mut mods: Vec<InstalledMod> = entries
+        .filter_map(|entry| entry.ok())
+        .filter_map(|entry| {
+            let name = entry.file_name().to_string_lossy().to_string();
+            let (file, enabled) = if let Some(stem) = name.strip_suffix(".jar.disabled") {
+                (format!("{stem}.jar"), false)
+            } else if name.ends_with(".jar") {
+                (name.clone(), true)
+            } else {
+                return None;
+            };
+            let id = file.trim_end_matches(".jar").split('-').next().unwrap_or(&file).to_lowercase();
+            Some(InstalledMod { id, file, enabled })
+        })
+        .collect();
+    mods.sort_by(|a, b| a.file.to_lowercase().cmp(&b.file.to_lowercase()));
+    mods
+}
+
 /// Turn a mod off without deleting it: the jar is renamed, so one click puts it back.
 pub fn set_mod_enabled(instance_dir: &Path, file: &str, enabled: bool) -> Result<String> {
     let dir = instance_dir.join("mods");
