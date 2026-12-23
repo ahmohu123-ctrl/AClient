@@ -22,6 +22,8 @@ pub struct CrashReport {
     pub named: Vec<String>,
     /// Mods whose own code appears in the failing stack, most frames first.
     pub culprits: Vec<String>,
+    /// The jar for each culprit, in the same order, so one click can turn it off.
+    pub culprit_files: Vec<String>,
     pub summary: String,
 }
 
@@ -73,23 +75,24 @@ fn analyse_crash(instance_dir: &Path, path: &Path, text: &str) -> CrashReport {
     // Every installed mod, by the id its jar starts with: "sodium-fabric-0.5.8.jar"
     // is "sodium". A frame that carries that id is that mod's own code.
     let mods = installed_mods(instance_dir);
-    let mut hits: Vec<(String, usize)> = Vec::new();
+    let mut hits: Vec<(String, String, usize)> = Vec::new();
     for line in text.lines() {
         let trimmed = line.trim();
         if !trimmed.starts_with("at ") {
             continue;
         }
-        for (id, _file) in &mods {
+        for (id, file) in &mods {
             if trimmed.contains(&format!(".{id}.")) || trimmed.contains(&format!("/{id}/")) {
-                match hits.iter_mut().find(|(name, _)| name == id) {
-                    Some((_, count)) => *count += 1,
-                    None => hits.push((id.clone(), 1)),
+                match hits.iter_mut().find(|(name, _, _)| name == id) {
+                    Some((_, _, count)) => *count += 1,
+                    None => hits.push((id.clone(), file.clone(), 1)),
                 }
             }
         }
     }
-    hits.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
-    let culprits: Vec<String> = hits.into_iter().map(|(id, _)| id).collect();
+    hits.sort_by(|a, b| b.2.cmp(&a.2).then_with(|| a.0.cmp(&b.0)));
+    let culprits: Vec<String> = hits.iter().map(|(id, _, _)| id.clone()).collect();
+    let culprit_files: Vec<String> = hits.into_iter().map(|(_, file, _)| file).collect();
 
     let summary = if let Some(first) = named.first().or_else(|| culprits.first()) {
         let rest = named.len() + culprits.len();
@@ -108,6 +111,7 @@ fn analyse_crash(instance_dir: &Path, path: &Path, text: &str) -> CrashReport {
         description,
         named,
         culprits,
+        culprit_files,
         summary,
     }
 }

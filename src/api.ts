@@ -51,6 +51,7 @@ export type CrashReport = {
   description: string;
   named: string[];
   culprits: string[];
+  culprit_files: string[];
   summary: string;
 };
 

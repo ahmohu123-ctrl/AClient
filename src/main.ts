@@ -37,6 +37,10 @@ const state = {
   instances: [] as Instance[],
   // Java runtimes the Rust side found on this machine, with their real paths.
   java: [] as { path: string; major: number; vendor: string }[],
+  // What the Rust side found on this machine: the newest crash report and the world
+  // backups that exist. Null and empty until it answers, and the screens hide then.
+  crash: null as import("./api").CrashReport | null,
+  backups: [] as import("./api").Backup[],
   screen: "Home" as Screen,
   account: { name: "Player", kind: "offline" as "offline" | "microsoft" },
   // The hero artwork. This is AClient's own drawing, bundled with the app so the
@@ -107,6 +111,10 @@ async function load() {
   const java = await api.java();
   if (instances) state.instances = instances;
   if (java) state.java = java;
+  if (instances?.[0]) {
+    state.crash = await api.crashLatest(instances[0].id);
+    state.backups = (await api.backups(instances[0].id)) ?? [];
+  }
 
   const facets = JSON.stringify([["project_type:mod"]]);
   const [versionsRes, modsRes] = await Promise.all([
@@ -277,6 +285,41 @@ function homeStage(): HTMLElement {
 
   controls.append(play, pill);
   wrap.append(title, controls, status);
+
+  // A crash is the one thing that should meet the player on Home, and the report
+  // names the mod that did it, so the fix is one click and not a search.
+  if (state.crash) {
+    const strip = el("div", "crash-strip");
+    const text = el("div", "crash-text");
+    text.append(el("div", "crash-title", state.crash.summary),
+      el("div", "crash-sub", state.crash.description || "AClient read the newest crash report."));
+    strip.append(text);
+    const guilty = state.crash.culprits[0];
+    const jar = state.crash.culprit_files[0];
+    const instance = state.instances[0];
+    if (guilty && jar && instance) {
+      const off = el("button", "button", `Turn off ${guilty}`);
+      interactive(off, {
+        kind: "secondary",
+        label: `Turn off ${guilty}`,
+        onActivate: () => {
+          api
+            .setModEnabled(instance.id, jar, false)
+            .then((message) => {
+              strip.classList.add("done");
+              text.innerHTML = "";
+              text.append(el("div", "crash-title", message),
+                el("div", "crash-sub", "Launch again; the mod is still on disk if you want it back."));
+            })
+            .catch((error) => {
+              text.append(el("div", "crash-sub", String(error instanceof Error ? error.message : error)));
+            });
+        },
+      });
+      strip.append(off);
+    }
+    wrap.append(strip);
+  }
   return wrap;
 }
 
@@ -470,8 +513,31 @@ function serverRow(server: ServerStatus): HTMLElement {
   card.append(top, el("div", "server-motd",
     server.motd ? decodeEntities(server.motd) : (server.online ? "" : "AClient could not reach this address.")), counts, bar, meta);
   const join = el("button", "button server-join", server.online ? "Join" : "Check again");
-  interactive(join, { kind: "secondary", label: `Join ${server.host}` });
-  card.append(join);
+  const checkLine = el("div", "server-check");
+  interactive(join, {
+    kind: "secondary",
+    label: `Join ${server.host}`,
+    onActivate: () => {
+      // The check runs against the real server before anything is joined, and says
+      // plainly when this instance's version is not the one the server runs.
+      if (!inTauri()) {
+        checkLine.textContent = "The Rust side is not running in this window, so the check cannot run here.";
+        return;
+      }
+      checkLine.textContent = "Checking…";
+      api
+        .serverCheck(server.host, state.selectedVersion)
+        .then((result) => {
+          checkLine.textContent = result.message;
+          checkLine.classList.toggle("bad", !result.matches);
+        })
+        .catch((error) => {
+          checkLine.textContent = String(error instanceof Error ? error.message : error);
+          checkLine.classList.add("bad");
+        });
+    },
+  });
+  card.append(checkLine, join);
   interactive(card, { kind: "card", label: `${server.host}, ${server.online ? "online" : "offline"}` });
   return card;
 }
@@ -895,8 +961,40 @@ function profile(): HTMLElement {
     data.appendChild(row);
   });
 
+  const backupList = el("div", "settings-list");
+  if (state.backups.length) {
+    state.backups.slice(0, 4).forEach((backup) => {
+      const row = el("div", "settings-row");
+      const size = `${(backup.bytes / (1024 * 1024)).toFixed(1)} MB`;
+      row.append(el("div", "settings-title", backup.world),
+        el("div", "settings-value", size));
+      const restore = el("button", "button", "Restore");
+      interactive(restore, {
+        kind: "secondary",
+        label: `Restore ${backup.world}`,
+        onActivate: () => {
+          const instance = state.instances[0];
+          if (!instance) return;
+          restore.textContent = "Restoring…";
+          api
+            .restoreBackup(instance.id, backup.id)
+            .then((message) => { restore.textContent = message; })
+            .catch((error) => { restore.textContent = String(error instanceof Error ? error.message : error); });
+        },
+      });
+      row.append(restore);
+      backupList.appendChild(row);
+    });
+  } else {
+    const row = el("div", "settings-row");
+    row.append(el("div", "settings-title", "No backup yet"),
+      el("div", "settings-value", "AClient copies the world before each launch"));
+    backupList.appendChild(row);
+  }
+
   const right = el("div", "settings-col");
-  right.append(el("h2", "col-title", "Equipped"), wornList,
+  right.append(el("h2", "col-title", "World backups"), backupList,
+    el("h2", "col-title", "Equipped"), wornList,
     el("h2", "col-title", "Sign-in"), signIn,
     el("h2", "col-title", "Your data"), data);
 
