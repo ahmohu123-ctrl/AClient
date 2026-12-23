@@ -129,6 +129,62 @@ function solidBox(size: Size, pos: Point3, colour: string): Quad[] {
   return boxQuads(box).map((quad) => ({ ...quad, uv: [0, 0, 0, 0], tint: colour }));
 }
 
+type Rect = { x0: number; x1: number; z0: number; z1: number };
+
+/**
+ * A six-sided solid whose top can differ from its bottom: a spike, a feather, a flared
+ * cape. Every face's outward direction is worked out from the shape itself, so a
+ * tapered box is lit and culled exactly like a plain one.
+ */
+function taper(bottom: Rect, top: Rect, y0: number, y1: number, colour: string): Quad[] {
+  const corner = (rect: Rect, y: number): Vec[] => [
+    [rect.x0, y, rect.z0],
+    [rect.x1, y, rect.z0],
+    [rect.x1, y, rect.z1],
+    [rect.x0, y, rect.z1],
+  ];
+  const [b00, b10, b11, b01] = corner(bottom, y0);
+  const [t00, t10, t11, t01] = corner(top, y1);
+  const centre: Vec = [
+    (bottom.x0 + bottom.x1 + top.x0 + top.x1) / 4,
+    (y0 + y1) / 2,
+    (bottom.z0 + bottom.z1 + top.z0 + top.z1) / 4,
+  ];
+  const faces: Vec[][] = [
+    [t01, t11, b11, b01],
+    [t10, t00, b00, b10],
+    [t11, t10, b10, b11],
+    [t00, t01, b01, b00],
+    [t00, t10, t11, t01],
+    [b01, b11, b10, b00],
+  ];
+  return faces.map((points) => {
+    const [a, b, c] = points;
+    const u: Vec = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+    const v: Vec = [c[0] - b[0], c[1] - b[1], c[2] - b[2]];
+    let normal: Vec = [
+      u[1] * v[2] - u[2] * v[1],
+      u[2] * v[0] - u[0] * v[2],
+      u[0] * v[1] - u[1] * v[0],
+    ];
+    const length = Math.hypot(...normal) || 1;
+    normal = [normal[0] / length, normal[1] / length, normal[2] / length];
+    const middle: Vec = [
+      (points[0][0] + points[1][0] + points[2][0] + points[3][0]) / 4,
+      (points[0][1] + points[1][1] + points[2][1] + points[3][1]) / 4,
+      (points[0][2] + points[1][2] + points[2][2] + points[3][2]) / 4,
+    ];
+    const outward = (middle[0] - centre[0]) * normal[0]
+      + (middle[1] - centre[1]) * normal[1]
+      + (middle[2] - centre[2]) * normal[2];
+    if (outward < 0) normal = [-normal[0], -normal[1], -normal[2]];
+    const shade = 0.6 + 0.3 * Math.max(0, normal[1]) + 0.08 * Math.abs(normal[2]);
+    return { points, normal, uv: [0, 0, 0, 0], shade, tint: colour };
+  });
+}
+
+const rect = (x0: number, x1: number, z0: number, z1: number): Rect => ({ x0, x1, z0, z1 });
+
 export type Worn = { slot: string; art: string };
 
 type ModelOptions = {
@@ -152,23 +208,51 @@ function cosmeticQuads(worn: Worn[]): Quad[] {
   for (const item of worn) {
     const colour = COSMETIC_COLOURS[item.art] ?? "#8ffcff";
     if (item.art === "crown") {
-      quads.push(...solidBox([9.5, 3, 9.5], [-4.75, 32.2, -4.75], colour));
-      quads.push(...solidBox([1.6, 1.6, 1.6], [-0.8, 34.2, -5.4], "#8ffcff"));
+      // A band around the head, a bright rim, and five spikes standing on the rim in a
+      // ring - one front, one back, one each side, one centre - of different heights.
+      quads.push(...taper(rect(-4.9, 4.9, -4.9, 4.9), rect(-4.7, 4.7, -4.7, 4.7), 32.1, 33.4, colour));
+      quads.push(...taper(rect(-5.0, 5.0, -5.0, 5.0), rect(-5.0, 5.0, -5.0, 5.0), 33.4, 33.9, "#c9a6ff"));
+      const spikes: [number, number, number][] = [
+        [0, 0, 5.2], [-3.7, 0, 3.4], [3.7, 0, 3.4], [0, -3.7, 3.0], [0, 3.7, 2.6],
+      ];
+      for (const [x, z, height] of spikes) {
+        quads.push(...taper(
+          rect(x - 0.95, x + 0.95, z - 0.95, z + 0.95),
+          rect(x - 0.45, x + 0.45, z - 0.45, z + 0.45),
+          33.9, 33.9 + height, "#b98cff"));
+      }
+      quads.push(...solidBox([1.5, 1.5, 1.5], [-0.75, 33.2, -5.4], "#8ffcff"));
     } else if (item.art === "halo") {
-      quads.push(...solidBox([8, 0.6, 8], [-4, 37.4, -4], colour));
+      quads.push(...solidBox([8, 0.5, 8], [-4, 37.6, -4], colour));
     } else if (item.art === "lantern") {
-      quads.push(...solidBox([2.4, 3, 2.4], [5.4, 27.5, -1.2], colour));
+      quads.push(...solidBox([2.2, 2.6, 2.2], [5.2, 27.4, -1.1], "#2b3a4b"));
+      quads.push(...solidBox([1.5, 1.7, 1.5], [5.55, 27.8, -0.75], colour));
     } else if (item.art === "wings") {
-      // Two plates a side, the outer one lower and further back, so the pair reads as
-      // wings from the front and the side rather than as one flat panel.
-      quads.push(...solidBox([1.4, 15, 6.5], [-9.2, 15, -6], colour));
-      quads.push(...solidBox([1.4, 15, 6.5], [7.8, 15, -6], colour));
-      quads.push(...solidBox([1.2, 8, 4.5], [-9.8, 9.5, -7], "#57f7f9"));
-      quads.push(...solidBox([1.2, 8, 4.5], [8.6, 9.5, -7], "#57f7f9"));
+      // Three feathers a side rooted at the upper back and sweeping out and back, each
+      // tapered, so from the front they rise behind the shoulders rather than beside
+      // the hands.
+      for (const side of [-1, 1] as const) {
+        const root = side * 2.0;
+        const feathers: [number, number, number, number][] = [
+          [1.2, 4.8, 24.4, 31.4],
+          [2.0, 6.6, 19.6, 28.4],
+          [2.8, 8.4, 15.4, 24.4],
+        ];
+        for (const [near, far, yLow, yHigh] of feathers) {
+          const nearX = root + side * near;
+          const farX = root + side * far;
+          quads.push(...taper(
+            rect(nearX - 0.9, nearX + 0.9, -4.4, -1.6),
+            rect(farX - 0.5, farX + 0.5, -6.8, -4.4),
+            yLow, yHigh, colour));
+        }
+      }
     } else if (item.art === "cape") {
-      quads.push(...solidBox([8.4, 15, 0.8], [-4.2, 9, -3.2], colour));
+      // From the shoulders to the knees, wider than the body and flared, so its edges
+      // show from the front as well as the back.
+      quads.push(...taper(rect(-7.6, 7.6, -4.6, -3.6), rect(-5.4, 5.4, -3.6, -2.9), 5.4, 24.4, colour));
     } else if (item.art === "cloak") {
-      quads.push(...solidBox([8.8, 17, 0.9], [-4.4, 7, -3.4], colour));
+      quads.push(...taper(rect(-8.2, 8.2, -4.8, -3.7), rect(-5.6, 5.6, -3.7, -3.0), 3.4, 24.6, colour));
     }
   }
   return quads;
@@ -319,7 +403,8 @@ export function playerModel(options: ModelOptions): HTMLCanvasElement {
     skin: null,
     oldLayout: false,
     worn: options.worn,
-    yaw: -0.5,
+    // About twenty degrees off dead-on, so the depth reads at rest.
+    yaw: -0.35,
     pitch: -0.12,
     dragging: false,
     lastX: 0,
