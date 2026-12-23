@@ -208,7 +208,9 @@ fn resolve_value(raw: &str, installer: &Installer, temp: &Path) -> Result<String
     if let Some(inner) = trimmed.strip_prefix('[').and_then(|rest| rest.strip_suffix(']')) {
         let target = version::library_path(inner)?;
         if let Some(parent) = target.parent() {
-            std::fs::create_dir_all(parent)?;
+            std::fs::create_dir_all(paths::long(parent)).map_err(|error| {
+                Error::msg(format!("cannot create {}: {error}", parent.display()))
+            })?;
         }
         return Ok(target.to_string_lossy().to_string());
     }

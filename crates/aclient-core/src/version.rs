@@ -584,8 +584,10 @@ fn mirror_natives(natives_dir: &Path) -> Result<()> {
 }
 
 fn extract_natives(archive: &Path, target: &Path) -> Result<()> {
-    std::fs::create_dir_all(target)?;
-    let file = std::fs::File::open(archive)?;
+    std::fs::create_dir_all(paths::long(target))
+        .map_err(|error| Error::msg(format!("cannot create {}: {error}", target.display())))?;
+    let file = std::fs::File::open(archive)
+        .map_err(|error| Error::msg(format!("cannot open {}: {error}", archive.display())))?;
     let mut zip = zip::ZipArchive::new(file)?;
     for index in 0..zip.len() {
         let mut entry = zip.by_index(index)?;
@@ -594,7 +596,9 @@ fn extract_natives(archive: &Path, target: &Path) -> Result<()> {
             continue;
         }
         let destination = target.join(name.file_name().unwrap_or_default());
-        let mut out = std::fs::File::create(destination)?;
+        let mut out = std::fs::File::create(paths::long(&destination)).map_err(|error| {
+            Error::msg(format!("cannot write {}: {error}", destination.display()))
+        })?;
         std::io::copy(&mut entry, &mut out)?;
     }
     Ok(())

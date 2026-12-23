@@ -433,8 +433,13 @@ jobs:
           }
           if (-not $game) { throw "the game window is not open" }
           Write-Host "Game window: $($game.ProcessName) '$($game.MainWindowTitle)'"
+          # The window exists before the title screen has drawn, and a click on a window
+          # that is still loading does nothing, so it is given time and focus first.
+          Start-Sleep -Seconds 20
+          Add-Type -AssemblyName Microsoft.VisualBasic
+          [Microsoft.VisualBasic.Interaction]::AppActivate($game.Id) | Out-Null
           [GameWindow]::SetForegroundWindow($game.MainWindowHandle) | Out-Null
-          Start-Sleep -Seconds 2
+          Start-Sleep -Seconds 3
           $rect = New-Object GameWindow+RECT
           [GameWindow]::GetWindowRect($game.MainWindowHandle, [ref]$rect) | Out-Null
           $w = $rect.Right - $rect.Left
@@ -443,9 +448,15 @@ jobs:
           $clickY = $rect.Top + [int]($h * 0.484)
           [GameWindow]::SetCursorPos($clickX, $clickY) | Out-Null
           Start-Sleep -Milliseconds 300
-          [GameWindow]::mouse_event(0x02, 0, 0, 0, [UIntPtr]::Zero)
-          Start-Sleep -Milliseconds 120
-          [GameWindow]::mouse_event(0x04, 0, 0, 0, [UIntPtr]::Zero)
+          # Twice: the first click can only raise the window, the second lands on the button.
+          for ($click = 0; $click -lt 2; $click++) {
+            [GameWindow]::SetCursorPos($clickX, $clickY) | Out-Null
+            Start-Sleep -Milliseconds 250
+            [GameWindow]::mouse_event(0x02, 0, 0, 0, [UIntPtr]::Zero)
+            Start-Sleep -Milliseconds 150
+            [GameWindow]::mouse_event(0x04, 0, 0, 0, [UIntPtr]::Zero)
+            Start-Sleep -Milliseconds 600
+          }
           Write-Host "Clicked Play Demo World at $clickX,$clickY in $w x $h"
           Start-Sleep -Seconds 60
           [System.Windows.Forms.SendKeys]::SendWait("{ESC}")
