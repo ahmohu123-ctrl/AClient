@@ -87,12 +87,19 @@ jobs:
             [NativeWindow]::ShowWindow($handle, 3) | Out-Null
             Start-Sleep -Seconds 3
 
-            $bitmap = New-Object System.Drawing.Bitmap $screen.Width, $screen.Height
-            $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
-            $graphics.CopyFromScreen($screen.X, $screen.Y, 0, 0, (New-Object System.Drawing.Size $screen.Width, $screen.Height))
             $file = if ($name -eq "Home") { "$PWD\aclient-window.png" } else { "$PWD\aclient-window-$name.png" }
-            $bitmap.Save($file, [System.Drawing.Imaging.ImageFormat]::Png)
-            $graphics.Dispose(); $bitmap.Dispose()
+            # The webview can be black for a moment after the window is maximised, so a
+            # shot that is nearly one flat colour is retaken rather than shipped.
+            for ($attempt = 1; $attempt -le 4; $attempt++) {
+              $bitmap = New-Object System.Drawing.Bitmap $screen.Width, $screen.Height
+              $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+              $graphics.CopyFromScreen($screen.X, $screen.Y, 0, 0, (New-Object System.Drawing.Size $screen.Width, $screen.Height))
+              $bitmap.Save($file, [System.Drawing.Imaging.ImageFormat]::Png)
+              $graphics.Dispose(); $bitmap.Dispose()
+              if ((Get-Item $file).Length -gt 40000) { break }
+              Write-Host "  $name came out blank (attempt $attempt); waiting for the window to paint"
+              Start-Sleep -Seconds 4
+            }
             Write-Host "Photographed $name -> $file"
           }
 

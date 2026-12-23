@@ -954,7 +954,7 @@ body {
   min-height: 0;
   overflow-y: auto;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(202px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(184px, 1fr));
   align-content: start;
   gap: 12px;
   padding-right: 4px;
@@ -964,8 +964,8 @@ body {
 .cosmetic-card {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 10px 12px 11px;
+  gap: 10px;
+  padding: 12px 13px 13px;
   border-radius: 12px;
   border: 1px solid rgba(255, 255, 255, 0.07);
   background: linear-gradient(180deg, rgba(23, 34, 46, 0.9), rgba(15, 22, 31, 0.9));
@@ -976,13 +976,13 @@ body {
 .cosmetic-card.worn { border-color: rgba(87, 247, 249, 0.55); }
 
 .cosmetic-art {
-  height: 84px;
+  height: 124px;
   display: grid;
   place-items: center;
 }
-.cosmetic-art svg { width: 88px; height: 66px; }
+.cosmetic-art svg { width: 118px; height: 92px; }
 
-.cosmetic-foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; }
+.cosmetic-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .cosmetic-info { min-width: 0; display: flex; flex-direction: column; gap: 5px; }
 .cosmetic-name { font-size: 13px; font-weight: 650; overflow-wrap: anywhere; }
 .cosmetic-tier {

@@ -813,10 +813,11 @@ function cosmetics(): HTMLElement {
       const art = el("div", "cosmetic-art");
       art.innerHTML = cosmeticArt(item.art);
 
+      // His card: the name gets its own full-width line, then the tier chip and the
+      // button share the line under it, so a two-word name never wraps.
+      const name = el("div", "cosmetic-name", item.name);
       const foot = el("div", "cosmetic-foot");
-      const info = el("div", "cosmetic-info");
-      info.append(el("div", "cosmetic-name", item.name),
-        el("span", `cosmetic-tier tier-${item.tier.toLowerCase()}`, item.tier));
+      foot.append(el("span", `cosmetic-tier tier-${item.tier.toLowerCase()}`, item.tier));
 
       const button = el("button", "cosmetic-equip" + (isWorn(item) ? " on" : ""),
         isWorn(item) ? "Equipped" : "Equip");
@@ -833,8 +834,8 @@ function cosmetics(): HTMLElement {
         },
       });
 
-      foot.append(info, button);
-      card.append(art, foot);
+      foot.append(button);
+      card.append(art, name, foot);
       interactive(card, { kind: "card", label: item.name });
       grid.appendChild(card);
     });
