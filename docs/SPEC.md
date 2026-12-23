@@ -314,3 +314,38 @@ line says so in amber when the Rust side is not there. The Windows workflow runs
 test after the screenshots: the installed app calls the real commands in order and
 writes each answer into the Home status line, which the runner photographs, so the
 invoke path is proven in the installed app rather than in dev.
+
+## The rail figure is his figure
+
+The player on the pedestal is the real Minecraft model, and its build, size and stance
+are measured from his Cosmetics mockup rather than chosen: the slim build, three-pixel
+arms flush against the torso, the figure sized to the plate (about 1.1 figure-heights
+per plate width), and a three-quarter turn it sways around instead of a full spin,
+because a full turn spends half its time hiding one arm behind the torso. A skin the
+player brings keeps whatever build its own texture declares.
+
+## The in-game menu belongs to AClient
+
+The launcher cannot draw inside Minecraft's window, so the companion mod does. Escape
+opens AClient's own pause menu, laid out from his 37740 mockup: the mark and "ACLIENT /
+GAME PAUSED", the gradient Resume bar, AClient Settings, the Optimizer, a grid of
+Options, Mods, Servers and Advancements, Disconnect, and the version of the running jar.
+Every row does the thing it says. AClient Settings holds only AClient's own two
+switches, saved in the game's config folder, and with the pause menu switched off Escape
+behaves exactly as vanilla. The Optimizer shows the frame rate the game reports and sets
+the game's own view distance; it never claims a boost it did not make. The mod runs
+without the launcher: anything that would need the launcher is not drawn.
+
+## A proof is a photograph from inside the game
+
+A menu is not done when it compiles. The Windows workflow builds the companion jar,
+installs it into the instance the launcher made, launches the game, presses Escape and
+photographs the pause menu, then opens the Optimizer and photographs that too. Those two
+pictures are the proof, and the step can never fail the launcher build.
+
+## Windows long paths
+
+NeoForge's installer writes library paths that pass 260 characters under the app's data
+folder, and Windows then fails with "the filename or extension is too long". The file
+operations that go deep use the extended-length path form on Windows. The data folder
+stays where the player expects it.
