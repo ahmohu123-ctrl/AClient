@@ -483,10 +483,10 @@ function draw(model: Live) {
   ctx.clearRect(0, 0, width, height);
 
   // The model is 40 units tall (feet at 0, halo above 38); fit it with a margin.
-  const scale = Math.min(height / 47, width / 31);
+  const scale = Math.min(height / 41, width / 26);
   const centreX = width / 2;
   // The feet sit on the pedestal: the model is 40 units tall with the halo above it.
-  const groundY = height * 0.86;
+  const groundY = height * 0.94;
 
   // The stage his panel draws: a beam of light rising from a neon hexagon, with the
   // figure lit from below by it.
