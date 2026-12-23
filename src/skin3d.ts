@@ -161,19 +161,19 @@ function panel(poly: [number, number][], z: number, thickness: number, colour: s
   return out;
 }
 
-/** A bar from one point to another in the x-y plane: a bone, a vein, a spar. */
-function bar(from: [number, number], to: [number, number], width: number, z: number, colour: string, glow?: string): Quad[] {
+/** A spar that narrows from one end to the other: the bones of the wings. */
+function spar(from: [number, number], to: [number, number], w1: number, w2: number, z: number, colour: string, glow?: string): Quad[] {
   const dx = to[0] - from[0];
   const dy = to[1] - from[1];
   const length = Math.hypot(dx, dy) || 1;
-  const nx = (-dy / length) * (width / 2);
-  const ny = (dx / length) * (width / 2);
+  const nx = (-dy / length) / 2;
+  const ny = (dx / length) / 2;
   return panel([
-    [from[0] + nx, from[1] + ny],
-    [to[0] + nx, to[1] + ny],
-    [to[0] - nx, to[1] - ny],
-    [from[0] - nx, from[1] - ny],
-  ], z, 0.25, colour, glow);
+    [from[0] + nx * w1, from[1] + ny * w1],
+    [to[0] + nx * w2, to[1] + ny * w2],
+    [to[0] - nx * w2, to[1] - ny * w2],
+    [from[0] - nx * w1, from[1] - ny * w1],
+  ], z, 0.32, colour, glow);
 }
 
 function solidBox(size: Size, pos: Point3, colour: string): Quad[] {
@@ -267,29 +267,29 @@ function cosmeticQuads(worn: Worn[]): Quad[] {
       // A circlet, as his picture draws it: a wide band sitting low on the hair, a bright
       // rim, and small jewel points, cyan and purple mixed, barely wider than the head.
       const plates: [number, number, number, number][] = [
-        [-4.5, 4.5, 4.0, 4.5],
-        [-4.5, 4.5, -4.5, -4.0],
-        [4.0, 4.5, -4.5, 4.5],
-        [-4.5, -4.0, -4.5, 4.5],
+        [-4.15, 4.15, 3.75, 4.2],
+        [-4.15, 4.15, -4.2, -3.75],
+        [3.75, 4.2, -4.2, 4.2],
+        [-4.2, -3.75, -4.2, 4.2],
       ];
       for (const [x0, x1, z0, z1] of plates) {
-        quads.push(...taper(rect(x0, x1, z0, z1), rect(x0, x1, z0, z1), 31.8, 33.4, "#6a4bd8"));
+        quads.push(...taper(rect(x0, x1, z0, z1), rect(x0, x1, z0, z1), 31.4, 33.2, "#6a4bd8"));
       }
       for (const [x0, x1, z0, z1] of plates) {
-        quads.push(...taper(rect(x0, x1, z0, z1), rect(x0, x1, z0, z1), 33.4, 33.9, NEON));
+        quads.push(...taper(rect(x0, x1, z0, z1), rect(x0, x1, z0, z1), 33.2, 33.7, NEON));
         for (const quad of quads.slice(-6)) quad.glow = "rgba(87, 247, 249, 0.6)";
       }
       // Jewels: small points around the band, cyan and purple alternating.
       const jewels: [number, number, number][] = [
-        [0, 4.2, 1.5], [0, -4.2, 1.4], [4.2, 0, 1.4], [-4.2, 0, 1.4],
-        [3.0, 3.0, 1.2], [-3.0, 3.0, 1.2], [3.0, -3.0, 1.1], [-3.0, -3.0, 1.1],
+        [0, 3.95, 1.5], [0, -3.95, 1.4], [3.95, 0, 1.4], [-3.95, 0, 1.4],
+        [2.8, 2.8, 1.2], [-2.8, 2.8, 1.2], [2.8, -2.8, 1.1], [-2.8, -2.8, 1.1],
       ];
       jewels.forEach(([x, z, height], index) => {
         const colour = index % 2 === 0 ? NEON : "#a888ff";
         quads.push(...taper(
-          rect(x - 0.55, x + 0.55, z - 0.55, z + 0.55),
-          rect(x - 0.28, x + 0.28, z - 0.28, z + 0.28),
-          33.9, 33.9 + height, colour));
+          rect(x - 0.7, x + 0.7, z - 0.7, z + 0.7),
+          rect(x - 0.5, x + 0.5, z - 0.5, z + 0.5),
+          33.7, 33.7 + height, colour));
         for (const quad of quads.slice(-6)) quad.glow = index % 2 === 0 ? "rgba(87, 247, 249, 0.6)" : "rgba(168, 136, 255, 0.6)";
       });
         } else if (item.art === "halo") {
@@ -299,42 +299,36 @@ function cosmeticQuads(worn: Worn[]): Quad[] {
       quads.push(...solidBox([1.5, 1.7, 1.5], [5.55, 27.8, -0.75], colour));
     } else if (item.art === "wings") {
       const wingStart = quads.length;
-      // His wings are compact: a short arm off the shoulder, then rounded membrane lobes
-      // hanging below it, lit cyan and teal with a soft glow and a curled tip.
+      // His wings are objects: an arm up and out from the shoulder, four fingers with dark
+      // spines, membrane stretched between them, and tips curling with a magenta glow.
       for (const side of [-1, 1] as const) {
         const z = -4.4;
-        const shoulder: [number, number] = [side * 1.8, 26.8];
-        const wrist: [number, number] = [side * 6.6, 28.2];
-        // The arm, and the leading spar over it.
-        quads.push(...bar(shoulder, wrist, 0.8, z + 0.3, "#241a44"));
-        quads.push(...bar(shoulder, wrist, 0.3, z + 0.5, "#8ffcff", "rgba(87, 247, 249, 0.5)"));
-        // Five lobes along the arm, each a rounded teardrop hanging below it.
-        const along: [number, number][] = [];
-        for (let index = 0; index <= 5; index += 1) {
-          const t = index / 5;
-          along.push([
-            shoulder[0] + (wrist[0] - shoulder[0]) * t + side * 0.35,
-            shoulder[1] + (wrist[1] - shoulder[1]) * t,
-          ]);
+        const shoulder: [number, number] = [side * 1.9, 26.2];
+        const wrist: [number, number] = [side * 6.2, 30.0];
+        quads.push(...spar(shoulder, wrist, 1.1, 0.7, z + 0.25, "#241a44"));
+        quads.push(...spar(shoulder, wrist, 0.45, 0.28, z + 0.45, "#8ffcff", "rgba(87, 247, 249, 0.55)"));
+        const tips: [number, number][] = [
+          [side * 8.0, 31.6],
+          [side * 9.4, 29.4],
+          [side * 9.6, 26.6],
+          [side * 8.6, 24.2],
+        ];
+        // The membrane, one panel between each pair of fingers.
+        for (let index = 0; index < tips.length - 1; index += 1) {
+          quads.push(...panel([wrist, tips[index], tips[index + 1]], z, 0.28, "#2f9fb8"));
+          for (const quad of quads.slice(-6)) quad.glow = "rgba(87, 247, 249, 0.35)";
         }
-        for (let index = 0; index < along.length - 1; index += 1) {
-          const [ax, ay] = along[index];
-          const [bx, by] = along[index + 1];
-          const depth = 4.0 + index * 0.8;
-          const midX = (ax + bx) / 2 + side * (2.6 + index * 0.9);
-          const midY = (ay + by) / 2 - depth;
-          const tip: [number, number] = [bx + side * (2.0 + index * 0.5), by - depth + 0.4];
-          quads.push(...panel([
-            [ax, ay],
-            [bx, by],
-            [midX, midY],
-            [tip[0], tip[1]],
-            [ax + side * 0.5, ay - depth + 0.6],
-          ], z, 0.3, "#2f9fb8"));
-          for (const quad of quads.slice(-6)) quad.glow = "rgba(87, 247, 249, 0.45)";
-          // The lobe's rim, a little brighter than the membrane, curling up at the tip.
-          quads.push(...bar([midX, midY], [tip[0], tip[1]], 0.28, z + 0.25, "#7ef4ff", "rgba(87, 247, 249, 0.6)"));
+        // Fingers: a dark spine with a lit edge, narrowing to the tip.
+        for (const tip of tips) {
+          quads.push(...spar(wrist, tip, 0.85, 0.4, z + 0.35, "#1b1338"));
+          quads.push(...spar(wrist, tip, 0.3, 0.16, z + 0.55, "#57f7f9", "rgba(87, 247, 249, 0.5)"));
+          // The tip curls, and glows magenta the way his do.
+          const out: [number, number] = [tip[0] + side * 0.5, tip[1] - 0.5];
+          quads.push(...spar(tip, out, 0.5, 0.3, z + 0.4, "#d36bff", "rgba(211, 107, 255, 0.7)"));
         }
+        // The trailing edge closes the fan back to the shoulder.
+        quads.push(...panel([wrist, tips[tips.length - 1], shoulder], z, 0.28, "#2a8ba3"));
+        for (const quad of quads.slice(-6)) quad.glow = "rgba(87, 247, 249, 0.3)";
       }
       for (const quad of quads.slice(wingStart)) quad.bias = -4.5;
     } else if (item.art === "cape") {
@@ -434,6 +428,14 @@ function drawStage(
   ctx.strokeStyle = "rgba(138, 92, 255, 0.85)";
   ctx.lineWidth = 3;
   ctx.stroke();
+  // The figure's shadow on the platform, so he stands on it rather than floats.
+  ctx.save();
+  ctx.beginPath();
+  ctx.ellipse(centreX, groundY - 0.5 * scale, 8.4 * scale, 2.6 * scale, 0, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(4, 8, 18, 0.55)";
+  ctx.filter = "blur(4px)";
+  ctx.fill();
+  ctx.restore();
   ctx.shadowColor = "rgba(87, 247, 249, 0.9)";
   ctx.shadowBlur = 14;
   hex(15.4, 0.44);
@@ -505,7 +507,11 @@ function draw(model: Live) {
   drawStage(ctx, centreX, groundY, scale);
 
   const quads: { quad: Quad; depth: number; projected: [number, number][] }[] = [];
-  const all = [...modelBoxes(model.oldLayout).flatMap(boxQuads), ...cosmeticQuads(model.worn)];
+  const seam = (x: number): Quad => ({
+    points: [[x, 24, 2.02], [x, 12, 2.02], [x, 12, -2.02], [x, 24, -2.02]],
+    normal: [0, 0, 1], uv: [0, 0, 0, 0], shade: 0.55, tint: "#0a2b2b",
+  });
+  const all = [...modelBoxes(model.oldLayout).flatMap(boxQuads), seam(4), seam(-4), ...cosmeticQuads(model.worn)];
   for (const quad of all) {
     const rotated = quad.points.map((point) => rotate(point, model.yaw, model.pitch));
     // The face's own outward direction, turned with the model: a face looking away
@@ -725,6 +731,9 @@ export function defaultSkinTexture(): string {
   fill([26, 21, 2, 1], shirtLight);
   fill([44, 20, 4, 1], shirtLight);
   fill([36, 52, 4, 1], shirtLight);
+  // The sleeves end partway down, and the forearms are bare.
+  fill([44, 26, 4, 6], skin);
+  fill([36, 58, 4, 6], skin);
   // Hands and shoes.
   fill([44, 28, 4, 4], skin);
   fill([36, 60, 4, 4], skin);
