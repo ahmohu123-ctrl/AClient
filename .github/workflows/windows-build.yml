@@ -173,13 +173,17 @@ jobs:
 
           # Keep the launcher's own capture and the game's log with the artifact, so
           # the reason is in the evidence and not only in a screenshot.
-          Get-ChildItem "$env:APPDATA\AClient\instances" -Recurse -Include "latest.log","aclient-launch.log" -ErrorAction SilentlyContinue |
+          Get-ChildItem "$env:APPDATA\AClient\instances\*" -Recurse -File -ErrorAction SilentlyContinue |
+            Where-Object { $_.Name -in @("latest.log", "aclient-launch.log") } |
             ForEach-Object {
-              Write-Host "Log: $($_.FullName) $($_.Length) bytes"
+              Write-Host "== $($_.FullName) $($_.Length) bytes"
+              Get-Content $_.FullName -Tail 60 | Write-Host
               $leaf = Split-Path $_.FullName -Leaf
               $parent = Split-Path (Split-Path $_.FullName -Parent) -Leaf
               Copy-Item $_.FullName "$PWD\launch-$parent-$leaf" -Force
             }
+          Write-Host "Java processes:"
+          Get-Process java, javaw -ErrorAction SilentlyContinue | Select-Object Id, ProcessName, StartTime | Write-Host
           Get-Process AClient, java, javaw -ErrorAction SilentlyContinue | Stop-Process -Force
 
       - name: Photograph the crash and backup states from real files

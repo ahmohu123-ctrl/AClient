@@ -207,7 +207,12 @@ fn library_path(name: &str) -> Result<PathBuf> {
 struct FabricProfile {
     #[serde(rename = "mainClass")]
     main_class: String,
+    #[serde(default)]
     libraries: Vec<FabricLibrary>,
+    /// The profile carries its own arguments; `-DFabricMcEmu` in there is how the
+    /// loader is told which class to hand the game to.
+    #[serde(default)]
+    arguments: Option<Arguments>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -226,10 +231,21 @@ pub fn fabric_loader_version() -> Result<String> {
         .send()?
         .error_for_status()?
         .json()?;
-    list.get(0)
-        .and_then(|entry| entry.get("loader"))
-        .and_then(|loader| loader.get("version"))
-        .and_then(|version| version.as_str())
+    // This list puts the version straight on each entry. The game-scoped endpoint
+    // nests it under "loader", so both shapes are accepted rather than trusting one.
+    list.as_array()
+        .and_then(|entries| entries.first())
+        .and_then(|entry| {
+            entry
+                .get("version")
+                .and_then(|version| version.as_str())
+                .or_else(|| {
+                    entry
+                        .get("loader")
+                        .and_then(|loader| loader.get("version"))
+                        .and_then(|version| version.as_str())
+                })
+        })
         .map(str::to_string)
         .ok_or_else(|| Error::msg("Fabric did not list a loader version"))
 }
@@ -341,6 +357,7 @@ pub fn prepare_loaded(summary: &VersionSummary, loader: &str) -> Result<Prepared
             prepared.version_id, loader_version
         );
         let profile: FabricProfile = client.get(&url).send()?.error_for_status()?.json()?;
+        let mut loader_classpath = Vec::new();
         for library in &profile.libraries {
             let target = library_path(&library.name)?;
             let base = library
@@ -349,9 +366,19 @@ pub fn prepare_loaded(summary: &VersionSummary, loader: &str) -> Result<Prepared
                 .unwrap_or_else(|| "https://maven.fabricmc.net/".to_string());
             let relative = maven_path(&library.name)?;
             download(&client, &format!("{base}{relative}"), &target)?;
-            prepared.classpath.push(target);
+            loader_classpath.push(target);
         }
+        // The loader's own libraries lead the class path, the order its profile lists
+        // them in, so its classes win over anything Mojang ships with the same name.
+        loader_classpath.append(&mut prepared.classpath);
+        prepared.classpath = loader_classpath;
         prepared.version.main_class = profile.main_class;
+        if let Some(arguments) = profile.arguments {
+            let mut merged = prepared.version.arguments.take().unwrap_or_default();
+            merged.jvm.extend(arguments.jvm);
+            merged.game.extend(arguments.game);
+            prepared.version.arguments = Some(merged);
+        }
         prepared.loader = Some(format!("fabric {loader_version}"));
     }
     Ok(prepared)
