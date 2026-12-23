@@ -1262,8 +1262,11 @@ load().then(render).catch(render);
     const account = await api.offlineAccount("Player");
     say(`account ${account?.name ?? "refused"}`);
     const version = state.selectedVersion || "1.21.1";
+    // The launch test can be pointed at a loader, so each loader is proved by the
+    // game's own log rather than by the launcher saying it works.
+    const loader = (window as unknown as { __aclientLaunchLoader?: string }).__aclientLaunchLoader ?? "fabric";
     say(`version ${version}`);
-    const id = await api.createInstance(`Launch test ${version}`, version, "fabric");
+    const id = await api.createInstance(`Launch test ${loader} ${version}`, version, loader);
     say(`instance ${id.slice(0, 8)}`);
     const result = await api.launch(id);
     say(`pid ${result.pid}`);

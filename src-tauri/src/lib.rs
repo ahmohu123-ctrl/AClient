@@ -268,9 +268,15 @@ pub fn run() {
             // account, launch, then read the game's own log back.
             if std::env::var("ACLIENT_LAUNCH_TEST").as_deref() == Ok("1") {
                 let handle = app.handle().clone();
+                // Which loader this run proves. Fabric unless the job says otherwise.
+                let loader = std::env::var("ACLIENT_LAUNCH_LOADER").unwrap_or_else(|_| "fabric".to_string());
                 std::thread::spawn(move || {
                     std::thread::sleep(std::time::Duration::from_secs(6));
                     if let Some(window) = tauri::Manager::get_webview_window(&handle, "main") {
+                        let _ = window.eval(&format!(
+                            "window.__aclientLaunchLoader = {:?};",
+                            loader
+                        ));
                         let _ = window.eval("window.__aclientLaunchTest && window.__aclientLaunchTest()");
                     }
                 });
