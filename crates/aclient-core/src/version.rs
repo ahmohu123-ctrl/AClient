@@ -426,7 +426,8 @@ pub fn prepare_loaded(summary: &VersionSummary, loader: &str) -> Result<Prepared
         return Ok(prepared);
     };
 
-    lay_profile(&client, &mut prepared, profile, label)
+    lay_profile(&client, &mut prepared, profile, label)?;
+    Ok(prepared)
 }
 
 const NEOFORGE_MAVEN: &str = "https://maven.neoforged.net/releases";
@@ -480,7 +481,7 @@ fn lay_profile(
     prepared: &mut Prepared,
     profile: LoaderProfile,
     label: String,
-) -> Result<Prepared> {
+) -> Result<()> {
     let mut loader_classpath = Vec::new();
     for library in &profile.libraries {
         if !allowed(&library.rules) {
