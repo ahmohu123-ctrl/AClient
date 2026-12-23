@@ -203,6 +203,47 @@ fn library_path(name: &str) -> Result<PathBuf> {
     Ok(paths::libraries().join(group).join(artifact).join(version).join(file))
 }
 
+#[derive(Debug, Clone, Deserialize)]
+struct FabricProfile {
+    #[serde(rename = "mainClass")]
+    main_class: String,
+    libraries: Vec<FabricLibrary>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+struct FabricLibrary {
+    name: String,
+    url: Option<String>,
+}
+
+const FABRIC_META: &str = "https://meta.fabricmc.net/v2";
+
+/// The newest stable Fabric loader, from Fabric's own metadata.
+pub fn fabric_loader_version() -> Result<String> {
+    let client = http()?;
+    let list: serde_json::Value = client
+        .get(format!("{FABRIC_META}/versions/loader"))
+        .send()?
+        .error_for_status()?
+        .json()?;
+    list.get(0)
+        .and_then(|entry| entry.get("loader"))
+        .and_then(|loader| loader.get("version"))
+        .and_then(|version| version.as_str())
+        .map(str::to_string)
+        .ok_or_else(|| Error::msg("Fabric did not list a loader version"))
+}
+
+fn maven_path(name: &str) -> Result<String> {
+    let parts: Vec<&str> = name.split(':').collect();
+    if parts.len() < 3 {
+        return Err(Error::msg(format!("unexpected library name {name}")));
+    }
+    let group = parts[0].replace('.', "/");
+    let (artifact, version) = (parts[1], parts[2]);
+    Ok(format!("{group}/{artifact}/{version}/{artifact}-{version}.jar"))
+}
+
 /// Everything a version needs to run, downloaded and ready.
 pub struct Prepared {
     pub version_id: String,
@@ -212,6 +253,8 @@ pub struct Prepared {
     pub asset_index: String,
     pub java_major: u32,
     pub version: VersionJson,
+    /// "fabric 0.16.9" once a loader is laid on top of the vanilla version.
+    pub loader: Option<String>,
 }
 
 pub fn prepare(summary: &VersionSummary) -> Result<Prepared> {
@@ -281,7 +324,37 @@ pub fn prepare(summary: &VersionSummary) -> Result<Prepared> {
         asset_index: asset_index.id.clone(),
         java_major,
         version,
+        loader: None,
     })
+}
+
+/// The same preparation, with the instance's loader laid on top. Fabric's own
+/// profile supplies the main class and its libraries, which are downloaded from
+/// Fabric's maven next to Mojang's.
+pub fn prepare_loaded(summary: &VersionSummary, loader: &str) -> Result<Prepared> {
+    let mut prepared = prepare(summary)?;
+    if loader.eq_ignore_ascii_case("fabric") {
+        let client = http()?;
+        let loader_version = fabric_loader_version()?;
+        let url = format!(
+            "{FABRIC_META}/versions/loader/{}/{}/profile/json",
+            prepared.version_id, loader_version
+        );
+        let profile: FabricProfile = client.get(&url).send()?.error_for_status()?.json()?;
+        for library in &profile.libraries {
+            let target = library_path(&library.name)?;
+            let base = library
+                .url
+                .clone()
+                .unwrap_or_else(|| "https://maven.fabricmc.net/".to_string());
+            let relative = maven_path(&library.name)?;
+            download(&client, &format!("{base}{relative}"), &target)?;
+            prepared.classpath.push(target);
+        }
+        prepared.version.main_class = profile.main_class;
+        prepared.loader = Some(format!("fabric {loader_version}"));
+    }
+    Ok(prepared)
 }
 
 fn extract_natives(archive: &Path, target: &Path) -> Result<()> {

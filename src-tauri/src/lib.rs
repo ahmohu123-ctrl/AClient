@@ -148,7 +148,8 @@ fn instance_launch(state: State<AppState>, id: String) -> Result<serde_json::Val
     let backups = features::backup_worlds(&instance.id, &instance_dir)
         .map_err(|error| error.to_string())?;
 
-    let prepared = version::prepare(&summary).map_err(|error| error.to_string())?;
+    let prepared = version::prepare_loaded(&summary, &instance.loader)
+        .map_err(|error| error.to_string())?;
     // The runtime this version needs, downloaded into AClient's own folder when the
     // machine does not have it.
     let runtime = java::ensure_for(prepared.java_major).map_err(|error| error.to_string())?;
@@ -162,6 +163,7 @@ fn instance_launch(state: State<AppState>, id: String) -> Result<serde_json::Val
         "pid": child.id(),
         "java": plan.program,
         "version": prepared.version_id,
+        "loader": prepared.loader,
         "assets_downloaded": version::download_assets(&prepared.asset_index).map_err(|error| error.to_string())?,
         "worlds_backed_up": backups.len(),
     }))

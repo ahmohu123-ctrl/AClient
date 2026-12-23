@@ -20,7 +20,10 @@ export type LaunchResult = {
   pid: number;
   java: string;
   version: string;
+  /** "fabric 0.16.9" once the loader is laid on top of the vanilla version. */
+  loader?: string | null;
   assets_downloaded: number;
+  worlds_backed_up?: number;
 };
 
 /** True inside the packaged app (or `tauri dev`), false in a plain browser. */
