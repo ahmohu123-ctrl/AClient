@@ -72,25 +72,20 @@ jobs:
           Start-Sleep -Seconds 15
           if ($app.HasExited) { throw "AClient exited with code $($app.ExitCode)" }
 
-          # The runner's screen is small (1024x768). Size the window to fit it so the
-          # whole window is on screen and nothing is cut off by the desktop edge.
+          # The runner's screen is small (1024x768) and its DWM frame bleeds a few
+          # pixels past the window rect, which drags a neighbouring window into the
+          # shot. Maximise instead and photograph the working area the window fills:
+          # the whole app, nothing else.
           $screen = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
           $handle = (Get-Process -Id $app.Id).MainWindowHandle
-          $width = [Math]::Min(1344, $screen.Width - 8)
-          $height = [Math]::Min(756, $screen.Height - 8)
-          [NativeWindow]::ShowWindow($handle, 9) | Out-Null
-          [NativeWindow]::SetWindowPos($handle, [IntPtr]::Zero, $screen.X, $screen.Y, $width, $height, 0x0040) | Out-Null
+          [NativeWindow]::ShowWindow($handle, 3) | Out-Null
           Start-Sleep -Seconds 4
 
-          $rect = New-Object NativeWindow+RECT
-          [NativeWindow]::GetWindowRect($handle, [ref]$rect) | Out-Null
-          $w = $rect.Right - $rect.Left
-          $h = $rect.Bottom - $rect.Top
-          Write-Host "Window rect: $($rect.Left),$($rect.Top) ${w}x${h}"
+          Write-Host "Window rect: $($screen.Width)x$($screen.Height) at $($screen.X),$($screen.Y)"
 
-          $bitmap = New-Object System.Drawing.Bitmap $w, $h
+          $bitmap = New-Object System.Drawing.Bitmap $screen.Width, $screen.Height
           $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
-          $graphics.CopyFromScreen($rect.Left, $rect.Top, 0, 0, (New-Object System.Drawing.Size $w, $h))
+          $graphics.CopyFromScreen($screen.X, $screen.Y, 0, 0, (New-Object System.Drawing.Size $screen.Width, $screen.Height))
           $bitmap.Save("$PWD\aclient-window.png", [System.Drawing.Imaging.ImageFormat]::Png)
           $graphics.Dispose(); $bitmap.Dispose()
 

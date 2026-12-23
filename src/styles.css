@@ -321,9 +321,10 @@ body {
   line-height: 1.3;
   color: rgba(206, 219, 232, 0.72);
   text-shadow: 0 1px 8px rgba(0, 0, 0, 0.75);
-  white-space: nowrap;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 /* Each card keeps its own art when the player has no screenshot yet, so the row
