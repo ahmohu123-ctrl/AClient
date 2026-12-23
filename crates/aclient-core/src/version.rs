@@ -201,7 +201,12 @@ fn library_path(name: &str) -> Result<PathBuf> {
     let group = parts[0].replace('.', "/");
     let artifact = parts[1];
     let version = parts[2];
-    let file = format!("{artifact}-{version}.jar");
+    // A classifier is part of the file name, and getting that wrong leaves a jar the
+    // game never finds.
+    let file = match parts.get(3) {
+        Some(classifier) => format!("{artifact}-{version}-{classifier}.jar"),
+        None => format!("{artifact}-{version}.jar"),
+    };
     Ok(paths::libraries().join(group).join(artifact).join(version).join(file))
 }
 
@@ -290,6 +295,7 @@ pub fn prepare(summary: &VersionSummary) -> Result<Prepared> {
         .ok_or_else(|| Error::msg("this version has no client download"))?;
     download(&client, &client_download.url, &client_jar)?;
 
+    let natives_dir = paths::versions().join(&version.id).join("natives");
     let mut classpath = Vec::new();
     for library in version.libraries.iter().filter(|library| allowed(&library.rules)) {
         let Some(downloads) = &library.downloads else { continue };
@@ -297,7 +303,14 @@ pub fn prepare(summary: &VersionSummary) -> Result<Prepared> {
         if let Some(artifact) = &downloads.artifact {
             let target = library_path(&library.name)?;
             download(&client, &artifact.url, &target)?;
-            classpath.push(target);
+            // From 1.19 on, the native libraries are not a separate "natives" map: each
+            // one is its own library with a natives-<os> classifier. Those jars belong on
+            // the library path unpacked, not on the class path.
+            if library.name.split(':').nth(3).is_some_and(|classifier| classifier.starts_with("natives")) {
+                extract_natives(&target, &natives_dir)?;
+            } else {
+                classpath.push(target);
+            }
         }
 
         // Native libraries are shipped as classifiers and unpacked into the version
@@ -315,7 +328,7 @@ pub fn prepare(summary: &VersionSummary) -> Result<Prepared> {
                 if let Some(artifact) = classifiers.get(&key) {
                     let target = library_path(&format!("{}:{}", library.name, key))?;
                     download(&client, &artifact.url, &target)?;
-                    extract_natives(&target, &paths::versions().join(&version.id).join("natives"))?;
+                    extract_natives(&target, &natives_dir)?;
                 }
             }
         }
