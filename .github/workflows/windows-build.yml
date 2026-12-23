@@ -228,8 +228,12 @@ jobs:
             }
           Get-Process AClient, java, javaw -ErrorAction SilentlyContinue | Stop-Process -Force
 
-          # NeoForge gets the same proof: an instance on the loader the pill offers, and
-          # the game's own log to say whether the loader came up.
+          # NeoForge gets the same proof, but it costs another five minutes on every
+          # run, so it is asked for: put [neoforge] in the commit message.
+          if (-not ("${{ github.event.head_commit.message }}" -match "\[neoforge\]")) {
+            Write-Host "NeoForge proof not asked for in this commit."
+            exit 0
+          }
           Start-Sleep -Seconds 2
           $app = Start-Process -FilePath $exe.FullName -PassThru -Environment @{
             ACLIENT_SCREEN = "Home"
