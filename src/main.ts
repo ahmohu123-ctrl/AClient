@@ -13,8 +13,7 @@ import stageArt from "./art/stage-default.svg?url";
 import { interactive, rovingGroup } from "./interaction";
 import { screenChange } from "./vfx";
 import { api, inTauri, type Instance } from "./api";
-import { playerModel } from "./skin3d";
-import { cosmeticRender, player3d } from "./player3d";
+import { cosmeticRender } from "./player3d";
 
 type McVersion = { id: string; type: string; releaseTime: string };
 type ModHit = {
@@ -1239,23 +1238,16 @@ function profile(): HTMLElement {
 // ---------------------------------------------------------------- shell
 
 function characterPanel(): HTMLElement {
+  // The rail carries the account, not a figure. It was asked for plainly: no model,
+  // no flat stand-in, no empty frame where one used to be. So the rail opens on who is
+  // signed in, the control that sets the skin, and then the friends list.
   const character = el("div", "character");
-  const stage = el("div", "character-stage");
-  // The figure wears whatever is equipped in the wardrobe, on every screen.
-  // The figure is a real box model now: it wears the equipped cosmetics in 3D and
-  // turns, so it reads as a model rather than a picture.
-  const worn = ["Head", "Back", "Cape"]
-    .map((slot) => COSMETICS.find((c) => state.worn[slot] === c.id))
-    .filter(Boolean)
-    .map((c) => ({ slot: (c as Cosmetic).slot, art: (c as Cosmetic).art }));
-  // The rail figure is the three.js model. The 2D figure is only the fallback for a
-  // machine where WebGL is not available at all.
-  stage.append(player3d({ skin: state.skin, worn }) ?? playerModel({ skin: state.skin, worn }));
-
+  const head = el("div", "character-head");
+  head.append(el("span", "character-label", "Player"));
   const name = el("div", "character-name", state.account.name);
   const note = el("div", "character-note",
-    state.skin ? "Your skin" : "Default figure · choose a PNG to use your own skin");
-  character.append(stage, name, note);
+    state.skin ? "Your own skin is set" : "No skin file yet · a PNG is all it takes");
+  character.append(head, name, note);
 
   const picker = el("input", "skin-input") as HTMLInputElement;
   picker.type = "file";
@@ -1277,12 +1269,72 @@ function characterPanel(): HTMLElement {
   return character;
 }
 
+/// The rail's instance block: the ones he launched most recently, each with the
+/// version and loader it really has and a button that starts that one. A launcher
+/// with no history yet shows the newest instance instead and says nothing about the
+/// history, because an empty list is not information he asked for.
+function recentInstances(): HTMLElement {
+  const block = el("div", "rail-block");
+  const head = el("div", "rail-head");
+  head.append(el("span", "rail-title", "Recent instances"));
+  block.append(head);
+
+  const note = el("div", "rail-note");
+  const started = [...state.instances]
+    .filter((instance) => instance.last_played)
+    .sort((a, b) => String(b.last_played).localeCompare(String(a.last_played)))
+    .slice(0, 3);
+  const shown = started.length > 0 ? started : state.instances.slice(0, 1);
+
+  if (shown.length === 0) {
+    block.append(el("div", "rail-empty", "No instance yet. Create one from the Play button."));
+    return block;
+  }
+
+  shown.forEach((instance) => {
+    const row = el("div", "rail-row");
+    const text = el("div", "rail-row-text");
+    text.append(
+      el("div", "rail-row-name", instance.name),
+      el("div", "rail-row-meta", `${instance.version} · ${instance.loader || "vanilla"}`),
+    );
+    const play = el("button", "rail-play", "");
+    play.innerHTML = `<svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M3 2l7 4-7 4z" fill="currentColor"/></svg>`;
+    play.title = `Play ${instance.name}`;
+    play.setAttribute("aria-label", `Play ${instance.name}`);
+    interactive(play, {
+      kind: "primary",
+      label: `Play ${instance.name}`,
+      onActivate: () => {
+        void (async () => {
+          play.classList.add("busy");
+          note.textContent = `Starting ${instance.name}…`;
+          try {
+            const result = await api.launch(instance.id);
+            play.classList.remove("busy");
+            note.textContent = `${instance.name} is running (pid ${result.pid}).`;
+          } catch (error) {
+            play.classList.remove("busy");
+            note.textContent = error instanceof Error ? error.message : String(error);
+          }
+        })();
+      },
+    });
+    row.append(text, play);
+    interactive(row, { kind: "card", label: `${instance.name}, ${instance.version}, ${instance.loader || "vanilla"}` });
+    block.append(row);
+  });
+
+  block.append(note);
+  return block;
+}
+
 function panelFor(_screen: Screen): HTMLElement | null {
   // His Mods Manager has no right rail in the launcher: the grid owns the whole
   // window. An empty panel is dead space, so Mods returns none.
   if (_screen === "Mods") return null;
   const panel = el("aside", "panel");
-  panel.append(characterPanel());
+  panel.append(characterPanel(), recentInstances());
 
   const friends = el("div", "friends");
   const head = el("div", "friends-head");

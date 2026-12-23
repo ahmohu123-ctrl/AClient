@@ -380,7 +380,8 @@ body {
 /* ------------------------------------------------------------------ panel */
 
 .panel {
-  /* His rail is a lit blue-grey panel, not black: the figure stands on it. */
+  /* His rail is a lit blue-grey panel. It carries the account and the friends list;
+     there is no figure on it, by his instruction, and nothing standing in for one. */
   background: #1c2836;
   border-left: 1px solid rgba(255, 255, 255, 0.045);
   display: flex;
@@ -390,21 +391,28 @@ body {
 
 .character {
   position: relative;
-  /* The rail itself is the lit panel, so the figure stands on it with nothing
-     drawn around it. */
   background: transparent;
-  flex: 1;
-  min-height: 0;
+  /* The rail opens on the account: a heading, the name, the state of the skin, and
+     the control that sets it. It takes the height it needs and the friends list
+     below it takes the rest, so the column reads as two finished sections. */
+  flex: none;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 18px 16px 20px;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 6px;
+  padding: 20px 18px 18px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
 }
 
 /* the player on the pedestal: a box model drawn on a canvas */
-.character-stage { position: relative; display: grid; place-items: center; padding-bottom: 30px; }
+.character-head { display: flex; align-items: center; gap: 8px; }
+.character-label {
+  font-size: 11px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: #9fb0c4;
+}
 
 /* The 3D figure stands on the rail itself: no rounded card, and it fills the column. */
 .model-canvas.model-canvas-3d {
@@ -429,9 +437,9 @@ body {
 .model-canvas.is-turning { cursor: grabbing; }
 .model-canvas:focus-visible { box-shadow: 0 0 0 2px rgba(87, 247, 249, 0.55); }
 
-.character-name { font-size: 13px; font-weight: 600; color: #e8eef6; margin-top: 6px; }
-.character-note { font-size: 11px; line-height: 1.4; color: #7d8b9c; text-align: center; max-width: 200px; }
-.character-action { margin-top: 8px; }
+.character-name { font-size: 16px; font-weight: 600; color: #e8eef6; }
+.character-note { font-size: 11.5px; line-height: 1.45; color: #7d8b9c; text-align: left; max-width: 100%; }
+.character-action { margin-top: 10px; }
 .skin-input { display: none; }
 
 .ghost {
@@ -473,7 +481,66 @@ body {
   box-shadow: 0 0 14px rgba(87, 247, 249, 0.6), inset 0 0 14px rgba(131, 65, 220, 0.5);
 }
 
-.friends { padding: 14px 16px 18px; border-top: 1px solid rgba(255, 255, 255, 0.05); }
+/* The instance block in the rail: the same card language as the rest of it, a name,
+   what it really runs, and the button that starts it. */
+.rail-block {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 18px 18px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.rail-head { display: flex; align-items: baseline; justify-content: space-between; }
+
+.rail-title {
+  font-size: 11px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: #9fb0c4;
+}
+
+.rail-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.rail-row-text { min-width: 0; flex: 1; }
+.rail-row-name {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #e8eef6;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rail-row-meta { font-size: 11px; color: #7d8b9c; margin-top: 2px; }
+
+.rail-play {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  border: 1px solid rgba(53, 227, 240, 0.45);
+  background: linear-gradient(135deg, rgba(41, 201, 223, 0.24), rgba(139, 92, 255, 0.24));
+  color: #d8f6ff;
+  cursor: pointer;
+  padding: 0;
+}
+
+.rail-note { font-size: 11px; line-height: 1.45; color: #7d8b9c; min-height: 0; }
+.rail-note:empty { display: none; }
+.rail-empty { font-size: 12px; line-height: 1.5; color: #6f7d8d; }
+
+.friends { padding: 16px 18px 18px; flex: 1; min-height: 0; overflow-y: auto; }
 
 .friends-head {
   display: flex;
