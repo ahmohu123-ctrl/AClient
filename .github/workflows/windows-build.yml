@@ -378,24 +378,28 @@ jobs:
           $jar = Get-ChildItem "mod/build/libs/*.jar" |
                  Where-Object { $_.Name -notlike "*sources*" } | Select-Object -First 1
           if (-not $jar) { throw "the companion jar was not built" }
-          $instance = Get-ChildItem "$env:APPDATA\AClient\instances" -Directory -ErrorAction SilentlyContinue |
-                      Sort-Object LastWriteTime -Descending | Select-Object -First 1
-          if (-not $instance) { throw "no instance folder for the companion mod" }
-          New-Item -ItemType Directory -Force -Path "$($instance.FullName)\mods" | Out-Null
-          Copy-Item $jar.FullName "$($instance.FullName)\mods\aclient-companion.jar" -Force
-          Write-Host "Companion jar: $($jar.FullName) -> $($instance.FullName)\mods"
-
-          # The first-run "Welcome to Minecraft!" prompt sits in front of the title
-          # screen and eats the keys that follow it, which is why two runs in a row
-          # photographed that prompt instead of the game. It is a setting of the
-          # instance, so it is turned off in the instance's own options file.
-          $options = Join-Path $instance.FullName "options.txt"
-          $kept = @()
-          if (Test-Path $options) {
-            $kept = @(Get-Content $options | Where-Object { $_ -notmatch "^onboardAccessibility:" })
+          $instances = @(Get-ChildItem "$env:APPDATA\AClient\instances" -Directory -ErrorAction SilentlyContinue)
+          if ($instances.Count -eq 0) { throw "no instance folder for the companion mod" }
+          # The app may create a fresh instance when it launches, so the jar and the
+          # first-run setting go into every instance there is, and the game finds them
+          # whichever one it opens. The last run proved the point: the jar was in the
+          # newest instance before the launch and the game ran in another one, so the
+          # log listed four mods and none of them was the companion.
+          foreach ($dir in $instances) {
+            New-Item -ItemType Directory -Force -Path "$($dir.FullName)\mods" | Out-Null
+            Copy-Item $jar.FullName "$($dir.FullName)\mods\aclient-companion.jar" -Force
+            # The first-run "Welcome to Minecraft!" prompt sits in front of the title
+            # screen and eats the keys that follow it. It is a setting of the instance,
+            # so it is turned off in the instance's own options file.
+            $options = Join-Path $dir.FullName "options.txt"
+            $kept = @()
+            if (Test-Path $options) {
+              $kept = @(Get-Content $options | Where-Object { $_ -notmatch "^onboardAccessibility:" })
+            }
+            Set-Content -Path $options -Value ($kept + "onboardAccessibility:false")
+            Write-Host "Prepared $($dir.Name): companion jar and onboardAccessibility:false"
           }
-          Set-Content -Path $options -Value ($kept + "onboardAccessibility:false")
-          Write-Host "options.txt onboardAccessibility:false"
+          $instance = $instances | Sort-Object LastWriteTime -Descending | Select-Object -First 1
 
           $exe = Get-ChildItem "$env:LOCALAPPDATA\AClient\*.exe" -ErrorAction SilentlyContinue |
                  Where-Object { $_.Name -notlike "uninstall*" } | Select-Object -First 1
@@ -455,20 +459,25 @@ jobs:
           # The keyboard drives the game, but the clock does not: the game's own log
           # says when the title screen is up and when the world has loaded, so each
           # key is sent against the game's state instead of a guess.
+          # The instance the game actually opened is the newest one now, and its log is
+          # the only one that describes this launch.
+          $instance = Get-ChildItem "$env:APPDATA\AClient\instances" -Directory -ErrorAction SilentlyContinue |
+                      Sort-Object LastWriteTime -Descending | Select-Object -First 1
           $log = Join-Path $instance.FullName "logs\latest.log"
+          Write-Host "Instance in use: $($instance.FullName) ($($instance.LastWriteTime))"
           for ($i = 0; $i -lt 36; $i++) {
             if ((Test-Path $log) -and ((Get-Content $log -Tail 300) -match "Sound engine started|Narrator library")) { break }
             Start-Sleep -Seconds 5
           }
           Write-Host "Title screen reached"
           Start-Sleep -Seconds 6
-          # "Play Demo World" is the button the title screen focuses first, but a first
-          # run puts its welcome prompt in front of it, and that prompt swallows the key
-          # it is given. So Enter is repeated until the game's own log says the world is
-          # loading, which is the only state that matters here.
+          # The title screen opens with nothing focused, so Enter alone does nothing;
+          # Tab focuses "Play Demo World" and Enter starts it. A first run also puts a
+          # welcome prompt in front of the title screen, and the loop simply repeats
+          # until the game's own log says the world is loading.
           $world = $false
           for ($press = 0; $press -lt 8 -and -not $world; $press++) {
-            [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
+            [System.Windows.Forms.SendKeys]::SendWait("{TAB}{ENTER}")
             for ($i = 0; $i -lt 4; $i++) {
               Start-Sleep -Seconds 4
               if ((Test-Path $log) -and ((Get-Content $log -Tail 400) -match "Preparing spawn area: 100%|Started serving on|Loaded \d+ advancements")) {
@@ -505,10 +514,13 @@ jobs:
           # The instance's own settings file, so the next run can see what the game did
           # with the first-run flag instead of guessing at its name.
           $optionsAfter = Join-Path $instance.FullName "options.txt"
+          Write-Host "options.txt at $optionsAfter exists: $(Test-Path $optionsAfter)"
           if (Test-Path $optionsAfter) {
-            Write-Host "options.txt first-run lines:"
+            Get-Content $optionsAfter -TotalCount 6 | Write-Host
             Get-Content $optionsAfter | Select-String "onboard|narrator|welcome|skipMultiplayer" | Write-Host
           }
+          Write-Host "mods folder:"
+          Get-ChildItem "$($instance.FullName)\mods" -ErrorAction SilentlyContinue | Select-Object Name, Length | Write-Host
 
           Get-ChildItem "$($instance.FullName)" -Recurse -File -ErrorAction SilentlyContinue |
             Where-Object { $_.Name -in @("latest.log") } |
