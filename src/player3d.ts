@@ -29,12 +29,11 @@ function hexRing(radius: number, thickness: number, material: THREE.Material) {
   const shape = new THREE.Shape();
   const hole = new THREE.Path();
   for (let index = 0; index < 6; index += 1) {
-    const outer = (index / 6) * Math.PI * 2 + Math.PI / 6;
-    const inner = outer;
-    const ox = Math.sin(outer) * radius;
-    const oz = Math.cos(outer) * radius;
-    const ix = Math.sin(inner) * (radius - thickness);
-    const iz = Math.cos(inner) * (radius - thickness);
+    const angle = (index / 6) * Math.PI * 2 + Math.PI / 6;
+    const ox = Math.sin(angle) * radius;
+    const oz = Math.cos(angle) * radius;
+    const ix = Math.sin(angle) * (radius - thickness);
+    const iz = Math.cos(angle) * (radius - thickness);
     if (index === 0) {
       shape.moveTo(ox, oz);
       hole.moveTo(ix, iz);
@@ -51,115 +50,168 @@ function hexRing(radius: number, thickness: number, material: THREE.Material) {
   return mesh;
 }
 
-/** The platform: a lit hexagon plate, a cyan ring inside it, a purple ring at its edge. */
+/** The platform: a raised hexagon plate, a cyan ring inset on top, a purple ring round the edge. */
 function platform() {
   const group = new THREE.Group();
-  const plate = new THREE.Mesh(
-    new THREE.CylinderGeometry(17, 17, 1.1, 6),
-    new THREE.MeshStandardMaterial({ color: "#161d33", roughness: 0.45, metalness: 0.4 }),
-  );
-  plate.position.y = -0.55;
+  const stone = new THREE.MeshStandardMaterial({ color: "#232e4a", roughness: 0.4, metalness: 0.45 });
+  const plate = new THREE.Mesh(new THREE.CylinderGeometry(17, 17.2, 2.8, 6), stone);
+  plate.position.y = -1.4;
   plate.rotation.y = Math.PI / 6;
   group.add(plate);
 
-  const lip = new THREE.Mesh(
-    new THREE.CylinderGeometry(17.4, 17.4, 0.35, 6),
-    new THREE.MeshStandardMaterial({ color: "#0d1224", roughness: 0.5, metalness: 0.4 }),
+  const topFace = new THREE.Mesh(
+    new THREE.CylinderGeometry(16.9, 16.9, 0.12, 6),
+    new THREE.MeshStandardMaterial({ color: "#28324e", roughness: 0.35, metalness: 0.55 }),
   );
-  lip.position.y = -0.9;
-  lip.rotation.y = Math.PI / 6;
-  group.add(lip);
+  topFace.position.y = 0.02;
+  topFace.rotation.y = Math.PI / 6;
+  group.add(topFace);
 
-  const cyan = hexRing(14.2, 0.9, neon("#3ff0ff", 1.8));
-  cyan.position.y = 0.02;
+  const cyan = hexRing(13.2, 0.85, neon("#3ff0ff", 1.9));
+  cyan.position.y = 0.1;
   group.add(cyan);
 
-  const purple = hexRing(16.6, 0.9, neon("#8a5cff", 1.2));
-  purple.position.y = 0.02;
+  const purple = new THREE.Mesh(
+    new THREE.CylinderGeometry(17.25, 17.25, 0.55, 6, 1, true),
+    neon("#8a5cff", 1.3),
+  );
+  purple.position.y = -0.35;
+  purple.rotation.y = Math.PI / 6;
   group.add(purple);
   return group;
 }
 
-/** The crown: a band low on the hair, with chunky pixel points above it. */
+/** The crown: a purple base band with a row of small cyan cubes standing round it. */
 function crown() {
   const group = new THREE.Group();
-  const band = neon("#3a2380", 0.25);
-  const glow = neon("#9df6ff", 1.6);
-  const purple = neon("#8a5cff", 1.2);
-  const segments = 14;
-  for (let index = 0; index < segments; index += 1) {
-    const angle = (index / segments) * Math.PI * 2;
-    const piece = new THREE.Mesh(new THREE.BoxGeometry(1.9, 1.5, 0.5), band);
-    piece.position.set(Math.sin(angle) * 4.4, 8.5, Math.cos(angle) * 4.4);
-    piece.rotation.y = angle;
-    group.add(piece);
+  const band = new THREE.Mesh(
+    new THREE.CylinderGeometry(4.65, 4.75, 1.5, 18, 1, true),
+    neon("#4a2ba8", 0.5),
+  );
+  band.material.side = THREE.DoubleSide;
+  band.position.y = 8.4;
+  group.add(band);
+
+  const cube = neon("#22c8f0", 0.85);
+  const rim = neon("#a8f4ff", 0.9);
+  const count = 18;
+  for (let index = 0; index < count; index += 1) {
+    const angle = (index / count) * Math.PI * 2;
+    const x = Math.sin(angle) * 4.7;
+    const z = Math.cos(angle) * 4.7;
+    const block = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.85, 0.85), cube);
+    block.position.set(x, 9.25, z);
+    block.rotation.y = angle;
+    group.add(block);
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.22, 0.95), rim);
+    cap.position.set(x, 9.72, z);
+    cap.rotation.y = angle;
+    group.add(cap);
   }
-  const points = 9;
-  for (let index = 0; index < points; index += 1) {
-    const angle = (index / points) * Math.PI * 2;
-    const height = 1.1 + (index % 2) * 0.6;
-    const spike = new THREE.Mesh(new THREE.BoxGeometry(1.1, height, 0.9), index % 2 === 0 ? glow : purple);
-    spike.position.set(Math.sin(angle) * 4.2, 9.25 + height / 2, Math.cos(angle) * 4.2);
-    spike.rotation.y = angle;
-    group.add(spike);
-  }
+
+  const shine = new THREE.PointLight(0x6ef8ff, 4, 14);
+  shine.position.set(0, 10.2, 0);
+  group.add(shine);
   return group;
 }
 
-/** The wings: a membrane per side, dark spines over it, curled magenta tips. */
+/** The wings: a dark arm along the top edge, four curved fingers, glowing membrane between. */
 function wings() {
   const group = new THREE.Group();
-  const membrane = new THREE.MeshStandardMaterial({
-    color: "#3f52b8",
-    emissive: new THREE.Color("#2f7fe0"),
-    emissiveIntensity: 0.85,
-    roughness: 0.6,
-    metalness: 0.1,
-    side: THREE.DoubleSide,
-    transparent: true,
-    opacity: 0.94,
-  });
-  const bone = new THREE.MeshStandardMaterial({ color: "#160f2c", roughness: 0.7 });
-  const vein = neon("#9df6ff", 1.4);
-  const tipGlow = neon("#d36bff", 1.8);
+  const spine = new THREE.MeshStandardMaterial({ color: "#120c26", roughness: 0.65, metalness: 0.2 });
+  const tipGlow = neon("#e070ff", 2.2);
+  const gradient = (() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 64;
+    canvas.height = 4;
+    const ctx = canvas.getContext("2d")!;
+    const paint = ctx.createLinearGradient(0, 0, 64, 0);
+    paint.addColorStop(0, "#1aa8c8");
+    paint.addColorStop(0.55, "#5fe0f2");
+    paint.addColorStop(1, "#d6faff");
+    ctx.fillStyle = paint;
+    ctx.fillRect(0, 0, 64, 4);
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    return texture;
+  })();
+
+  const tube = (points: [number, number][], radius: number, material: THREE.Material) => {
+    const curve = new THREE.CatmullRomCurve3(points.map(([x, y]) => new THREE.Vector3(x, y, 0)));
+    return new THREE.Mesh(new THREE.TubeGeometry(curve, 24, radius, 6, false), material);
+  };
 
   for (const side of [-1, 1] as const) {
-    const shoulder = new THREE.Vector2(side * 3.4, 2.6);
-    const wrist = new THREE.Vector2(side * 8.6, 7.4);
-    const tips = [
-      new THREE.Vector2(side * 12.4, 12.6),
-      new THREE.Vector2(side * 15.2, 9.2),
-      new THREE.Vector2(side * 15.4, 4.0),
-      new THREE.Vector2(side * 12.6, -0.6),
+    const wing = new THREE.Group();
+    // The arm runs up and out over the shoulder; the fingers hang from it.
+    const arm: [number, number][] = [
+      [side * 2.4, 6.0],
+      [side * 5.8, 10.4],
+      [side * 9.8, 11.6],
+      [side * 13.2, 9.4],
     ];
-    for (let index = 0; index < tips.length - 1; index += 1) {
-      const a = tips[index];
-      const b = tips[index + 1];
-      const bulge = new THREE.Vector2((a.x + b.x) / 2 + side * 0.5, (a.y + b.y) / 2 - 0.7);
-      const shape = new THREE.Shape();
-      shape.moveTo(wrist.x, wrist.y);
-      shape.lineTo(a.x, a.y);
-      shape.quadraticCurveTo(bulge.x, bulge.y, b.x, b.y);
-      shape.lineTo(wrist.x, wrist.y);
-      const mesh = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: 0.22, bevelEnabled: false }), membrane);
-      mesh.position.z = -3.4;
-      group.add(mesh);
-    }
-    const bar = (from: THREE.Vector2, to: THREE.Vector2, width: number, material: THREE.Material, z: number) => {
-      const length = from.distanceTo(to);
-      const mesh = new THREE.Mesh(new THREE.BoxGeometry(width, length, 0.32), material);
-      mesh.position.set((from.x + to.x) / 2, (from.y + to.y) / 2, z);
-      mesh.rotation.z = -Math.atan2(to.x - from.x, to.y - from.y);
-      group.add(mesh);
+    const fingers: [number, number][][] = [
+      [[side * 3.4, 6.8], [side * 4.2, 5.2], [side * 4.6, 3.0]],
+      [[side * 6.2, 10.2], [side * 7.4, 7.2], [side * 8.0, 2.6]],
+      [[side * 9.2, 11.4], [side * 10.6, 7.6], [side * 11.2, 1.8]],
+      [[side * 12.0, 10.2], [side * 13.2, 7.0], [side * 13.6, 3.6]],
+    ];
+
+    // The membrane: one quad between each pair of neighbouring ribs, so the surface is
+    // the same shape as the bones and never depends on triangulating a curve.
+    const positions: number[] = [];
+    const uvs: number[] = [];
+    const push = (x: number, y: number) => {
+      positions.push(x, y, 0);
+      uvs.push(Math.min(1, Math.max(0, (Math.abs(x) - 2.4) / (13.6 - 2.4))), 0.5);
     };
-    bar(shoulder, wrist, 0.85, bone, -3.15);
-    bar(shoulder, wrist, 0.28, vein, -3.0);
-    for (const tip of tips) {
-      bar(wrist, tip, 0.5, bone, -3.1);
-      bar(wrist, tip, 0.15, vein, -2.95);
-      const curl = new THREE.Vector2(tip.x + side * 0.55, tip.y - 0.5);
-      bar(tip, curl, 0.4, tipGlow, -3.0);
+    for (let index = 0; index < fingers.length - 1; index += 1) {
+      const a0 = fingers[index][0];
+      const t0 = fingers[index][2];
+      const a1 = fingers[index + 1][0];
+      const t1 = fingers[index + 1][2];
+      push(a0[0], a0[1]);
+      push(a1[0], a1[1]);
+      push(t1[0], t1[1]);
+      push(a0[0], a0[1]);
+      push(t1[0], t1[1]);
+      push(t0[0], t0[1]);
     }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+    geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+    const membrane = new THREE.Mesh(
+      geometry,
+      new THREE.MeshBasicMaterial({ map: gradient, side: THREE.DoubleSide, transparent: true, opacity: 0.96 }),
+    );
+    membrane.position.z = -2.95;
+    wing.add(membrane);
+
+    const edge = new THREE.Mesh(
+      geometry,
+      new THREE.MeshBasicMaterial({ color: "#0b0820", side: THREE.DoubleSide }),
+    );
+    edge.scale.set(1.09, 1.09, 1);
+    edge.position.z = -3.05;
+    wing.add(edge);
+
+    const armMesh = tube(arm, 0.7, spine);
+    armMesh.position.z = -2.7;
+    wing.add(armMesh);
+    for (const finger of fingers) {
+      const bone = tube(finger, 0.34, spine);
+      bone.position.z = -2.72;
+      wing.add(bone);
+      const tip = finger[2];
+      const glow = new THREE.Mesh(new THREE.SphereGeometry(0.34, 10, 10), tipGlow);
+      glow.position.set(tip[0], tip[1], -2.72);
+      wing.add(glow);
+    }
+    // Splayed out from the back, the way his sit: the wing plane angles away from the
+    // spine so the outer half clears the shoulders and the head.
+    wing.rotation.y = side * -0.5;
+    wing.position.x = side * 1.2;
+    group.add(wing);
   }
   return group;
 }
@@ -198,7 +250,7 @@ export function player3d(options: Options): HTMLCanvasElement | null {
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 400);
-  camera.position.set(21, 34, 92);
+  camera.position.set(18, 29, 78);
   camera.lookAt(0, 12, 0);
 
   // Dark and contrasty: a low ambient so the neon carries the figure, one key, one rim.
@@ -222,7 +274,9 @@ export function player3d(options: Options): HTMLCanvasElement | null {
   figure.add(player);
 
   if (options.worn.some((item) => item.art === "crown")) player.skin.head.add(crown());
-  if (options.worn.some((item) => item.art === "wings")) player.skin.body.add(wings());
+  if (options.worn.some((item) => item.art === "wings")) {
+    player.skin.body.add(wings());
+  }
 
   const stage = new THREE.Group();
   stage.add(platform());
@@ -257,6 +311,12 @@ export function player3d(options: Options): HTMLCanvasElement | null {
     figure.rotation.y = yaw;
     composer.render();
   };
+
+  const observer = new ResizeObserver(() => {
+    resize();
+    draw();
+  });
+  observer.observe(canvas);
 
   const reduceMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const frame = () => {
