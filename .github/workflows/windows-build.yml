@@ -462,14 +462,19 @@ jobs:
           }
           Write-Host "Title screen reached"
           Start-Sleep -Seconds 6
-          # "Play Demo World" is the button the title screen focuses first.
-          [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
+          # "Play Demo World" is the button the title screen focuses first, but a first
+          # run puts its welcome prompt in front of it, and that prompt swallows the key
+          # it is given. So Enter is repeated until the game's own log says the world is
+          # loading, which is the only state that matters here.
           $world = $false
-          for ($i = 0; $i -lt 48; $i++) {
-            Start-Sleep -Seconds 5
-            if ((Test-Path $log) -and ((Get-Content $log -Tail 400) -match "Preparing spawn area: 100%|Started serving on|Loaded \d+ advancements")) {
-              $world = $true
-              break
+          for ($press = 0; $press -lt 8 -and -not $world; $press++) {
+            [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
+            for ($i = 0; $i -lt 4; $i++) {
+              Start-Sleep -Seconds 4
+              if ((Test-Path $log) -and ((Get-Content $log -Tail 400) -match "Preparing spawn area: 100%|Started serving on|Loaded \d+ advancements")) {
+                $world = $true
+                break
+              }
             }
           }
           Write-Host "Demo world loaded: $world"
@@ -478,8 +483,16 @@ jobs:
           # One Escape: the world has the keyboard and nothing else is open, so this
           # opens AClient's pause menu. The mod writes a line to the same log when it
           # does, so the menu is proven by the log as well as by the picture.
+          # One Escape with nothing else open opens the menu; if a stray Enter had opened
+          # the chat instead, that Escape closed the chat, and the mod's own log line is
+          # what tells the two apart.
           [System.Windows.Forms.SendKeys]::SendWait("{ESC}")
           Start-Sleep -Seconds 5
+          if (-not ((Test-Path $log) -and ((Get-Content $log -Tail 200) -match "AClient pause menu opened"))) {
+            Write-Host "No pause menu in the log yet; pressing Escape again"
+            [System.Windows.Forms.SendKeys]::SendWait("{ESC}")
+            Start-Sleep -Seconds 5
+          }
           & $shot "$PWD\aclient-pause-menu.png"
           # Resume is focused first, then Settings, then the Optimizer.
           [System.Windows.Forms.SendKeys]::SendWait("{TAB}{TAB}{ENTER}")
@@ -488,6 +501,13 @@ jobs:
           if (Test-Path $log) {
             Write-Host "Companion log lines:"
             Get-Content $log -Tail 120 | Select-String "AClient" | Write-Host
+          }
+          # The instance's own settings file, so the next run can see what the game did
+          # with the first-run flag instead of guessing at its name.
+          $optionsAfter = Join-Path $instance.FullName "options.txt"
+          if (Test-Path $optionsAfter) {
+            Write-Host "options.txt first-run lines:"
+            Get-Content $optionsAfter | Select-String "onboard|narrator|welcome|skipMultiplayer" | Write-Host
           }
 
           Get-ChildItem "$($instance.FullName)" -Recurse -File -ErrorAction SilentlyContinue |
