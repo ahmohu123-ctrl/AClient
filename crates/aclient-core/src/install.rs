@@ -173,6 +173,14 @@ pub fn run(installer: &Installer, prepared: &mut Prepared, runtime: &JavaRuntime
         for arg in &processor.args {
             args.push(substitute(arg, installer, prepared, &data));
         }
+        // The profile asks the jar patcher not to write a mod manifest. That manifest is
+        // where "Minecraft-Dists" lives, and without it the loader refuses the jar with
+        // "NeoForge dev environment Minecraft jar does not have a Minecraft-Dists
+        // attribute" - it thinks the install is a developer's working copy. So the
+        // patcher writes its manifest, which is the whole point of the patch step.
+        if args.iter().any(|arg| arg == "PROCESS_MINECRAFT_JAR") {
+            args.retain(|arg| arg != "--no-mod-manifest");
+        }
 
         let output = Command::new(&runtime.path)
             .arg("-cp")

@@ -217,6 +217,28 @@ jobs:
               Get-Content $_.FullName -Tail 40 | Write-Host
               Copy-Item $_.FullName "$PWD\launch-neoforge.log" -Force
             }
+          # The patched jar's manifest is what the loader checks for "Minecraft-Dists",
+          # so the manifest itself is printed rather than guessed at.
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $patched = Get-ChildItem "$env:APPDATA\AClient\libraries\net\minecraft\client" -Recurse -Filter "*.jar" -ErrorAction SilentlyContinue |
+                     Select-Object -First 1
+          if ($patched) {
+            Write-Host "== patched jar: $($patched.FullName) $($patched.Length) bytes"
+            try {
+              $zip = [System.IO.Compression.ZipFile]::OpenRead($patched.FullName)
+              $entry = $zip.GetEntry("META-INF/MANIFEST.MF")
+              if ($entry) {
+                $reader = New-Object System.IO.StreamReader($entry.Open())
+                Write-Host $reader.ReadToEnd()
+                $reader.Close()
+              } else {
+                Write-Host "no META-INF/MANIFEST.MF in the patched jar"
+              }
+              $zip.Dispose()
+            } catch { Write-Host "manifest could not be read: $_" }
+          } else {
+            Write-Host "no patched client jar was written"
+          }
           Get-Process AClient, java, javaw -ErrorAction SilentlyContinue | Stop-Process -Force
 
       - name: Launch it and photograph every screen
