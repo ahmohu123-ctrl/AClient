@@ -222,10 +222,13 @@ public class AClientPauseScreen extends Screen {
 
         int headY = PAD + 4;
         AClientStyle.mark(context, PAD + 2, headY, AClientMetrics.MARK);
+        // The type beside the mark starts clear of it: the mark is MARK wide, and the
+        // wordmark and subtitle both begin a few units past its right edge.
+        int textX = PAD + AClientMetrics.MARK + 7;
         AClientStyle.gradientTextCrisp(context, this.textRenderer, "ACLIENT",
-                PAD + 34, headY + 3, AClientStyle.ACCENT_BRIGHT, AClientStyle.PURPLE);
+                textX, headY + 3, AClientStyle.ACCENT_BRIGHT, AClientStyle.PURPLE);
         AClientStyle.uiTracked(context, this.textRenderer, "GAME PAUSED",
-                PAD + 35, headY + 24, 1, AClientStyle.MUTED);
+                textX + 1, headY + 24, 1, AClientStyle.MUTED);
         context.fill(PAD, headY + HEADER - 12, PANEL_W - PAD, headY + HEADER - 11, 0x1AFFFFFF);
 
         int under = -1;
