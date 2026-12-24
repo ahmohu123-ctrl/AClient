@@ -413,3 +413,12 @@ row is dropped or greyed:
 A switch that is on must be doing something the game would not do otherwise, and every
 number on the panel comes from a measurement. Where a preset cannot honestly move the
 frame rate as far as his mockup shows, the card prints what it actually moved.
+
+The optimizer panel takes its share of the game window's width from the same
+measurement: his step-2 panel runs x 785-1230 of the 672 px wide screenshot it is drawn
+in, which is 445 px, 66%, and that is `AClientMetrics.PANEL_SHARE`. Its frame-rate card
+carries the gauge, the number at the wordmark's size, the boost line, and a line of what
+was actually measured - the frame rate's spread over the samples the game reports - or
+"measuring" while there is nothing to report. Every switch logs the state it was flipped
+to, and the panel logs all four counters when it closes, so the proof that a mechanism
+fires is a number in the game's log and not a picture of a switch.
