@@ -403,7 +403,7 @@ public final class AClientStyle {
             case ICON_SLIDERS -> sliders(pen, pen.ink(0xFF9A8BF8), pen.ink(0xFF6FA8FF));
             case ICON_MODS -> {
                 puzzle(pen, pen.ink(0xFF6C9BF8));
-                rimGear(pen, 14.9f, 14.4f, 2.7f, 3.7f, 1.6f, 6, pen.ink(0xFF9A6BF0));
+                rimGear(pen, 15f, 14.4f, 2.4f, 3.8f, 1.3f, 6, pen.ink(0xFF9A6BF0));
             }
             case ICON_GLOBE -> {
                 globe(pen, pen.ink(0xFF3FD2F0), pen.ink(0xFF8B6BF5));
