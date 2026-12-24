@@ -303,8 +303,8 @@ public class AClientPauseScreen extends Screen {
     @Override
     public boolean mouseClicked(Click click, boolean doubled) {
         if (click.button() == 0) {
-            int cx = Math.round((click.x() - originX) / uiScale);
-            int cy = Math.round((click.y() - originY) / uiScale);
+            int cx = (int) Math.round((click.x() - originX) / uiScale);
+            int cy = (int) Math.round((click.y() - originY) / uiScale);
             for (Item item : items) {
                 if (item.inside(cx, cy)) {
                     selected = items.indexOf(item);

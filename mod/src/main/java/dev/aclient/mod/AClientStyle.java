@@ -4,6 +4,7 @@ import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.text.MutableText;
 import net.minecraft.text.Style;
+import net.minecraft.text.StyleSpriteSource;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 
@@ -120,7 +121,7 @@ public final class AClientStyle {
     public static final Identifier UI_FONT = Identifier.of("aclient", "ui");
 
     public static MutableText ui(String text) {
-        return Text.literal(text).setStyle(Style.EMPTY.withFont(UI_FONT));
+        return Text.literal(text).setStyle(Style.EMPTY.withFont(new StyleSpriteSource.Font(UI_FONT)));
     }
 
     public static int uiWidth(TextRenderer renderer, String text) {

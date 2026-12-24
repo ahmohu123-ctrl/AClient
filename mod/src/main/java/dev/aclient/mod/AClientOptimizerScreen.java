@@ -483,8 +483,8 @@ public class AClientOptimizerScreen extends Screen {
     public boolean mouseClicked(Click click, boolean doubled) {
         if (click.button() == 0) {
             for (Item item : items) {
-                if (item.inside(Math.round((click.x() - originX) / uiScale),
-                        Math.round((click.y() - originY) / uiScale))) {
+                if (item.inside((int) Math.round((click.x() - originX) / uiScale),
+                        (int) Math.round((click.y() - originY) / uiScale))) {
                     focus = items.indexOf(item);
                     activate(item);
                     return true;
