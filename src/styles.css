@@ -645,6 +645,9 @@ body {
 }
 
 .rail-rows > * { flex: 1 1 0; min-height: 0; }
+/* A block that is the height of its content keeps its rows at their own size, so one
+   row is one row and not a row floating at the foot of a tall empty box. */
+.rail-block:not(.rail-block-fill) .rail-rows > * { flex: 0 0 auto; }
 
 .rail-row-tall { align-items: center; gap: 9px; overflow: hidden; }
 .rail-row-tall .rail-row-name,
@@ -1804,6 +1807,7 @@ body:not(.selftest) .stage-status { max-width: 560px; }
 .set-save:active { transform: translateY(1px); }
 
 /* settings: the two service rows and the update bar */
+.set-count-line { margin: 8px 0 0; font-size: 11px; color: #6f7f90; }
 .set-note-line:empty { display: none; }
 .set-note-line { margin: 2px 0 10px; font-size: 11px; color: #7c8b9a; line-height: 1.4; }
 .set-note-line .set-open { height: 24px; padding: 0 10px; font-size: 11px; margin-left: 6px; }

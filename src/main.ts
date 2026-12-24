@@ -1322,6 +1322,14 @@ const SETTING_DEFAULTS: Record<string, string> = {
   reopen_on_exit: "0",
 };
 
+/// What a card that shows only the first few of something is hiding, so a player never
+/// thinks an entry vanished: "3 of 12 instances".
+function countLine(shown: number, total: number, noun: string, where: string): HTMLElement {
+  const line = el("p", "set-note set-count-line", "");
+  line.textContent = `${shown} of ${total} ${noun}${where ? ` \u00b7 ${where}` : ""}`;
+  return line;
+}
+
 function settingValue(key: string): string {
   return state.settings[key] ?? SETTING_DEFAULTS[key] ?? "";
 }
@@ -1982,12 +1990,15 @@ function profile(): HTMLElement {
 
   const instances = settingCard("Instances");
   if (state.instances.length) {
-    state.instances.slice(0, 6).forEach((instance) => {
+    state.instances.slice(0, 3).forEach((instance) => {
       const row = el("div", "set-row");
       row.append(el("span", "set-value", instance.name),
         el("span", "set-note", `${instance.version} \u00b7 ${instance.loader || "vanilla"}`));
       instances.append(row);
     });
+    if (state.instances.length > 3) {
+      instances.append(countLine(3, state.instances.length, "instances", "Home lists them all"));
+    }
   } else {
     const row = el("div", "set-row");
     row.append(el("span", "set-label", "No instance yet"), el("span", "set-note", "Create one from Home"));
@@ -2036,6 +2047,9 @@ function profile(): HTMLElement {
       row.append(text);
       recentCard.append(row);
     });
+    if (state.recent.length > 3) {
+      recentCard.append(countLine(3, state.recent.length, "launches", ""));
+    }
   } else {
     const row = el("div", "set-row");
     row.append(el("span", "set-label", "No launches recorded yet"),
@@ -2051,6 +2065,9 @@ function profile(): HTMLElement {
         el("span", "set-note", `${when(backup.created)} \u00b7 ${sizeOf(backup.bytes)}`));
       backups.append(row);
     });
+    if (state.backups.length > 3) {
+      backups.append(countLine(3, state.backups.length, "backups", ""));
+    }
   } else {
     const row = el("div", "set-row");
     row.append(el("span", "set-label", "None yet"),
@@ -2161,7 +2178,9 @@ function recentInstances(): HTMLElement {
 /// have a newer version on Modrinth, and when there are none, what Modrinth itself is
 /// showing as the most followed mods right now. No pick of ours, no filler.
 function railUpdates(): HTMLElement {
-  const block = el("div", "rail-block rail-block-fill");
+  // Not a fill block: with one row in it, filling the rail pinned that row to the
+  // bottom of an empty box. The block is the height of what it holds.
+  const block = el("div", "rail-block");
   const head = el("div", "rail-head");
   const title = el("span", "rail-title", "Mod updates");
   head.append(title);
