@@ -455,14 +455,7 @@ public final class AClientStyle {
     };
 
     private static void gear(Pen pen, float x, float y, int colour) {
-        for (int row = 0; row < GEAR.length; row++) {
-            String line = GEAR[row];
-            for (int col = 0; col < line.length(); col++) {
-                if (line.charAt(col) == '#') {
-                    pen.block(x + col, y + row, colour);
-                }
-            }
-        }
+        pen.mask(x, y, GEAR, colour);
     }
 
     /** The optimizer's bolt, drawn as his outline. */
@@ -600,12 +593,24 @@ public final class AClientStyle {
             arc(x + radius, y + h - radius, radius, width, 90, 180, colour);
         }
 
-        /** One design unit square, for the masks that are drawn pixel by pixel. */
-        void block(float x, float y, int colour) {
-            int px = (int) Math.floor(originX + x * scale);
-            int py = (int) Math.floor(originY + y * scale);
-            int w = Math.max(1, (int) Math.round(scale));
-            context.fill(px, py, px + w, py + w, colour);
+        /**
+         * A mask drawn one pixel per character, stepped by whole pixels so the shape keeps
+         * its own pixel grid at any GUI scale instead of being smeared across a fraction.
+         */
+        void mask(float x, float y, String[] rows, int colour) {
+            int step = Math.max(1, Math.round(scale));
+            int ox = Math.round(originX + x * scale);
+            int oy = Math.round(originY + y * scale);
+            for (int row = 0; row < rows.length; row++) {
+                String line = rows[row];
+                for (int col = 0; col < line.length(); col++) {
+                    if (line.charAt(col) == '#') {
+                        int px = ox + col * step;
+                        int py = oy + row * step;
+                        context.fill(px, py, px + step, py + step, colour);
+                    }
+                }
+            }
         }
 
         /** A filled disc, on the design grid. */
