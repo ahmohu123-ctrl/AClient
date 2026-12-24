@@ -53,6 +53,8 @@ const state = {
   crash: null as import("./api").CrashReport | null,
   backups: [] as import("./api").Backup[],
   screen: "Home" as Screen,
+  // A newer AClient release, when the check is on and one exists. Null otherwise.
+  update: null as { version: string; url: string } | null,
   account: { name: "Player", kind: "offline" as "offline" | "microsoft" },
   // The hero artwork. This is AClient's own drawing, bundled with the app so the
   // packaged build never opens on a flat gradient. When the player has screenshots
@@ -161,6 +163,15 @@ async function load() {
     state.selectedVersion = state.releases[0]?.id ?? "";
   }
   if (modsRes?.hits) state.mods = modsRes.hits;
+
+  // "Automatic client updates" means the launcher asks GitHub for its own newest
+  // release on start; when the switch is off, nothing is asked.
+  if (inTauri() && state.settings.auto_update === "1") {
+    void api.updateCheck().then((release) => {
+      state.update = release ?? null;
+      if (release && state.screen === "Home") render();
+    }).catch(() => undefined);
+  }
 }
 
 // ---------------------------------------------------------------- chrome
@@ -461,7 +472,24 @@ function home(): HTMLElement {
     main.style.setProperty("--card-image", `url(${state.screenshot})`);
   }
   main.append(homeStage(), homeCards());
+  if (state.update) main.append(updateBar(state.update));
   return main;
+}
+
+/// The bar that only appears when AClient really has a newer release published.
+function updateBar(release: { version: string; url: string }): HTMLElement {
+  const bar = el("div", "update-bar");
+  bar.append(el("span", "update-text", `AClient ${release.version} is available`));
+  const open = el("button", "update-open", "Open release");
+  interactive(open, {
+    kind: "secondary",
+    label: "Open the release page",
+    onActivate: () => {
+      if (inTauri()) void import("@tauri-apps/plugin-opener").then((mod) => mod.openUrl(release.url));
+    },
+  });
+  bar.append(open);
+  return bar;
 }
 
 // ----------------------------------------------------------------- mods
@@ -1274,6 +1302,8 @@ const SETTING_DEFAULTS: Record<string, string> = {
   fullscreen: "0",
   close_on_launch: "0",
   show_snapshots: "0",
+  discord_rpc: "0",
+  auto_update: "1",
   java_path: "",
 };
 
@@ -1400,8 +1430,53 @@ function settingsPerformance(): HTMLElement {
   java.value = settingValue("java_path");
   java.dataset.setting = "java_path";
   interactive(java, { kind: "chip", label: "Java executable" });
-  javaRow.append(el("span", "set-label", "Java Executable"), java);
-  runtime.append(javaRow);
+  // Browse...: there is no file dialog plugin in this build, so the field is inline
+  // and the path is checked by running it, which is the same check the launcher does.
+  const browse = el("button", "ghost set-browse", "Browse...");
+  const pathRow = el("div", "set-field set-path-row");
+  pathRow.hidden = true;
+  const pathInput = el("input", "set-input set-path") as HTMLInputElement;
+  pathInput.placeholder = "Path to javaw.exe or java";
+  const usePath = el("button", "button", "Use this path");
+  const pathNote = el("span", "set-note set-path-note", "");
+  pathRow.append(pathInput, usePath, pathNote);
+  interactive(browse, {
+    kind: "secondary",
+    label: "Browse for a Java executable",
+    onActivate: () => {
+      pathRow.hidden = !pathRow.hidden;
+      if (!pathRow.hidden) pathInput.focus();
+    },
+  });
+  interactive(usePath, {
+    kind: "secondary",
+    label: "Use this path",
+    onActivate: () => {
+      const chosen = pathInput.value.trim();
+      if (!chosen) {
+        pathNote.textContent = "Type or paste a path first";
+        return;
+      }
+      pathNote.textContent = "Checking…";
+      void api.javaCheck(chosen).then((answer) => {
+        pathNote.textContent = answer;
+        let option = Array.from(java.options).find((entry) => entry.value === chosen);
+        if (!option) {
+          option = document.createElement("option");
+          option.value = chosen;
+          option.textContent = chosen;
+          java.append(option);
+        }
+        java.value = chosen;
+        state.settings = { ...state.settings, java_path: chosen };
+        if (inTauri()) void api.setSetting("java_path", chosen);
+      }).catch((error) => {
+        pathNote.textContent = String(error instanceof Error ? error.message : error);
+      });
+    },
+  });
+  javaRow.append(el("span", "set-label", "Java Executable"), java, browse);
+  runtime.append(javaRow, pathRow);
 
   const resolution = el("div", "set-row set-row-top");
   const width = numberField("width");
@@ -1426,16 +1501,18 @@ function settingsPerformance(): HTMLElement {
     row.append(el("span", "set-label", label), settingSwitch(key, label));
     behaviour.append(row);
   });
-  // The two of his rows this build cannot honour say so on the row itself, rather
-  // than offering a switch that would move and do nothing.
-  [
-    ["Discord Rich Presence", "Not in this build"],
-    ["Automatic client updates", "Not available"],
-  ].forEach(([label, note]) => {
-    const row = el("div", "set-row set-row-off");
-    row.append(el("span", "set-label", label), el("span", "set-note", note));
-    behaviour.append(row);
-  });
+  // The other two of his rows are real switches: one posts presence to Discord while
+  // the game runs, the other decides whether AClient checks its own releases. Each
+  // says what it found underneath, so the row never claims more than it did.
+  const discordRow = el("div", "set-row");
+  discordRow.append(el("span", "set-label", "Enable Discord Rich Presence"),
+    settingSwitch("discord_rpc", "Enable Discord Rich Presence"));
+  const discordNote = el("p", "set-note set-note-line js-discord-note", "Off");
+  const updateRow = el("div", "set-row");
+  updateRow.append(el("span", "set-label", "Automatic client updates"),
+    settingSwitch("auto_update", "Automatic client updates"));
+  const updateNote = el("p", "set-note set-note-line js-update-note", "Off \u00b7 nothing is checked");
+  behaviour.append(discordRow, discordNote, updateRow, updateNote);
 
   const pair = el("div", "set-pair");
   pair.append(runtime, behaviour);
@@ -1625,6 +1702,62 @@ function settings(): HTMLElement {
     state.settings = { ...state.settings, ...values };
     status.textContent = done;
     status.classList.remove("bad");
+    syncServices();
+  };
+
+  // What the two service switches did, said plainly under each row.
+  const syncServices = () => {
+    const discord = main.querySelector<HTMLElement>('[data-setting="discord_rpc"]');
+    const discordNote = main.querySelector<HTMLElement>(".js-discord-note");
+    const update = main.querySelector<HTMLElement>('[data-setting="auto_update"]');
+    const updateNote = main.querySelector<HTMLElement>(".js-update-note");
+    const on = (node: HTMLElement | null) => node?.classList.contains("on") ?? false;
+
+    if (discordNote) {
+      if (on(discord) && !inTauri()) {
+        discordNote.textContent = "Runs in the app: it posts presence while the game runs";
+      } else if (on(discord)) {
+        discordNote.textContent = "Connecting to Discord\u2026";
+        api.presenceSet("AClient", "In the launcher")
+          .then(() => { discordNote.textContent = "Connected. The game's instance and version show while it runs."; })
+          .catch((error) => {
+            discordNote.textContent = String(error instanceof Error ? error.message : error);
+          });
+      } else {
+        discordNote.textContent = "Off";
+        void api.presenceClear().catch(() => undefined);
+      }
+    }
+
+    if (updateNote) {
+      if (on(update) && !inTauri()) {
+        updateNote.textContent = "Runs in the app: it checks GitHub for an AClient release on start";
+      } else if (on(update)) {
+        updateNote.textContent = "Checking GitHub for an AClient release\u2026";
+        api.updateCheck().then((release) => {
+          if (release) {
+            updateNote.textContent = `${release.version} is available`;
+            if (release.url) {
+              const open = el("button", "ghost set-open", "Open release");
+              interactive(open, {
+                kind: "secondary",
+                label: "Open the release page",
+                onActivate: () => {
+                  if (inTauri()) void import("@tauri-apps/plugin-opener").then((mod) => mod.openUrl(release.url));
+                },
+              });
+              updateNote.append(" ", open);
+            }
+          } else {
+            updateNote.textContent = "Up to date \u00b7 AClient has published no releases yet";
+          }
+        }).catch((error) => {
+          updateNote.textContent = String(error instanceof Error ? error.message : error);
+        });
+      } else {
+        updateNote.textContent = "Off \u00b7 nothing is checked";
+      }
+    }
   };
 
   interactive(save, {
@@ -1656,6 +1789,7 @@ function settings(): HTMLElement {
 
   main.append(head, tabs, body, actions);
   rovingGroup(tabs);
+  requestAnimationFrame(syncServices);
   return main;
 }
 

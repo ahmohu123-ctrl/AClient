@@ -112,6 +112,14 @@ export const api = {
   settings: () => call<Record<string, string>>("settings_all"),
   setSetting: (key: string, value: string) => callStrict<void>("settings_set", { key, value }),
 
+  // Discord presence and AClient's own releases. Both are real calls to real
+  // services; the Settings screen shows what each one answered.
+  presenceSet: (details: string, stateText: string) =>
+    callStrict<string>("presence_set", { details, stateText }),
+  presenceClear: () => callStrict<void>("presence_clear"),
+  updateCheck: () => call<{ version: string; url: string } | null>("update_check"),
+  javaCheck: (path: string) => callStrict<string>("java_check", { path }),
+
   // The four features. Each one works on the instance's real files or a real server,
   // and returns what it found, so the screens can say it plainly.
   crashLatest: (id: string) => call<CrashReport | null>("crash_latest", { id }),

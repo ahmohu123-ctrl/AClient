@@ -11,6 +11,8 @@ pub mod install;
 pub mod java;
 pub mod launch;
 pub mod paths;
+pub mod presence;
+pub mod update;
 pub mod version;
 
 use thiserror::Error;

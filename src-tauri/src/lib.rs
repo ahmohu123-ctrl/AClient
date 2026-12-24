@@ -3,7 +3,7 @@
 //! The shell is a thin translation layer: every command here is one user-visible
 //! operation and does its work in `aclient-core`, which knows nothing about Tauri.
 
-use aclient_core::{install, auth, db, features, java, launch, version};
+use aclient_core::{install, auth, db, features, java, launch, presence, update, version};
 use chrono::Utc;
 use serde::Serialize;
 use std::sync::Mutex;
@@ -11,7 +11,18 @@ use tauri::State;
 
 struct AppState {
     connection: Mutex<rusqlite::Connection>,
+    /// The open Discord conversation, kept alive for as long as the activity is up.
+    presence: Mutex<Option<presence::Presence>>,
 }
+
+/// The Discord application AClient posts presence as. Discord will only show an
+/// activity that belongs to a registered application, so this is a real id and not
+/// a placeholder: leave it empty and the launcher reports that presence is not set
+/// up rather than connecting and showing nothing.
+const DISCORD_CLIENT_ID: &str = match option_env!("ACLIENT_DISCORD_ID") {
+    Some(id) => id,
+    None => "",
+};
 
 fn connection<'a>(state: &'a State<'_, AppState>) -> Result<std::sync::MutexGuard<'a, rusqlite::Connection>, String> {
     state.connection.lock().map_err(|error| error.to_string())
@@ -125,6 +136,72 @@ fn microsoft_begin_login() -> Result<serde_json::Value, String> {
 /// Every step writes a line to the instance's own launch log, and a step that fails
 /// writes the reason there too. A loader that stops installing halfway is then
 /// visible in the file, not only in the window that was watching.
+/// Post what the player is doing to Discord. The connection is kept in the app
+/// state: Discord clears the activity as soon as the socket closes.
+#[tauri::command]
+fn presence_set(state: State<AppState>, details: String, state_text: String) -> Result<String, String> {
+    if DISCORD_CLIENT_ID.is_empty() {
+        return Err("no Discord application id is set for this build".to_string());
+    }
+    let mut slot = state.presence.lock().map_err(|error| error.to_string())?;
+    if slot.is_none() {
+        *slot = Some(presence::connect(DISCORD_CLIENT_ID)?);
+    }
+    match slot.as_mut() {
+        Some(client) => {
+            client.set_activity(&details, &state_text)?;
+            Ok("on".to_string())
+        }
+        None => Err("Discord is not running".to_string()),
+    }
+}
+
+#[tauri::command]
+fn presence_clear(state: State<AppState>) -> Result<(), String> {
+    let mut slot = state.presence.lock().map_err(|error| error.to_string())?;
+    if let Some(mut client) = slot.take() {
+        let _ = client.clear();
+    }
+    Ok(())
+}
+
+/// Whether AClient itself has a newer release. Runs off the UI thread: it is a
+/// network call, and a slow answer must never freeze a window.
+#[tauri::command]
+async fn update_check() -> Result<serde_json::Value, String> {
+    tauri::async_runtime::spawn_blocking(|| match update::latest() {
+        Ok(Some(release)) => Ok(serde_json::json!({ "version": release.version, "url": release.url })),
+        Ok(None) => Ok(serde_json::Value::Null),
+        Err(error) => Err(error.to_string()),
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+
+/// A Java executable the player typed or pasted: the file has to exist, and it has
+/// to answer `-version`, so a wrong path is caught here and not at launch.
+#[tauri::command]
+async fn java_check(path: String) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let file = std::path::Path::new(&path);
+        if !file.is_file() {
+            return Err(format!("no file at {path}"));
+        }
+        let output = std::process::Command::new(file)
+            .arg("-version")
+            .output()
+            .map_err(|error| format!("that file did not run as Java: {error}"))?;
+        let text = String::from_utf8_lossy(&output.stderr);
+        let first = text.lines().next().unwrap_or("").trim().to_string();
+        if first.is_empty() {
+            return Err("that file did not answer as Java".to_string());
+        }
+        Ok(first)
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+
 /// Every setting the launcher keeps, as it is stored. The Settings screen reads
 /// this so the controls show what will actually be used, not a copy of a default.
 #[tauri::command]
@@ -168,7 +245,12 @@ fn launch_settings(connection: &rusqlite::Connection) -> launch::LaunchSettings 
 }
 
 #[tauri::command]
-fn instance_launch(state: State<AppState>, window: tauri::WebviewWindow, id: String) -> Result<serde_json::Value, String> {
+fn instance_launch(
+    state: State<AppState>,
+    app: tauri::AppHandle,
+    window: tauri::WebviewWindow,
+    id: String,
+) -> Result<serde_json::Value, String> {
     let connection = connection(&state)?;
     let instances = db::list_instances(&connection).map_err(|error| error.to_string())?;
     let instance = instances
@@ -238,8 +320,9 @@ fn instance_launch(state: State<AppState>, window: tauri::WebviewWindow, id: Str
         plan.args.len(),
         plan.args.iter().map(|argument| argument.len() + 3).sum::<usize>()
     ));
-    let child = launch::start(&plan).map_err(|error| failed("starting Java", error.to_string()))?;
-    step(&format!("AClient: Java started, pid {}", child.id()));
+    let mut child = launch::start(&plan).map_err(|error| failed("starting Java", error.to_string()))?;
+    let pid = child.id();
+    step(&format!("AClient: Java started, pid {pid}"));
 
     db::mark_played(&connection, &instance.id, &Utc::now().to_rfc3339())
         .map_err(|error| error.to_string())?;
@@ -250,8 +333,40 @@ fn instance_launch(state: State<AppState>, window: tauri::WebviewWindow, id: Str
         let _ = window.hide();
     }
 
+    // Discord presence, only when the player turned it on, and taken down the moment
+    // the game's process ends.
+    if db::get_setting(&connection, "discord_rpc").ok().flatten().as_deref() == Some("1")
+        && !DISCORD_CLIENT_ID.is_empty()
+    {
+        let details = format!("{} {}", instance.name, instance.version);
+        let state_text = format!("{} · {}", instance.loader, instance.version);
+        let started = {
+            let mut slot = state.presence.lock().map_err(|error| error.to_string())?;
+            if slot.is_none() {
+                *slot = presence::connect(DISCORD_CLIENT_ID).ok();
+            }
+            match slot.as_mut() {
+                Some(client) => client.set_activity(&details, &state_text).is_ok(),
+                None => false,
+            }
+        };
+        if started {
+            let handle = app.clone();
+            std::thread::spawn(move || {
+                let _ = child.wait();
+                if let Some(state) = handle.try_state::<AppState>() {
+                    if let Ok(mut slot) = state.presence.lock() {
+                        if let Some(mut client) = slot.take() {
+                            let _ = client.clear();
+                        }
+                    }
+                }
+            });
+        }
+    }
+
     Ok(serde_json::json!({
-        "pid": child.id(),
+        "pid": pid,
         "java": plan.program,
         "version": prepared.version_id,
         "loader": prepared.loader,
@@ -354,7 +469,10 @@ pub fn run() {
     let connection = db::open().expect("AClient could not open its database");
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
-        .manage(AppState { connection: Mutex::new(connection) })
+        .manage(AppState {
+            connection: Mutex::new(connection),
+            presence: Mutex::new(None),
+        })
         .invoke_handler(tauri::generate_handler![
             instances_list,
             instance_create,
@@ -367,6 +485,10 @@ pub fn run() {
             instance_launch,
             settings_all,
             settings_set,
+            presence_set,
+            presence_clear,
+            update_check,
+            java_check,
             crash_latest,
             mod_set_enabled,
             mods_installed,
