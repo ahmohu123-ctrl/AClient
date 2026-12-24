@@ -403,7 +403,7 @@ public final class AClientStyle {
             case ICON_SLIDERS -> sliders(pen, pen.ink(0xFF9A8BF8), pen.ink(0xFF6FA8FF));
             case ICON_MODS -> {
                 puzzle(pen, pen.ink(0xFF6C9BF8));
-                nubGear(pen, 14.6f, 13.4f, 2.4f, 3.7f, 1.5f, pen.ink(0xFF9A6BF0));
+                rimGear(pen, 14.9f, 14.4f, 2.7f, 3.7f, 1.6f, 6, pen.ink(0xFF9A6BF0));
             }
             case ICON_GLOBE -> {
                 globe(pen, pen.ink(0xFF3FD2F0), pen.ink(0xFF8B6BF5));
@@ -437,17 +437,15 @@ public final class AClientStyle {
     }
 
     /**
-     * A small cog for the corner of a mark: a ring with four nubs. At this size a cog
-     * drawn as a toothed silhouette closes into a blob, so the teeth are four short
-     * strokes off the ring, which is what still reads as a gear when it is twenty pixels.
+     * His gear: a disc with notches cut into its rim. The teeth are gaps in the rim, not
+     * nubs added outside it - nubs sit where the piece's edge already is and fuse with it,
+     * and his drawing always keeps a sliver of background between the blue and the violet.
      */
-    private static void nubGear(Pen pen, float cx, float cy, float ring, float nub, float width, int colour) {
-        pen.circle(cx, cy, ring, width, colour);
-        for (int i = 0; i < 4; i++) {
-            double angle = Math.PI / 2 * i;
-            pen.line(cx + (float) Math.cos(angle) * ring, cy + (float) Math.sin(angle) * ring,
-                    cx + (float) Math.cos(angle) * nub, cy + (float) Math.sin(angle) * nub,
-                    width + 0.2f, colour);
+    private static void rimGear(Pen pen, float cx, float cy, float body, float rim, float width, int teeth, int colour) {
+        pen.disc(cx, cy, body, colour);
+        for (int i = 0; i < teeth; i++) {
+            float from = 360f * i / teeth;
+            pen.arc(cx, cy, rim, width, from, from + 34f, colour);
         }
     }
 
@@ -469,12 +467,12 @@ public final class AClientStyle {
     /** A puzzle piece with the bump on its right edge and the notch on its top. */
     private static void puzzle(Pen pen, int colour) {
         float w = 1.8f;
-        pen.line(2.4f, 6.2f, 2.4f, 15.6f, w, colour);
-        pen.line(2.4f, 15.6f, 10.4f, 15.6f, w, colour);
-        pen.line(10.4f, 15.6f, 10.4f, 6.2f, w, colour);
-        pen.line(10.4f, 6.2f, 8.6f, 6.2f, w, colour);
-        pen.arc(6.4f, 6.2f, 2.2f, w, 180, 360, colour);
-        pen.line(4.2f, 6.2f, 2.4f, 6.2f, w, colour);
+        pen.line(1.6f, 6f, 1.6f, 15.4f, w, colour);
+        pen.line(1.6f, 15.4f, 9.2f, 15.4f, w, colour);
+        pen.line(9.2f, 15.4f, 9.2f, 6f, w, colour);
+        pen.line(9.2f, 6f, 7.6f, 6f, w, colour);
+        pen.arc(5.6f, 6f, 2f, w, 180, 360, colour);
+        pen.line(3.6f, 6f, 1.6f, 6f, w, colour);
     }
 
     /** A globe with a server rack in its lower right corner, his two-tone mark. */
@@ -584,6 +582,23 @@ public final class AClientStyle {
             arc(x + w - radius, y + radius, radius, width, 270, 360, colour);
             arc(x + w - radius, y + h - radius, radius, width, 0, 90, colour);
             arc(x + radius, y + h - radius, radius, width, 90, 180, colour);
+        }
+
+        /** A filled disc, on the design grid. */
+        void disc(float cx, float cy, float radius, int colour) {
+            int x0 = (int) Math.floor(originX + (cx - radius) * scale);
+            int x1 = (int) Math.ceil(originX + (cx + radius) * scale);
+            int y0 = (int) Math.floor(originY + (cy - radius) * scale);
+            int y1 = (int) Math.ceil(originY + (cy + radius) * scale);
+            for (int py = y0; py < y1; py++) {
+                for (int px = x0; px < x1; px++) {
+                    float dx = (px + 0.5f - originX) / scale - cx;
+                    float dy = (py + 0.5f - originY) / scale - cy;
+                    if (dx * dx + dy * dy <= radius * radius) {
+                        context.fill(px, py, px + 1, py + 1, colour);
+                    }
+                }
+            }
         }
 
         /** A closed outline through the points, given x,y pairs. */
