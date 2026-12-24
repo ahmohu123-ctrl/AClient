@@ -1990,14 +1990,14 @@ function profile(): HTMLElement {
 
   const instances = settingCard("Instances");
   if (state.instances.length) {
-    state.instances.slice(0, 2).forEach((instance) => {
+    state.instances.slice(0, 3).forEach((instance) => {
       const row = el("div", "set-row");
       row.append(el("span", "set-value", instance.name),
         el("span", "set-note", `${instance.version} \u00b7 ${instance.loader || "vanilla"}`));
       instances.append(row);
     });
-    if (state.instances.length > 2) {
-      instances.append(countLine(2, state.instances.length, "instances", "Home lists them all"));
+    if (state.instances.length > 3) {
+      instances.append(countLine(3, state.instances.length, "instances", "Home lists them all"));
     }
   } else {
     const row = el("div", "set-row");
@@ -2037,7 +2037,7 @@ function profile(): HTMLElement {
 
   const recentCard = settingCard("Recent activity");
   if (state.recent.length) {
-    state.recent.slice(0, 2).forEach((entry) => {
+    state.recent.slice(0, 3).forEach((entry) => {
       const row = el("div", "set-row set-row-tall");
       const text = el("div", "set-stack");
       text.append(
@@ -2047,8 +2047,8 @@ function profile(): HTMLElement {
       row.append(text);
       recentCard.append(row);
     });
-    if (state.recent.length > 2) {
-      recentCard.append(countLine(2, state.recent.length, "launches", ""));
+    if (state.recent.length > 3) {
+      recentCard.append(countLine(3, state.recent.length, "launches", ""));
     }
   } else {
     const row = el("div", "set-row");
@@ -2059,14 +2059,14 @@ function profile(): HTMLElement {
 
   const backups = settingCard("World backups");
   if (state.backups.length) {
-    state.backups.slice(0, 2).forEach((backup) => {
+    state.backups.slice(0, 3).forEach((backup) => {
       const row = el("div", "set-row");
       row.append(el("span", "set-value", backup.world),
         el("span", "set-note", `${when(backup.created)} \u00b7 ${sizeOf(backup.bytes)}`));
       backups.append(row);
     });
-    if (state.backups.length > 2) {
-      backups.append(countLine(2, state.backups.length, "backups", ""));
+    if (state.backups.length > 3) {
+      backups.append(countLine(3, state.backups.length, "backups", ""));
     }
   } else {
     const row = el("div", "set-row");
@@ -2075,12 +2075,10 @@ function profile(): HTMLElement {
     backups.append(row);
   }
 
-  const left = el("div", "profile-col");
-  left.append(account, playtime, recentCard, instances);
-  const right = el("div", "profile-col");
-  right.append(skin, backups, equipped, signIn);
+  // Short cards sit two-up across the content area rather than stacked full width,
+  // which is what his other screens do and what takes the height out of the page.
   const grid = el("div", "profile-grid");
-  grid.append(left, right);
+  grid.append(account, playtime, skin, backups, recentCard, instances, equipped, signIn);
 
   main.append(head, grid);
   return main;
