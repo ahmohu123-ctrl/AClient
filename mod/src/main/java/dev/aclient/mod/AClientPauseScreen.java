@@ -283,14 +283,27 @@ public class AClientPauseScreen extends Screen {
             return;
         }
 
+        // His drawing shows the optimizer row with the pointer on it: a solid green bar
+        // with white text. That is the hover state, so it is drawn as one - the row fills
+        // with his green gradient and the label goes white, and it drops back to the dark
+        // row with green text when the pointer leaves.
+        if (item.kind == KIND_OPTIMIZER && hot) {
+            AClientStyle.gradientBar(context, x, y, w, h, AClientMetrics.ROW_RADIUS,
+                    0xFF3CE58B, 0xFF2FAF72);
+            AClientStyle.roundedBorder(context, x, y, w, h, AClientMetrics.ROW_RADIUS, 0xFF7CF3B4);
+            AClientStyle.icon(context, item.icon, x + 11, y + (h - 10) / 2, 0xFF06231A);
+            AClientStyle.uiText(context, this.textRenderer, item.label, x + 32, y + (h - 7) / 2, 0xFF06231A);
+            return;
+        }
+
         int fill;
         int border;
         int text;
         int iconColour;
         switch (item.kind) {
             case KIND_OPTIMIZER -> {
-                fill = hot ? 0x2E3CE58B : 0x1A3CE58B;
-                border = hot ? AClientStyle.GREEN : 0x553CE58B;
+                fill = 0x1A3CE58B;
+                border = 0x553CE58B;
                 text = AClientStyle.GREEN;
                 iconColour = AClientStyle.GREEN;
             }

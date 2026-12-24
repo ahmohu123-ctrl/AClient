@@ -560,7 +560,30 @@ jobs:
           }
           Write-Host "Pause menu opened: $opened"
           Start-Sleep -Seconds 2
+          # His drawing shows the optimizer row with the pointer on it, so the closing
+          # picture is taken in that state: the card is centred, and the optimizer row
+          # sits at the card's own vertical centre, so the middle of the game window is
+          # the middle of that row. A rest-state shot follows with the pointer away.
+          $game = Get-Process javaw, java -ErrorAction SilentlyContinue |
+                  Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1
+          if ($game) {
+            [GameWindow]::SetForegroundWindow($game.MainWindowHandle) | Out-Null
+            Start-Sleep -Milliseconds 400
+            $rect = New-Object GameWindow+RECT
+            [GameWindow]::GetWindowRect($game.MainWindowHandle, [ref]$rect) | Out-Null
+            $cx = [int](($rect.Left + $rect.Right) / 2)
+            $cy = [int](($rect.Top + $rect.Bottom) / 2)
+            [GameWindow]::SetCursorPos($cx, $cy) | Out-Null
+            [GameWindow]::mouse_event(0x0001, 0, 0, 0, [UIntPtr]::Zero)
+            Start-Sleep -Seconds 2
+          }
           & $shot "$PWD\aclient-pause-menu.png"
+          if ($game) {
+            [GameWindow]::SetCursorPos(($rect.Right - 30), ($rect.Top + 30)) | Out-Null
+            [GameWindow]::mouse_event(0x0001, 0, 0, 0, [UIntPtr]::Zero)
+            Start-Sleep -Seconds 2
+          }
+          & $shot "$PWD\aclient-pause-rest.png"
           # Resume is focused first, then Settings, then the Optimizer, and the panel's own
           # log line says when it is up.
           [System.Windows.Forms.SendKeys]::SendWait("{TAB}{TAB}{ENTER}")
