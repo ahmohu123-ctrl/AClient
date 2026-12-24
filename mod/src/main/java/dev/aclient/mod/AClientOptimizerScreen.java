@@ -313,7 +313,9 @@ public class AClientOptimizerScreen extends Screen {
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        this.renderBackground(context, mouseX, mouseY, delta);
+        // The background is not drawn here: the screen pipeline already calls
+        // renderBackground once per frame, and that is where the blur happens. Calling
+        // it here as well is what threw "Can only blur once per frame".
         if (fpsAfter < 0 && appliedAt > 0L && System.currentTimeMillis() - appliedAt > 2000L) {
             fpsAfter = MinecraftClient.getInstance().getCurrentFps();
         }

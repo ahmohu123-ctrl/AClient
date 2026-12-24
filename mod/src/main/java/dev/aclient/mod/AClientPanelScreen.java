@@ -82,7 +82,9 @@ public abstract class AClientPanelScreen extends Screen {
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        this.renderBackground(context, mouseX, mouseY, delta);
+        // The background is not drawn here: the screen pipeline already calls
+        // renderBackground once per frame, and that is where the blur happens. Calling
+        // it here as well is what threw "Can only blur once per frame".
         AClientStyle.rounded(context, panelX, panelY, PANEL_W, panelH, 10, AClientStyle.GLASS);
         AClientStyle.gradientBorder(context, panelX, panelY, PANEL_W, panelH, 10);
 
