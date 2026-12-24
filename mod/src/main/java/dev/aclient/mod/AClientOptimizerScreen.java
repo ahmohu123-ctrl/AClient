@@ -296,6 +296,8 @@ public class AClientOptimizerScreen extends Screen {
                 break;
             case KIND_TOGGLE:
                 flipToggle(item.index);
+                AClientHud.log("AClient optimizer: " + TOGGLE_NAMES[item.index] + " "
+                        + (toggleOn(item.index) ? "on" : "off"));
                 break;
             case KIND_BOOST:
                 applyPreset(preset);
@@ -310,6 +312,12 @@ public class AClientOptimizerScreen extends Screen {
 
     @Override
     public void close() {
+        // The counters go to the game's log on the way out, so the proof that a switch
+        // did something is a number in the log and not a picture of a switch.
+        AClientHud.log("AClient optimizer: " + AClientOptimizations.culled() + " entities culled, "
+                + AClientOptimizations.weatherFrames() + " weather frames skipped, "
+                + AClientLightCache.skipped() + " lightmap rebuilds skipped, heap "
+                + (AClientOptimizations.collection().isEmpty() ? "not collected" : AClientOptimizations.collection()));
         MinecraftClient.getInstance().setScreen(this.parent);
     }
 
