@@ -6,7 +6,8 @@
     "PauseSwapMixin",
     "LightmapCacheMixin",
     "EntityCullMixin",
-    "WeatherLimitMixin"
+    "WeatherLimitMixin",
+    "TitleMarkerMixin"
   ],
   "injectors": {
     "defaultRequire": 1
