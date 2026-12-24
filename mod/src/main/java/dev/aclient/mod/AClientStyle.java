@@ -403,7 +403,7 @@ public final class AClientStyle {
             case ICON_SLIDERS -> sliders(pen, pen.ink(0xFF9A8BF8), pen.ink(0xFF6FA8FF));
             case ICON_MODS -> {
                 puzzle(pen, pen.ink(0xFF6C9BF8));
-                gear(pen, 14.4f, 14.4f, 4.1f, 2.9f, 6, 1.4f, 1.5f, pen.ink(0xFF9A6BF0));
+                nubGear(pen, 14.6f, 13.4f, 2.4f, 3.7f, 1.5f, pen.ink(0xFF9A6BF0));
             }
             case ICON_GLOBE -> {
                 globe(pen, pen.ink(0xFF3FD2F0), pen.ink(0xFF8B6BF5));
@@ -434,6 +434,21 @@ public final class AClientStyle {
         }
         pen.polygon(width, colour, points);
         pen.circle(cx, cy, hole, width, colour);
+    }
+
+    /**
+     * A small cog for the corner of a mark: a ring with four nubs. At this size a cog
+     * drawn as a toothed silhouette closes into a blob, so the teeth are four short
+     * strokes off the ring, which is what still reads as a gear when it is twenty pixels.
+     */
+    private static void nubGear(Pen pen, float cx, float cy, float ring, float nub, float width, int colour) {
+        pen.circle(cx, cy, ring, width, colour);
+        for (int i = 0; i < 4; i++) {
+            double angle = Math.PI / 2 * i;
+            pen.line(cx + (float) Math.cos(angle) * ring, cy + (float) Math.sin(angle) * ring,
+                    cx + (float) Math.cos(angle) * nub, cy + (float) Math.sin(angle) * nub,
+                    width + 0.2f, colour);
+        }
     }
 
     /** The optimizer's bolt, drawn as his outline. */
