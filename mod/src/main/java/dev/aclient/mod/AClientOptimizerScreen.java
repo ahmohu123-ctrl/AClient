@@ -26,7 +26,10 @@ import java.util.List;
  * drift away from what the game is actually doing.
  */
 public class AClientOptimizerScreen extends Screen {
-    private static final int PANEL_W = 300;
+    // His step-2 panel is 402 px wide in the reference, which is 210 units at the 1.91
+    // screen pixels a unit gets - the same unit the pause card is built in, so the type
+    // is the same size in both panels.
+    private static final int PANEL_W = 210;
     private static final int PAD = 12;
 
     private static final int PRESET_BALANCED = 0;
@@ -81,7 +84,7 @@ public class AClientOptimizerScreen extends Screen {
     private int cardH = 38;
     private int labelH = 9;
     private int segH = 18;
-    private int toggleH = 18;
+    private int toggleH = 24;
     private int footH = 18;
     private int gap = 5;
 
@@ -115,13 +118,13 @@ public class AClientOptimizerScreen extends Screen {
         cardH = 38;
         labelH = 9;
         segH = 18;
-        toggleH = 18;
+        toggleH = 24;
         footH = 18;
         gap = 5;
-        while (heightFor() > avail && (gap > 2 || toggleH > 14 || cardH > 26 || segH > 14 || footH > 14)) {
+        while (heightFor() > avail && (gap > 2 || toggleH > 18 || cardH > 26 || segH > 14 || footH > 14)) {
             if (gap > 2) {
                 gap -= 1;
-            } else if (toggleH > 14) {
+            } else if (toggleH > 18) {
                 toggleH -= 1;
             } else if (cardH > 26) {
                 cardH -= 2;
@@ -348,7 +351,7 @@ public class AClientOptimizerScreen extends Screen {
         int headY = panelY + PAD;
         AClientStyle.icon(context, AClientStyle.ICON_BOLT, panelX + PAD, headY + 3, AClientStyle.ACCENT);
         AClientStyle.uiText(context, this.textRenderer, "ACLIENT OPTIMIZER", panelX + PAD + 16, headY + 1, AClientStyle.TEXT);
-        AClientStyle.uiText(context, this.textRenderer, "Frame rate and the game's own settings",
+        AClientStyle.uiText(context, this.textRenderer, "One-click performance tuner & FPS booster",
                 panelX + PAD + 16, headY + 11, AClientStyle.MUTED);
         context.fill(panelX + PAD, headY + headerH - 4, panelX + PANEL_W - PAD, headY + headerH - 3, 0x1AFFFFFF);
 
@@ -357,7 +360,7 @@ public class AClientOptimizerScreen extends Screen {
         int x = panelX + PAD;
         int w = PANEL_W - PAD * 2;
         int y = panelY + PAD + headerH + gap + cardH + gap;
-        AClientStyle.uiText(context, this.textRenderer, "PRESETS", x, y, AClientStyle.MUTED);
+        AClientStyle.uiText(context, this.textRenderer, "ONE-CLICK PRESETS", x, y, AClientStyle.MUTED);
         y += labelH;
 
         hovered = -1;
@@ -373,7 +376,7 @@ public class AClientOptimizerScreen extends Screen {
 
         drawSegmented(context);
         y += segH + gap;
-        AClientStyle.uiText(context, this.textRenderer, "SWITCHES", x, y, AClientStyle.MUTED);
+        AClientStyle.uiText(context, this.textRenderer, "SMART OPTIMIZATION TOGGLE", x, y, AClientStyle.MUTED);
 
         for (int i = 0; i < items.size(); i++) {
             Item item = items.get(i);
@@ -457,6 +460,33 @@ public class AClientOptimizerScreen extends Screen {
         }
     }
 
+    /**
+     * What the row actually did, measured. A switch that is on has a number here; a
+     * switch that is off says what it would do, in the same words its mechanism uses.
+     */
+    private String noteFor(int index) {
+        switch (index) {
+            case TOGGLE_ENTITY:
+                return AClientOptimizations.entityCulling()
+                        ? AClientOptimizations.culled() + " entities skipped past 48 blocks"
+                        : "Skips entities past 48 blocks";
+            case TOGGLE_PARTICLES:
+                return AClientOptimizations.weatherLimiter()
+                        ? AClientOptimizations.weatherFrames() + " weather frames skipped"
+                        : "Fewer particles, no rain or snow pass";
+            case TOGGLE_CHUNKS:
+                return "View distance " + options().getViewDistance().getValue() + " chunks";
+            case TOGGLE_MEMORY:
+                return AClientOptimizations.collection().isEmpty()
+                        ? "Frees unused RAM, reports the heap"
+                        : AClientOptimizations.collection();
+            default:
+                return AClientLightCache.enabled()
+                        ? AClientLightCache.skipped() + " lightmap rebuilds skipped"
+                        : "Reuses the lightmap while light is unchanged";
+        }
+    }
+
     private void drawToggle(DrawContext context, Item item, boolean focused) {
         boolean on = toggleOn(item.index);
         AClientStyle.rounded(context, item.x, item.y, item.w, item.h, 6,
@@ -464,7 +494,9 @@ public class AClientOptimizerScreen extends Screen {
         AClientStyle.border(context, item.x, item.y, item.w, item.h, 6,
                 focused ? AClientStyle.ACCENT : 0x1AFFFFFF);
         AClientStyle.uiText(context, this.textRenderer, TOGGLE_NAMES[item.index],
-                item.x + 8, item.y + (item.h - 7) / 2, AClientStyle.TEXT);
+                item.x + 8, item.y + 5, AClientStyle.TEXT);
+        AClientStyle.uiText(context, this.textRenderer, noteFor(item.index),
+                item.x + 8, item.y + 14, AClientStyle.MUTED);
         AClientStyle.toggleSwitch(context, item.x + item.w - 30, item.y + (item.h - 12) / 2, on);
     }
 
