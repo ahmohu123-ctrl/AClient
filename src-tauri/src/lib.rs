@@ -125,8 +125,50 @@ fn microsoft_begin_login() -> Result<serde_json::Value, String> {
 /// Every step writes a line to the instance's own launch log, and a step that fails
 /// writes the reason there too. A loader that stops installing halfway is then
 /// visible in the file, not only in the window that was watching.
+/// Every setting the launcher keeps, as it is stored. The Settings screen reads
+/// this so the controls show what will actually be used, not a copy of a default.
 #[tauri::command]
-fn instance_launch(state: State<AppState>, id: String) -> Result<serde_json::Value, String> {
+fn settings_all(state: State<AppState>) -> Result<serde_json::Value, String> {
+    let connection = connection(&state)?;
+    let mut statement = connection
+        .prepare("SELECT key, value FROM settings")
+        .map_err(|error| error.to_string())?;
+    let rows = statement
+        .query_map([], |row| {
+            Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+        })
+        .map_err(|error| error.to_string())?;
+    let mut map = serde_json::Map::new();
+    for row in rows {
+        let (key, value) = row.map_err(|error| error.to_string())?;
+        map.insert(key, serde_json::Value::String(value));
+    }
+    Ok(serde_json::Value::Object(map))
+}
+
+#[tauri::command]
+fn settings_set(state: State<AppState>, key: String, value: String) -> Result<(), String> {
+    let connection = connection(&state)?;
+    db::set_setting(&connection, &key, &value).map_err(|error| error.to_string())
+}
+
+/// The settings the launch path honours, read the same way the Settings screen
+/// writes them: memory, JVM flags, window size and fullscreen.
+fn launch_settings(connection: &rusqlite::Connection) -> launch::LaunchSettings {
+    let read = |key: &str| db::get_setting(connection, key).ok().flatten();
+    launch::LaunchSettings {
+        memory_mb: read("memory_mb").and_then(|value| value.parse().ok()),
+        jvm_args: read("jvm_args")
+            .map(|value| value.split_whitespace().map(str::to_string).collect())
+            .unwrap_or_default(),
+        width: read("width").and_then(|value| value.parse().ok()),
+        height: read("height").and_then(|value| value.parse().ok()),
+        fullscreen: read("fullscreen").as_deref() == Some("1"),
+    }
+}
+
+#[tauri::command]
+fn instance_launch(state: State<AppState>, window: tauri::WebviewWindow, id: String) -> Result<serde_json::Value, String> {
     let connection = connection(&state)?;
     let instances = db::list_instances(&connection).map_err(|error| error.to_string())?;
     let instance = instances
@@ -169,8 +211,16 @@ fn instance_launch(state: State<AppState>, id: String) -> Result<serde_json::Val
         .map_err(|error| failed("preparing the version files", error.to_string()))?;
     // The runtime this version needs, downloaded into AClient's own folder when the
     // machine does not have it.
-    let runtime = java::ensure_for(prepared.java_major)
+    let mut runtime = java::ensure_for(prepared.java_major)
         .map_err(|error| failed("the Java runtime", error.to_string()))?;
+    // A runtime the player pinned on the Settings screen is used while the file is
+    // still on the machine; otherwise the one this version asks for is used.
+    if let Some(path) = db::get_setting(&connection, "java_path").ok().flatten() {
+        if !path.is_empty() && std::path::Path::new(&path).is_file() {
+            step(&format!("AClient: using the Java runtime chosen in Settings ({path})"));
+            runtime.path = path;
+        }
+    }
     // A Forge-family loader installs by running the installer's own programs on the
     // vanilla jar; until that has happened the loader will not start.
     if let Some(installer) = prepared.loader_install.clone() {
@@ -179,7 +229,8 @@ fn instance_launch(state: State<AppState>, id: String) -> Result<serde_json::Val
             .map_err(|error| failed("the loader install", error.to_string()))?;
         step("AClient: the loader install finished");
     }
-    let plan = launch::plan(&instance, &account, &prepared, &runtime)
+    let settings = launch_settings(&connection);
+    let plan = launch::plan(&instance, &account, &prepared, &runtime, &settings)
         .map_err(|error| failed("building the command line", error.to_string()))?;
     step(&format!(
         "AClient: starting {} with {} arguments, {} characters",
@@ -192,6 +243,12 @@ fn instance_launch(state: State<AppState>, id: String) -> Result<serde_json::Val
 
     db::mark_played(&connection, &instance.id, &Utc::now().to_rfc3339())
         .map_err(|error| error.to_string())?;
+
+    // "Close launcher when game starts" is a setting the player can turn on, so it
+    // has to do what it says: the window goes away once Java is running.
+    if db::get_setting(&connection, "close_on_launch").ok().flatten().as_deref() == Some("1") {
+        let _ = window.hide();
+    }
 
     Ok(serde_json::json!({
         "pid": child.id(),
@@ -308,6 +365,8 @@ pub fn run() {
             account_active,
             microsoft_begin_login,
             instance_launch,
+            settings_all,
+            settings_set,
             crash_latest,
             mod_set_enabled,
             mods_installed,

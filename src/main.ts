@@ -42,6 +42,12 @@ const state = {
   instances: [] as Instance[],
   // Java runtimes the Rust side found on this machine, with their real paths.
   java: [] as { path: string; major: number; vendor: string }[],
+  // Everything on the Settings screen, as the launcher stores it. The launch path
+  // reads the same rows, so the screen and the game never disagree.
+  settings: (() => {
+    try { return JSON.parse(localStorage.getItem("aclient.settings") || "{}") as Record<string, string>; }
+    catch { return {} as Record<string, string>; }
+  })(),
   // What the Rust side found on this machine: the newest crash report and the world
   // backups that exist. Null and empty until it answers, and the screens hide then.
   crash: null as import("./api").CrashReport | null,
@@ -133,6 +139,8 @@ async function load() {
   const rust = await api.versions();
   const instances = await api.instances();
   const java = await api.java();
+  const stored = await api.settings();
+  if (stored) state.settings = { ...state.settings, ...stored };
   if (instances) state.instances = instances;
   if (java) state.java = java;
   if (instances?.[0]) {
@@ -146,7 +154,10 @@ async function load() {
   ]);
   if (versionsRes?.versions) {
     state.versions = versionsRes.versions;
-    state.releases = versionsRes.versions.filter((v: McVersion) => v.type === "release").slice(0, 12);
+    const wanted = state.settings.show_snapshots === "1"
+      ? (v: McVersion) => v.type === "release" || v.type === "snapshot"
+      : (v: McVersion) => v.type === "release";
+    state.releases = versionsRes.versions.filter(wanted).slice(0, 12);
     state.selectedVersion = state.releases[0]?.id ?? "";
   }
   if (modsRes?.hits) state.mods = modsRes.hits;
@@ -1252,103 +1263,399 @@ function cosmetics(): HTMLElement {
 
 // -------------------------------------------------------------- settings
 
-// The Java runtime the Rust side found on this machine, named the way a person
-// would name it: vendor and major version. "Not detected yet" when there is none.
-function javaLabel(): string {
-  const runtime = state.java[0];
-  if (!runtime) return "Not detected yet";
-  const vendor = runtime.vendor ? `${runtime.vendor} ` : "";
-  return `${vendor}${runtime.major}`;
+// Every value on this screen is stored in the launcher's own database, one row per
+// key, and the launch path reads the same rows. What the screen shows is therefore
+// what the game starts with, not a copy of it.
+const SETTING_DEFAULTS: Record<string, string> = {
+  memory_mb: "6144",
+  jvm_args: "",
+  width: "1280",
+  height: "720",
+  fullscreen: "0",
+  close_on_launch: "0",
+  show_snapshots: "0",
+  java_path: "",
+};
+
+function settingValue(key: string): string {
+  return state.settings[key] ?? SETTING_DEFAULTS[key] ?? "";
+}
+
+function gb(megabytes: number): string {
+  return `${(megabytes / 1024).toFixed(1)} GB`;
+}
+
+/// A switch that is part of the Settings form: it moves now and is written when the
+/// player saves, which is what "Save changes" promises.
+function settingSwitch(key: string, label: string): HTMLElement {
+  const on = settingValue(key) === "1";
+  const toggle = el("button", "set-toggle" + (on ? " on" : ""), "");
+  toggle.setAttribute("role", "switch");
+  toggle.setAttribute("aria-checked", on ? "true" : "false");
+  toggle.dataset.setting = key;
+  interactive(toggle, {
+    kind: "toggle",
+    label,
+    onActivate: () => {
+      const next = !toggle.classList.contains("on");
+      toggle.classList.toggle("on", next);
+      toggle.setAttribute("aria-checked", next ? "true" : "false");
+    },
+  });
+  return toggle;
+}
+
+function settingCard(title: string, ...children: HTMLElement[]): HTMLElement {
+  const card = el("section", "set-card");
+  card.append(el("h2", "set-card-title", title), ...children);
+  return card;
+}
+
+function numberField(key: string, width = 74): HTMLInputElement {
+  const input = el("input", "set-input set-number") as HTMLInputElement;
+  input.type = "number";
+  input.value = settingValue(key);
+  input.dataset.setting = key;
+  input.style.width = `${width}px`;
+  return input;
+}
+
+function textField(key: string, placeholder: string): HTMLInputElement {
+  const input = el("input", "set-input", "") as HTMLInputElement;
+  input.value = settingValue(key);
+  input.placeholder = placeholder;
+  input.dataset.setting = key;
+  return input;
+}
+
+// ---------------------------------------------------------------- panes
+
+function settingsGeneral(): HTMLElement {
+  const pane = el("div", "set-pane");
+  const about = settingCard("About AClient");
+  [
+    ["Version", "26.4.1"],
+    ["Licence", "GPL-3.0"],
+    ["Loaders", "Fabric, NeoForge, Forge \u00b7 1.19 to 26.4.1"],
+    ["Source", "github.com/ahmohu123-ctrl/AClient"],
+  ].forEach(([key, value]) => {
+    const row = el("div", "set-row");
+    row.append(el("span", "set-label", key), el("span", "set-value", value));
+    about.append(row);
+  });
+
+  const ui = settingCard("Interface");
+  const language = el("div", "set-row");
+  language.append(
+    el("span", "set-label", "Language"),
+    el("span", "set-value", "English"),
+    el("span", "set-note", "The only language this build ships"),
+  );
+  ui.append(language);
+
+  pane.append(about, ui);
+  return pane;
+}
+
+function settingsPerformance(): HTMLElement {
+  const pane = el("div", "set-pane");
+
+  const memory = settingCard("Performance & Memory Allocation");
+  const memoryRow = el("div", "set-row set-row-top");
+  const allocated = el("span", "set-chip", `Allocated RAM: ${gb(Number(settingValue("memory_mb")))}`);
+  memoryRow.append(el("span", "set-label", "Memory Slider"), allocated);
+  const slider = el("input", "set-slider") as HTMLInputElement;
+  slider.type = "range";
+  slider.min = "2048";
+  slider.max = "16384";
+  slider.step = "512";
+  slider.value = settingValue("memory_mb");
+  slider.dataset.setting = "memory_mb";
+  slider.setAttribute("aria-label", "Memory allocated to the game");
+  const scale = el("div", "set-scale");
+  scale.append(el("span", "", gb(2048)), el("span", "", gb(16384)));
+  slider.addEventListener("input", () => {
+    allocated.textContent = `Allocated RAM: ${gb(Number(slider.value))}`;
+  });
+  interactive(slider, { kind: "chip", label: "Memory allocated to the game" });
+  memory.append(memoryRow, slider, scale,
+    el("p", "set-hint", "Recommended: 4.0 GB - 8.0 GB for modded Minecraft"));
+
+  const argsRow = el("div", "set-field");
+  argsRow.append(el("span", "set-label", "Custom JVM Arguments"),
+    textField("jvm_args", "-XX:+UseG1GC -XX:+ParallelRefProcEnabled"));
+  memory.append(argsRow);
+
+  const runtime = settingCard("Java Runtime & Resolution");
+  const javaRow = el("div", "set-row");
+  const java = el("select", "set-input set-select") as HTMLSelectElement;
+  const auto = el("option", "", "Automatic - the runtime AClient picks") as HTMLOptionElement;
+  auto.value = "";
+  java.append(auto);
+  state.java.forEach((runtimeEntry) => {
+    const option = el("option", "", `${runtimeEntry.vendor || "Java"} ${runtimeEntry.major} - ${runtimeEntry.path}`) as HTMLOptionElement;
+    option.value = runtimeEntry.path;
+    java.append(option);
+  });
+  java.value = settingValue("java_path");
+  java.dataset.setting = "java_path";
+  interactive(java, { kind: "chip", label: "Java executable" });
+  javaRow.append(el("span", "set-label", "Java Executable"), java);
+  runtime.append(javaRow);
+
+  const resolution = el("div", "set-row set-row-top");
+  const width = numberField("width");
+  const height = numberField("height");
+  const fullscreen = settingSwitch("fullscreen", "Fullscreen on launch");
+  const size = el("div", "set-stack");
+  const fields = el("div", "set-size");
+  fields.append(width, el("span", "set-x", "\u00d7"), height);
+  size.append(el("span", "set-label", "Game Window Resolution"), fields);
+  const full = el("label", "set-inline");
+  full.append(el("span", "set-label", "Fullscreen on Launch"), fullscreen);
+  resolution.append(size, full);
+  runtime.append(resolution);
+
+  const behaviour = settingCard("Launcher Behavior");
+  const rows: [string, string][] = [
+    ["close_on_launch", "Close launcher when game starts"],
+    ["show_snapshots", "Show snapshots in version lists"],
+  ];
+  rows.forEach(([key, label]) => {
+    const row = el("div", "set-row");
+    row.append(el("span", "set-label", label), settingSwitch(key, label));
+    behaviour.append(row);
+  });
+  // The two of his rows this build cannot honour say so on the row itself, rather
+  // than offering a switch that would move and do nothing.
+  [
+    ["Discord Rich Presence", "Not in this build"],
+    ["Automatic client updates", "Not available"],
+  ].forEach(([label, note]) => {
+    const row = el("div", "set-row set-row-off");
+    row.append(el("span", "set-label", label), el("span", "set-note", note));
+    behaviour.append(row);
+  });
+
+  const pair = el("div", "set-pair");
+  pair.append(runtime, behaviour);
+  pane.append(memory, pair);
+  return pane;
+}
+
+function settingsJava(): HTMLElement {
+  const pane = el("div", "set-pane");
+  const card = settingCard("Detected Java Runtimes");
+  if (state.java.length) {
+    state.java.forEach((runtimeEntry) => {
+      const row = el("div", "set-row set-row-tall");
+      const text = el("div", "set-stack");
+      text.append(
+        el("span", "set-value", `${runtimeEntry.vendor || "Java"} ${runtimeEntry.major}`),
+        el("span", "set-note", runtimeEntry.path),
+      );
+      row.append(text);
+      card.append(row);
+    });
+  } else {
+    const row = el("div", "set-row");
+    row.append(el("span", "set-label", "Nothing found on this machine"),
+      el("span", "set-note", "AClient downloads the runtime a version needs when it launches"));
+    card.append(row);
+  }
+  const rescan = el("button", "button", "Rescan");
+  interactive(rescan, {
+    kind: "secondary",
+    label: "Rescan for Java runtimes",
+    onActivate: () => {
+      void api.java().then((list) => {
+        state.java = list ?? [];
+        render();
+      });
+    },
+  });
+  const actions = el("div", "set-actions-inline");
+  actions.append(rescan);
+  card.append(actions);
+
+  const chosen = settingCard("Runtime To Use");
+  const select = el("select", "set-input set-select") as HTMLSelectElement;
+  const auto = el("option", "", "Automatic - the runtime AClient picks") as HTMLOptionElement;
+  auto.value = "";
+  select.append(auto);
+  state.java.forEach((runtimeEntry) => {
+    const option = el("option", "", `${runtimeEntry.vendor || "Java"} ${runtimeEntry.major}`) as HTMLOptionElement;
+    option.value = runtimeEntry.path;
+    select.append(option);
+  });
+  select.value = settingValue("java_path");
+  select.dataset.setting = "java_path";
+  interactive(select, { kind: "chip", label: "Runtime to use" });
+  chosen.append(select,
+    el("p", "set-hint", "Automatic picks the runtime each version asks for and downloads it when the machine has none."));
+  pane.append(card, chosen);
+  return pane;
+}
+
+function settingsVideo(): HTMLElement {
+  const pane = el("div", "set-pane");
+  const card = settingCard("Resolution & Video");
+  const width = numberField("width");
+  const height = numberField("height");
+  const size = el("div", "set-row set-row-top");
+  const fields = el("div", "set-size");
+  fields.append(width, el("span", "set-x", "\u00d7"), height);
+  size.append(el("span", "set-label", "Game Window Resolution"), fields);
+  card.append(size);
+
+  const presets = el("div", "set-presets");
+  [["1280", "720"], ["1600", "900"], ["1920", "1080"], ["2560", "1440"]].forEach(([w, h]) => {
+    const chip = el("button", "filter-chip", `${w} \u00d7 ${h}`);
+    interactive(chip, {
+      kind: "chip",
+      label: `${w} by ${h}`,
+      onActivate: () => {
+        width.value = w;
+        height.value = h;
+        presets.querySelectorAll(".filter-chip").forEach((node) => node.classList.remove("active"));
+        chip.classList.add("active");
+      },
+    });
+    presets.append(chip);
+  });
+  card.append(presets);
+
+  const full = el("div", "set-row");
+  full.append(el("span", "set-label", "Fullscreen on Launch"), settingSwitch("fullscreen", "Fullscreen on launch"));
+  card.append(full,
+    el("p", "set-hint", "The game's own video settings win once you change them in game; these are the size it opens at."));
+  pane.append(card);
+  return pane;
+}
+
+function settingsAccounts(): HTMLElement {
+  const pane = el("div", "set-pane");
+  const card = settingCard("Accounts");
+  const row = el("div", "set-row set-row-tall");
+  const who = el("div", "set-stack");
+  who.append(
+    el("span", "set-value", state.account.name),
+    el("span", "set-note", state.account.kind === "microsoft" ? "Microsoft account" : "Offline account"),
+  );
+  row.append(who, accountChip());
+  card.append(row);
+
+  const skin = settingCard("Skin");
+  const skinRow = el("div", "set-row");
+  skinRow.append(el("span", "set-label", state.skin ? "Your own PNG, used on the figure" : "No PNG chosen yet"),
+    skinPicker());
+  skin.append(skinRow);
+  pane.append(card, skin);
+  return pane;
 }
 
 function settings(): HTMLElement {
   const main = el("main", "page page-settings");
-  const head = el("div", "page-head");
-  head.append(el("h1", "page-title", "Settings"), el("p", "page-sub", "Java, memory and how AClient starts the game"));
+  const head = el("div", "page-head set-head");
+  const titles = el("div", "page-titles");
+  titles.append(el("h1", "page-title", "Client Settings"),
+    el("p", "page-sub", "Configure client preferences, game optimization, and performance"));
+  head.append(titles);
 
-  const rows: [string, string, string][] = [
-    ["Java", "Detected by AClient, or downloaded from Adoptium", javaLabel()],
-    ["Memory", "How much RAM the game may use", "4 GB of 8 GB"],
-    ["Loader", "Fabric, NeoForge or Forge per instance", "Fabric"],
-    ["Game directory", "Where instances, mods and worlds live", "Not set yet"],
-    ["Language", "Interface language", "English"],
+  const tabs = el("div", "set-tabs");
+  const body = el("div", "set-body");
+  const panes: [string, () => HTMLElement][] = [
+    ["General", settingsGeneral],
+    ["Performance & RAM", settingsPerformance],
+    ["Java Runtime", settingsJava],
+    ["Resolution & Video", settingsVideo],
+    ["Accounts", settingsAccounts],
   ];
-
-  const list = el("div", "settings-list");
-  rows.forEach(([title, sub, value]) => {
-    const row = el("div", "settings-row");
-    const text = el("div", "settings-text");
-    text.append(el("div", "settings-title", title), el("div", "settings-sub", sub));
-    row.append(text, el("div", "settings-value", value));
-    interactive(row, { kind: "card", label: title });
-    list.appendChild(row);
+  const buttons: HTMLButtonElement[] = [];
+  panes.forEach(([label, build], index) => {
+    const tab = el("button", "set-tab" + (index === 1 ? " active" : ""), label) as HTMLButtonElement;
+    const pane = build();
+    pane.hidden = index !== 1;
+    tab.addEventListener("click", () => {
+      buttons.forEach((other) => other.classList.remove("active"));
+      tab.classList.add("active");
+      body.querySelectorAll<HTMLElement>(".set-pane").forEach((node) => { node.hidden = true; });
+      pane.hidden = false;
+      screenChange(1);
+    });
+    interactive(tab, { kind: "chip", label });
+    buttons.push(tab);
+    tabs.append(tab);
+    body.append(pane);
   });
 
-  // What this build can actually do. Each line is a feature that exists in the
-  // launcher already; nothing here is a switch that does nothing.
-  const built = el("div", "settings-list");
-  const features: [string, string, string][] = [
-    ["Crash reader", "Reads the crash report, names the mod that caused it, offers one-click disable", "Ready"],
-    ["World backup", "Copies the world before every launch, one-click restore", "Ready"],
-    ["Server check", "Pings the server and checks version and loader before joining", "Ready"],
-    ["Repair", "Rebuilds a broken instance from the manifest", "Ready"],
-  ];
-  features.forEach(([title, sub, value]) => {
-    const row = el("div", "settings-row");
-    const text = el("div", "settings-text");
-    text.append(el("div", "settings-title", title), el("div", "settings-sub", sub));
-    const state_ = el("div", "settings-value ok", value);
-    row.append(text, state_);
-    // Repair is the one of the four that a person starts by hand, so it is a real
-    // control here and not a description.
-    if (title === "Repair") {
-      const run = el("button", "button", "Repair now");
-      interactive(run, {
-        kind: "secondary",
-        label: "Repair the selected version",
-        onActivate: () => {
-          if (!inTauri()) {
-            state_.textContent = "Needs the Rust side";
-            state_.classList.add("bad");
-            return;
-          }
-          state_.textContent = "Repairing…";
-          state_.classList.remove("ok");
-          api
-            .repair(state.selectedVersion)
-            .then((report) => { state_.textContent = report.message; })
-            .catch((error) => {
-              state_.textContent = String(error instanceof Error ? error.message : error);
-              state_.classList.add("bad");
-            });
-        },
-      });
-      row.append(run);
+  // One save for the whole screen: every control carries the key it writes, so a new
+  // setting is added to the form, not to a list of things to remember to save.
+  const status = el("span", "set-status", "");
+  const reset = el("button", "ghost set-reset", "Reset Defaults");
+  const save = el("button", "set-save", "Save Changes");
+  const actions = el("div", "set-actions");
+  actions.append(status, reset, save);
+
+  const collect = (): Record<string, string> => {
+    const values: Record<string, string> = {};
+    main.querySelectorAll<HTMLElement>("[data-setting]").forEach((node) => {
+      const key = node.dataset.setting!;
+      if (node.classList.contains("set-toggle")) {
+        values[key] = node.classList.contains("on") ? "1" : "0";
+      } else {
+        values[key] = (node as HTMLInputElement).value;
+      }
+    });
+    return values;
+  };
+
+  const write = async (values: Record<string, string>, done: string) => {
+    if (inTauri()) {
+      try {
+        for (const [key, value] of Object.entries(values)) await api.setSetting(key, value);
+      } catch (error) {
+        status.textContent = `Not saved: ${error instanceof Error ? error.message : String(error)}`;
+        status.classList.add("bad");
+        return;
+      }
+    } else {
+      try { localStorage.setItem("aclient.settings", JSON.stringify({ ...state.settings, ...values })); } catch { /* private mode */ }
     }
-    built.appendChild(row);
+    state.settings = { ...state.settings, ...values };
+    status.textContent = done;
+    status.classList.remove("bad");
+  };
+
+  interactive(save, {
+    kind: "primary",
+    label: "Save changes",
+    onActivate: () => { void write(collect(), "Saved"); },
+  });
+  interactive(reset, {
+    kind: "secondary",
+    label: "Reset to defaults",
+    onActivate: () => {
+      main.querySelectorAll<HTMLElement>("[data-setting]").forEach((node) => {
+        const key = node.dataset.setting!;
+        const value = SETTING_DEFAULTS[key] ?? "";
+        if (node.classList.contains("set-toggle")) {
+          node.classList.toggle("on", value === "1");
+          node.setAttribute("aria-checked", value === "1" ? "true" : "false");
+        } else {
+          (node as HTMLInputElement).value = value;
+          if (node.classList.contains("set-slider")) {
+            const chip = main.querySelector<HTMLElement>(".set-chip");
+            if (chip) chip.textContent = `Allocated RAM: ${gb(Number(value))}`;
+          }
+        }
+      });
+      void write({ ...SETTING_DEFAULTS }, "Defaults restored");
+    },
   });
 
-  const about = el("div", "settings-list");
-  [
-    ["Version", "26.4.1"],
-    ["Licence", "GPL-3.0"],
-    ["Loaders", "Fabric, NeoForge, Forge · 1.19 to 26.4.1"],
-    ["Source", "github.com/ahmohu123-ctrl/AClient"],
-  ].forEach(([title, value]) => {
-    const row = el("div", "settings-row");
-    row.append(el("div", "settings-title", title), el("div", "settings-value", value));
-    about.appendChild(row);
-  });
-
-  const left = el("div", "settings-col");
-  left.append(el("h2", "col-title", "Java and the game"), list, el("h2", "col-title", "Built in"), built);
-  const right = el("div", "settings-col");
-  right.append(el("h2", "col-title", "About AClient"), about);
-
-  const grid = el("div", "settings-grid");
-  grid.append(left, right);
-  main.append(head, grid, foldFade(true));
-  rovingGroup(list);
+  main.append(head, tabs, body, actions);
+  rovingGroup(tabs);
   return main;
 }
 

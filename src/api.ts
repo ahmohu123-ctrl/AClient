@@ -107,6 +107,11 @@ export const api = {
   offlineAccount: (name: string) => call<{ name: string; kind: string }>("account_offline", { name }),
   launch: (id: string) => callStrict<LaunchResult>("instance_launch", { id }),
 
+  // The Settings screen's own store: one row per key in the launcher's database,
+  // read back by the launch path so a value here is the value the game starts with.
+  settings: () => call<Record<string, string>>("settings_all"),
+  setSetting: (key: string, value: string) => callStrict<void>("settings_set", { key, value }),
+
   // The four features. Each one works on the instance's real files or a real server,
   // and returns what it found, so the screens can say it plainly.
   crashLatest: (id: string) => call<CrashReport | null>("crash_latest", { id }),

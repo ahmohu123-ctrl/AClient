@@ -104,7 +104,27 @@ pub fn note(instance_dir: &std::path::Path, line: &str) {
     }
 }
 
-pub fn plan(instance: &Instance, account: &Account, prepared: &Prepared, java: &JavaRuntime) -> Result<LaunchPlan> {
+/// What the player set on the Settings screen. Every field is optional: anything
+/// unset falls back to what the launcher does on its own, so a fresh install has
+/// no settings row at all and still launches.
+#[derive(Debug, Default, Clone)]
+pub struct LaunchSettings {
+    /// `-Xmx`, in megabytes.
+    pub memory_mb: Option<u32>,
+    /// Extra JVM arguments, split the way the player typed them.
+    pub jvm_args: Vec<String>,
+    pub width: Option<u32>,
+    pub height: Option<u32>,
+    pub fullscreen: bool,
+}
+
+pub fn plan(
+    instance: &Instance,
+    account: &Account,
+    prepared: &Prepared,
+    java: &JavaRuntime,
+    settings: &LaunchSettings,
+) -> Result<LaunchPlan> {
     let instance_dir = db::instance_dir(&instance.id);
     paths::touch(&instance_dir, |p| std::fs::create_dir_all(p))?;
 
@@ -116,7 +136,7 @@ pub fn plan(instance: &Instance, account: &Account, prepared: &Prepared, java: &
     let libraries_dir = paths::libraries().to_string_lossy().to_string();
     let version_dir_text = version_dir.to_string_lossy().to_string();
 
-    let memory = instance.memory_mb.unwrap_or(2048);
+    let memory = settings.memory_mb.or(instance.memory_mb).unwrap_or(2048);
 
     let mut args: Vec<String> = vec![
         format!("-Xmx{memory}M"),
@@ -125,6 +145,11 @@ pub fn plan(instance: &Instance, account: &Account, prepared: &Prepared, java: &
         "-cp".to_string(),
         classpath.clone(),
     ];
+
+    // The player's own JVM flags go before the main class, where the JVM reads them.
+    for argument in &settings.jvm_args {
+        args.push(argument.clone());
+    }
 
     let mut game_args: Vec<String> = Vec::new();
 
@@ -188,10 +213,17 @@ pub fn plan(instance: &Instance, account: &Account, prepared: &Prepared, java: &
     // size is only a default - options.txt and the game's own video settings still win
     // once the player changes it.
     if !game_args.iter().any(|a| a == "--width") {
+        let width = settings.width.unwrap_or(1280);
+        let height = settings.height.unwrap_or(720);
         game_args.push("--width".to_string());
-        game_args.push("1280".to_string());
+        game_args.push(width.to_string());
         game_args.push("--height".to_string());
-        game_args.push("720".to_string());
+        game_args.push(height.to_string());
+    }
+    // The player asked for the game to open fullscreen: the flag only reaches the
+    // game when it is not already carrying one.
+    if settings.fullscreen && !game_args.iter().any(|a| a == "--fullscreen") {
+        game_args.push("--fullscreen".to_string());
     }
 
     args.push(prepared.version.main_class.clone());
