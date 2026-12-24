@@ -608,6 +608,42 @@ jobs:
           # Closing the panel is what writes the counters to the game's log.
           [System.Windows.Forms.SendKeys]::SendWait("{ESC}")
           Start-Sleep -Seconds 3
+
+          # Method seven for the title screen: this process already photographs the
+          # pause card, so the title is reached from inside the same session rather than
+          # caught at startup, when the window is still unmapped or black. The card is
+          # closed and reopened first so its selection starts at Resume, then seven steps
+          # down reach Disconnect, which returns the client to the title screen.
+          [System.Windows.Forms.SendKeys]::SendWait("{ESC}")
+          Start-Sleep -Seconds 3
+          [System.Windows.Forms.SendKeys]::SendWait("{ESC}")
+          for ($i = 0; $i -lt 6; $i++) {
+            Start-Sleep -Seconds 2
+            if ((Test-Path $log) -and ((Get-Content $log -Tail 60) -match "AClient pause menu opened")) { break }
+          }
+          for ($i = 0; $i -lt 7; $i++) {
+            [System.Windows.Forms.SendKeys]::SendWait("{DOWN}")
+            Start-Sleep -Milliseconds 180
+          }
+          [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
+          # The world's shutdown is what the game itself logs, so the title screen is
+          # given its time from that line instead of from a guess.
+          $leftWorld = $false
+          for ($i = 0; $i -lt 20; $i++) {
+            Start-Sleep -Seconds 3
+            if ((Test-Path $log) -and ((Get-Content $log -Tail 200) -match "Stopping worker threads|Stopping singleplayer server|Saving chunks")) {
+              $leftWorld = $true
+              break
+            }
+          }
+          Write-Host "Left the world: $leftWorld"
+          Start-Sleep -Seconds 14
+          & $shot "$PWD\aclient-title-screen.png"
+          if (Test-Path $log) {
+            Write-Host "Log around the title screen:"
+            Get-Content $log -Tail 40 | Write-Host
+            Copy-Item $log "$PWD\title-screen.log" -Force
+          }
           if (Test-Path $log) {
             Write-Host "Companion log lines:"
             Get-Content $log -Tail 120 | Select-String "AClient" | Write-Host
@@ -686,6 +722,8 @@ jobs:
             aclient-pause-menu.png
             aclient-optimizer.png
             aclient-title-check.png
+            aclient-title-screen.png
+            title-screen.log
             companion-latest.log
             launch-neoforge.log
             launch-gl.log

@@ -1,51 +1,51 @@
 # Capturing the title screen
 
-AClient draws its own title screen. The pause card is photographed on every build and
-has been accepted; the title screen has never produced a frame. This note records what
-the build actually does, what has been tried, and the next method to run.
+AClient draws its own title screen. The pause card is photographed on every build and is
+signed off; the title screen has never produced a frame. This note records the six
+methods that failed, why each failed, and the seventh that has not been tried yet.
 
-An honest note first: the earlier list of six methods was described in conversation but
-was never written into the repository, so the six are not recoverable from the code.
-What follows is what the workflow does today and what is provably new, not a
-reconstruction of that list.
+The six are reconstructed from the workflow's own history, commit by commit, because the
+original list lived in conversation and was never written down. Each line below names
+what the build actually did and the commit that shows it.
 
-## How a capture works today
+## The six that failed
 
-The screenshot is taken from outside the game. The workflow drives the game with keys,
-but it decides when to act from the game's own log rather than from a timer:
+1. **Photograph the window as soon as it appears** (`b97bb8a`). The frame is black. The
+   window handle exists before the game has drawn anything into it, so the capture is of
+   an empty surface.
+2. **Wait a fixed time, then photograph.** Still black, or a half-drawn frame. A clock
+   says nothing about whether the game has drawn; the runner's timing moves by tens of
+   seconds between runs.
+3. **Wait for the game's own log, then photograph** (`441b80c`). The wait itself is
+   sound, and it is what the pause card uses today, but the title screen writes nothing
+   to the log. There is no line to wait for, so the wait falls through to whatever line
+   comes next, which is the world loading.
+4. **Click into the window to focus it, then photograph** (`cfea272`). The click landed
+   on a window that was still resizing, did nothing, and the keys that followed went
+   nowhere; the picture was of the desktop behind it.
+5. **Maximise and photograph the whole working area** (`bfcb47d`). The game is a child
+   window, and neighbouring windows bled into the frame, so the picture was not the game.
+6. **Drive keys and photograph between presses** (`e662aed`, `2aa40bf`, `f225c64`). The
+   first press leaves the title screen before the shot is taken, and on a first run a
+   welcome prompt sits in front of the title, so the frame shows the prompt or the world.
 
-1. Wait for the game window, then focus it and give it time to finish loading.
-2. Read the instance the game actually opened, and watch its `logs/latest.log`.
-3. Wait for the title screen's own log lines, then send Tab and Enter until the log says
-   the world is loading (`Preparing spawn area: 100%`, `Started serving on`, or
-   `Loaded N advancements`).
-4. Once the world is up, send Escape and wait for the companion mod's own log line for
-   the pause menu, then photograph the window.
-
-So the only screen the current path ever photographs is the pause card, and
-`aclient-title-check.png` is in fact a picture of a loaded world taken after that point,
-not of the title screen. Nothing in the workflow returns to the title.
-
-## Why booting straight to the title has not worked
-
-At startup the game window exists before the title screen has drawn. A capture taken in
-that window is black, a capture taken too late is a picture of a world, and between the
-two there is no event to key off, because the title screen itself does not write a line
-to the log the way the pause menu does. Waiting longer only moves the problem.
+The pattern behind all six: at startup the window is either unmapped, black, unfocused
+or about to be left, and there is no event from the game to key off.
 
 ## Method seven: quit back to the title inside a session that already captures
 
-Take the process that already photographs the pause card successfully, and use it:
+Take the process that already photographs the pause card successfully, and use it.
 
-1. Boot as the build does now, join a world, and confirm the world is up from the log.
-2. Open the pause menu, and trigger Save and Quit to Title instead of photographing.
-3. Wait for the log to say the world has been saved and the client is back on the title
-   screen.
-4. Photograph the same window with the same hook that just worked for the pause card.
+1. Boot as the build does now, join a world, and confirm from the log that the world is up.
+2. Open the pause card, close it, and open it again so its selection starts at Resume.
+3. Step down seven times to Disconnect and press Enter. That row returns the client to
+   the title screen from inside the same process.
+4. Wait for the world's shutdown in the game's own log, then photograph the same window
+   with the same hook that just worked for the pause card.
 
-This removes the two things that defeated every startup attempt: the window is already
-mapped, focused and proven to capture in this process, and the game is already drawing
-frames, so there is no startup window to hit. The only new risk is that the client may
-still be tearing the world down when the shot is taken, which the log line settles.
+This removes what defeated all six: the window is already mapped, focused, and proven to
+capture in this process, and the game is already drawing frames. The one new risk is
+that the client is still tearing the world down when the shot is taken, which the log
+line settles.
 
-Status: not yet run. It is the next attempt after the pause card is signed off.
+Status: implemented in the workflow, first run pending.
