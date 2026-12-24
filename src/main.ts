@@ -603,16 +603,14 @@ async function showInstalled(grid: HTMLElement, footer: HTMLElement) {
 // half. The rows are sized to divide the space that is actually there, so the last
 // visible row is complete at any window size, and a list too short to fill the space
 // keeps its natural height instead of stretching.
-function fitModRows(grid: HTMLElement) {
-  const gap = 9;
-  const minRow = 86;
+function fitRows(grid: HTMLElement, gap: number, minRow: number, card: string) {
   const box = grid.getBoundingClientRect();
   const pad = parseFloat(getComputedStyle(grid).paddingBottom) || 0;
   const height = box.height - pad;
   if (!height) return;
   const columns = getComputedStyle(grid).gridTemplateColumns.split(" ").filter(Boolean).length || 1;
   const rows = Math.max(1, Math.floor((height + gap) / (minRow + gap)));
-  const items = grid.querySelectorAll(".mod-card").length;
+  const items = grid.querySelectorAll(card).length;
   if (items <= rows * columns) {
     grid.style.gridAutoRows = `${minRow}px`;
     return;
@@ -722,7 +720,7 @@ function mods(): HTMLElement {
       target.append(box);
     }
     paintFooter(foot, shown.length);
-    requestAnimationFrame(() => fitModRows(target));
+    requestAnimationFrame(() => fitRows(target, 9, 86, ".mod-card"));
   };
   fillBrowse(grid, footer);
 
@@ -1071,7 +1069,7 @@ function cosmetics(): HTMLElement {
     const equipped = COSMETICS.filter(isWorn);
     const shown = COSMETICS.filter((item) => {
       const inGroup = group === "All"
-        || (group === "Equipped" ? isWorn(item) : item.group === group);
+        || (group === "Equipped" ? isWorn(item) : item.group === (group === "Hats" ? "Head" : group));
       const inSearch = !query
         || item.name.toLowerCase().includes(query)
         || item.tier.toLowerCase().includes(query);
@@ -1080,7 +1078,8 @@ function cosmetics(): HTMLElement {
 
     grid.innerHTML = "";
     shown.forEach((item) => {
-      const card = el("article", "cosmetic-card" + (isWorn(item) ? " worn" : ""));
+      const card = el("article",
+        `cosmetic-card tier-${item.tier.toLowerCase()}` + (isWorn(item) ? " worn" : ""));
       card.setAttribute("data-id", item.id);
       const art = el("div", "cosmetic-art");
       const rendered = cosmeticRender(item.art);
@@ -1094,14 +1093,14 @@ function cosmetics(): HTMLElement {
         art.innerHTML = cosmeticArt(item.art);
       }
 
-      // His card: the name gets its own full-width line, then the tier chip and the
-      // button share the line under it, so a two-word name never wraps.
+      // His card: the art fills the top with the settings gear on it, the name sits on
+      // its own line, and the tier chip and the equip control share the line under it.
       const name = el("div", "cosmetic-name", item.name);
       const foot = el("div", "cosmetic-foot");
-      foot.append(el("span", `cosmetic-tier tier-${item.tier.toLowerCase()}`, item.tier));
+      foot.append(el("span", `cosmetic-tier tier-${item.tier.toLowerCase()}`, item.tier.toUpperCase()));
 
       const button = el("button", "cosmetic-equip" + (isWorn(item) ? " on" : ""),
-        isWorn(item) ? "Equipped" : "Equip");
+        isWorn(item) ? "✓ Equipped" : "Equip");
       interactive(button, {
         kind: "secondary",
         label: `${isWorn(item) ? "Take off" : "Equip"} ${item.name}`,
@@ -1127,16 +1126,19 @@ function cosmetics(): HTMLElement {
     }
 
     if (equippedChip) equippedChip.textContent = `Equipped (${equipped.length})`;
+    requestAnimationFrame(() => fitRows(grid, 12, 196, ".cosmetic-card"));
     footer.innerHTML = "";
     footer.append(
-      el("span", "", `${equipped.length} of ${COSMETICS.length} equipped`),
+      el("span", "", `${equipped.length} / ${COSMETICS.length} Cosmetics Equipped`),
       el("span", "sep", "•"),
-      el("span", "", equipped.length ? `Wearing: ${equipped.map((c) => c.name).join(", ")}` : "Nothing equipped"),
+      el("span", "", equipped.length
+        ? `Equipped: ${equipped.map((c) => c.name).join(", ")}`
+        : "Nothing equipped yet"),
     );
   };
 
   let equippedChip: HTMLElement | null = null;
-  ["All", "Wings", "Head", "Capes", "Equipped"].forEach((label, index) => {
+  ["All", "Wings", "Hats", "Capes", "Equipped"].forEach((label, index) => {
     const chip = el("button", "filter-chip" + (index === 0 ? " active" : ""), label);
     if (label === "Equipped") equippedChip = chip;
     interactive(chip, {
@@ -1631,8 +1633,10 @@ function screenFromHash(): Screen {
 state.screen = screenFromHash();
 // The Mods grid is sized to the window, so it is re-fitted when the window changes.
 window.addEventListener("resize", () => {
-  const grid = document.querySelector<HTMLElement>(".mod-grid");
-  if (grid) fitModRows(grid);
+  const mods = document.querySelector<HTMLElement>(".mod-grid");
+  if (mods) fitRows(mods, 9, 86, ".mod-card");
+  const cosmetics = document.querySelector<HTMLElement>(".cosmetic-grid");
+  if (cosmetics) fitRows(cosmetics, 12, 196, ".cosmetic-card");
 });
 window.addEventListener("hashchange", () => {
   const next = screenFromHash();

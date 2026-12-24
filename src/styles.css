@@ -1297,7 +1297,8 @@ body {
 .page-cosmetics {
   display: flex;
   flex-direction: column;
-  height: 100vh;
+  flex: 1;
+  min-height: 0;
   overflow: hidden;
 }
 
@@ -1319,6 +1320,7 @@ body {
 .cosmetic-card {
   display: flex;
   flex-direction: column;
+  align-items: stretch;
   gap: 10px;
   padding: 12px 13px 13px;
   border-radius: 12px;
@@ -1328,12 +1330,58 @@ body {
 }
 
 .cosmetic-card.is-hover { border-color: rgba(87, 247, 249, 0.4); transform: translateY(-1px); }
-.cosmetic-card.worn { border-color: rgba(87, 247, 249, 0.55); }
+
+/* his cards carry their rarity on the border, and the worn one glows */
+.cosmetic-card.tier-common { border-color: rgba(148, 163, 184, 0.30); }
+.cosmetic-card.tier-rare { border-color: rgba(90, 160, 255, 0.42); }
+.cosmetic-card.tier-epic { border-color: rgba(168, 116, 255, 0.45); }
+.cosmetic-card.tier-legendary { border-color: rgba(255, 196, 84, 0.50); }
+.cosmetic-card.worn {
+  box-shadow: 0 0 0 1px rgba(87, 247, 249, 0.55), 0 10px 26px -14px rgba(87, 247, 249, 0.55);
+  border-color: rgba(87, 247, 249, 0.55);
+}
+
+.cosmetic-name { font-size: 14.5px; font-weight: 650; color: #eaf1f8; letter-spacing: 0.005em; }
+
+.cosmetic-foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  margin-top: 7px;
+}
+
+.cosmetic-tier {
+  font-size: 10px; font-weight: 700; letter-spacing: 0.06em;
+  padding: 3px 8px; border-radius: 5px;
+  border: 1px solid currentColor;
+  background: rgba(255, 255, 255, 0.03);
+}
+.cosmetic-tier.tier-common { color: #93a3b5; }
+.cosmetic-tier.tier-rare { color: #6fa8ff; }
+.cosmetic-tier.tier-epic { color: #b483ff; }
+.cosmetic-tier.tier-legendary { color: #ffc454; }
+
+.cosmetic-equip {
+  height: 26px; padding: 0 12px; border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.05);
+  color: #d7e2ee; font-size: 11px; font-weight: 650; letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+.cosmetic-equip:hover { background: rgba(87, 247, 249, 0.12); border-color: rgba(87, 247, 249, 0.45); color: #eafcff; }
+.cosmetic-card .cosmetic-equip.on {
+  background: linear-gradient(180deg, #6ef6f8, #29c9df);
+  border-color: rgba(87, 247, 249, 0.9);
+  color: #06202a;
+}
+.cosmetic-equip:focus-visible { outline: 2px solid #57f7f9; outline-offset: 2px; }
 
 .cosmetic-art {
-  height: 124px;
+  flex: 1 1 auto;
+  min-height: 118px;
   display: grid;
   place-items: center;
+  border-radius: 9px;
+  background: radial-gradient(120% 100% at 50% 30%, rgba(87, 247, 249, 0.07), rgba(9, 14, 21, 0.55));
 }
 .cosmetic-art svg { width: 118px; height: 92px; }
 .cosmetic-art img { width: 118px; height: 92px; object-fit: contain; }
