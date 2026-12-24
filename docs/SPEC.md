@@ -448,6 +448,18 @@ ring with eight spokes fails it (the spokes close into a block), so the cog is o
 toothed silhouette; a puzzle piece with a notch and thin edges fails it, so the piece has
 one bold knob on its top edge and the small cog sits clear of it at the lower right.
 
+Size comes from his own card before any shape is drawn. His Mods mark is 25 px across on
+a card 273 px wide, 9.2 per cent; the marks here are 25 px on a card 265 px wide, 9.4 per
+cent, and before that pass they were 5.8 per cent, which is why no amount of redrawing
+could make them nameable. A mark drawn too small cannot hold detail.
+
+The Mods gear is drawn as a fixed pixel shape rather than a disc with notch lines across
+it. At the eleven pixels it gets, four notches broke the rim into loose specks with the
+hole lost between them; three notches leave each tooth a whole pixel, and the hub inside
+the hole is what makes it read as a gear rather than a ring, which is what his own gear
+has. Eleven pixels rather than nine is deliberate: three notches and a hole do not fit in
+nine without going back to specks.
+
 ## The frame-rate card
 
 His card has no number inside the gauge. It has his gauge on the left with its needle
