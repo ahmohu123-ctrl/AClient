@@ -476,11 +476,12 @@ function modCard(mod: ModHit): HTMLElement {
   void modrinth(`https://api.modrinth.com/v2/project/${mod.project_id}/version?limit=1`).then((versions) => {
     const newest = Array.isArray(versions) ? versions[0] : null;
     if (newest?.version_number) {
-      // Modrinth's version string can carry build metadata after a "+" (the game
-      // version it was built for); his line shows the mod's own version, so that
-      // part goes, and the loader/version moves to the footer where it belongs.
-      const own = String(newest.version_number).split("+")[0];
-      versionChip.textContent = `${/^\d/.test(own) ? "v" : ""}${own} • `;
+      // His line carries the mod's own version, nothing else: Modrinth's
+      // version_number arrives decorated for the game and loader it was built for
+      // ("mc26.4.0-9.4-fabric"), so that decoration comes off and what is left is
+      // the version itself. If nothing numeric survives, the raw string stays.
+      const own = cleanVersion(newest.version_number);
+      versionChip.textContent = `v${own} • `;
     }
   });
   body.append(el("div", "mod-title", mod.title), chipLine,
@@ -598,6 +599,27 @@ async function showInstalled(grid: HTMLElement, footer: HTMLElement) {
     el("span", "sep", "•"), el("span", "", loaderName() + " " + state.selectedVersion));
 }
 
+// His grid ends on a whole card with the footer below it, never on a card cut in
+// half. The rows are sized to divide the space that is actually there, so the last
+// visible row is complete at any window size, and a list too short to fill the space
+// keeps its natural height instead of stretching.
+function fitModRows(grid: HTMLElement) {
+  const gap = 9;
+  const minRow = 86;
+  const box = grid.getBoundingClientRect();
+  const pad = parseFloat(getComputedStyle(grid).paddingBottom) || 0;
+  const height = box.height - pad;
+  if (!height) return;
+  const columns = getComputedStyle(grid).gridTemplateColumns.split(" ").filter(Boolean).length || 1;
+  const rows = Math.max(1, Math.floor((height + gap) / (minRow + gap)));
+  const items = grid.querySelectorAll(".mod-card").length;
+  if (items <= rows * columns) {
+    grid.style.gridAutoRows = `${minRow}px`;
+    return;
+  }
+  grid.style.gridAutoRows = `${(height - (rows - 1) * gap) / rows}px`;
+}
+
 function mods(): HTMLElement {
   // His Mods Manager (37727): the artwork runs edge to edge behind everything, the
   // title and account chip sit on it, then the search row, the filter chips, and a
@@ -700,6 +722,7 @@ function mods(): HTMLElement {
       target.append(box);
     }
     paintFooter(foot, shown.length);
+    requestAnimationFrame(() => fitModRows(target));
   };
   fillBrowse(grid, footer);
 
@@ -1010,6 +1033,17 @@ function cosmeticArt(kind: string): string {
 // His cosmetics wardrobe (37729): filter chips and a search box on one line, a grid
 // of cards with the art on top and an equip button on each, the character in the
 // rail wearing whatever is equipped, and a footer that says what is on.
+// Modrinth version strings carry the game version and the loader around the mod's
+// own version. His cards show just the version, so the decoration is stripped.
+function cleanVersion(raw: unknown): string {
+  let text = String(raw ?? "").split("+")[0].trim();
+  text = text.replace(/^mc[\d.]*[-_.]?/i, "");
+  text = text.replace(/[-_.](fabric|forge|neoforge|quilt|liteloader)$/i, "");
+  text = text.replace(/^v(?=\d)/i, "");
+  const numeric = text.match(/\d+(?:\.\d+)*(?:[-_.][0-9A-Za-z.]+)?/);
+  return numeric ? numeric[0] : text || "1.0";
+}
+
 const isWorn = (item: Cosmetic) => state.worn[item.slot] === item.id;
 
 function cosmetics(): HTMLElement {
@@ -1595,6 +1629,11 @@ function screenFromHash(): Screen {
 }
 
 state.screen = screenFromHash();
+// The Mods grid is sized to the window, so it is re-fitted when the window changes.
+window.addEventListener("resize", () => {
+  const grid = document.querySelector<HTMLElement>(".mod-grid");
+  if (grid) fitModRows(grid);
+});
 window.addEventListener("hashchange", () => {
   const next = screenFromHash();
   if (next !== state.screen) {

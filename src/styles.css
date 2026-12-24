@@ -1139,8 +1139,6 @@ body {
 .mod-grid {
   padding-right: 4px;
   scrollbar-width: thin;
-  /* a list longer than the window fades into the footer instead of slicing a card */
-  mask-image: linear-gradient(180deg, #000 calc(100% - 30px), transparent 100%);
 }
 
 /* Mods owns the whole window: no right rail, so the shell loses its third column */
