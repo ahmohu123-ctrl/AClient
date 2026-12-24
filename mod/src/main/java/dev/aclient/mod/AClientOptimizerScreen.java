@@ -460,9 +460,14 @@ public class AClientOptimizerScreen extends Screen {
         boolean measured = fpsAfter > 0 && fpsBefore > 0;
         if (measured) {
             int delta = fpsAfter - fpsBefore;
+            // A percentage off two readings on a machine with no graphics card is noise
+            // dressed as a result. It is printed only when the sample can carry it: the
+            // frame rate has to be high enough that a few frames are not the whole story,
+            // and the panel has to have seen enough samples to know the frame rate holds.
+            boolean carries = fpsBefore >= 30 && fpsSampleCount >= 3;
             String percent = (delta >= 0 ? "+" : "") + Math.round(100.0F * delta / fpsBefore) + "%";
             String head = "FPS BOOST: " + fpsBefore + " \u2192 ";
-            String tail = fpsAfter + " FPS (" + percent + ")";
+            String tail = carries ? fpsAfter + " FPS (" + percent + ")" : fpsAfter + " FPS";
             AClientStyle.uiText(context, this.textRenderer, head, textX, y + 9, AClientStyle.TEXT);
             int headW = AClientStyle.uiWidth(this.textRenderer, head);
             AClientStyle.uiText(context, this.textRenderer, tail, textX + headW, y + 9, AClientStyle.GREEN);
