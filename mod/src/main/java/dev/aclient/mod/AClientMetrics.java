@@ -28,6 +28,8 @@ public final class AClientMetrics {
     public static final int ROW_H = 20;
     /** The gap between rows. */
     public static final int GAP = 4;
+    /** A row's corner radius: his 39 px rows have a 7 px corner, which is 4 units. */
+    public static final int ROW_RADIUS = 4;
     /** The card's corner radius. Not readable off his image past the border glow; kept. */
     public static final int RADIUS = 10;
     /** The mark: his cube is 54 px wide, 19 px in from the left edge. */

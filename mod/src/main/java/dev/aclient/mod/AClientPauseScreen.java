@@ -257,8 +257,8 @@ public class AClientPauseScreen extends Screen {
         boolean hot = item.hot || focused;
 
         if (item.kind == KIND_TILE) {
-            AClientStyle.rounded(context, x, y, w, h, 6, hot ? 0x24FFFFFF : 0x12FFFFFF);
-            AClientStyle.border(context, x, y, w, h, 6, hot ? AClientStyle.ACCENT : 0x1FFFFFFF);
+            AClientStyle.rounded(context, x, y, w, h, AClientMetrics.ROW_RADIUS, hot ? 0x24FFFFFF : 0x12FFFFFF);
+            AClientStyle.border(context, x, y, w, h, AClientMetrics.ROW_RADIUS, hot ? AClientStyle.ACCENT : 0x1FFFFFFF);
             int iconColour = hot ? AClientStyle.ACCENT_BRIGHT : AClientStyle.SOFT;
             AClientStyle.icon(context, item.icon, x + (w - 10) / 2, y + 4, iconColour);
             // His dim rows are dim, not invisible: bright enough to read against the card,
@@ -270,7 +270,7 @@ public class AClientPauseScreen extends Screen {
 
         if (item.kind == KIND_RESUME) {
             // The primary action: his accent gradient, white mark and word.
-            AClientStyle.gradientBar(context, x, y, w, h, 6,
+            AClientStyle.gradientBar(context, x, y, w, h, AClientMetrics.ROW_RADIUS,
                     hot ? 0xFF3AD9EC : AClientStyle.ACCENT, hot ? 0xFF9A63E8 : AClientStyle.VIOLET);
             int labelW = AClientStyle.uiWidth(this.textRenderer, item.label);
             int groupX = x + (w - (labelW + 14)) / 2;
@@ -305,8 +305,8 @@ public class AClientPauseScreen extends Screen {
             }
         }
 
-        AClientStyle.rounded(context, x, y, w, h, 6, fill);
-        AClientStyle.border(context, x, y, w, h, 6, border);
+        AClientStyle.rounded(context, x, y, w, h, AClientMetrics.ROW_RADIUS, fill);
+        AClientStyle.border(context, x, y, w, h, AClientMetrics.ROW_RADIUS, border);
         AClientStyle.icon(context, item.icon, x + 8, y + (h - 10) / 2, iconColour);
         AClientStyle.uiText(context, this.textRenderer, item.label, x + 24, y + (h - 7) / 2, text);
     }
