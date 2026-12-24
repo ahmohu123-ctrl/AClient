@@ -464,7 +464,12 @@ function modCard(mod: ModHit): HTMLElement {
 
   const body = el("div", "mod-body");
   const chipLine = el("div", "mod-chips");
-  chipLine.append(el("span", "mod-chip", state.selectedVersion), el("span", "mod-chip", "mod"));
+  // His cards lead with the mod's own classification and then the version it is for:
+  // the category comes from Modrinth's answer for this project, the version from the
+  // pill. Nothing here is a label we made up.
+  const category = (mod.categories ?? []).find((name) => name !== "fabric" && name !== "forge" && name !== "neoforge");
+  if (category) chipLine.append(el("span", "mod-chip", category.replace(/^./, (c) => c.toUpperCase())));
+  chipLine.append(el("span", "mod-chip", state.selectedVersion));
   body.append(el("div", "mod-title", mod.title), chipLine,
     el("div", "mod-desc", summarise(mod.description || "")));
 

@@ -780,7 +780,14 @@ body {
 }
 
 /* his footer bar stays at the foot of the stage instead of scrolling away */
-.page-footer { flex: none; margin-top: 8px; }
+.page-footer {
+  flex: none;
+  margin-top: 8px;
+  position: sticky;
+  bottom: 0;
+  background: linear-gradient(180deg, rgba(10, 17, 25, 0), rgba(10, 17, 25, 0.94) 42%);
+  padding-top: 8px;
+}
 
 .mod-card {
   display: grid;
@@ -1032,16 +1039,16 @@ body {
 
 .mod-card {
   display: grid;
-  grid-template-columns: 52px 1fr auto;
+  grid-template-columns: 42px 1fr auto;
   align-items: center;
-  gap: 14px;
-  padding: 14px 16px;
-  border-radius: 13px;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
   background: rgba(18, 25, 36, 0.82);
   border: 1px solid rgba(255, 255, 255, 0.07);
 }
 
-.mod-icon { width: 52px; height: 52px; border-radius: 10px; object-fit: cover; background: #16202c; }
+.mod-icon { width: 42px; height: 42px; border-radius: 9px; object-fit: cover; background: #16202c; }
 .mod-body { min-width: 0; display: flex; flex-direction: column; gap: 5px; }
 .mod-title-row { display: flex; align-items: baseline; gap: 8px; }
 .mod-title { font-size: 14px; font-weight: 700; }
@@ -1460,3 +1467,29 @@ body:not(.selftest) .stage-status { max-width: 560px; }
 .server-footer-state { margin-left: auto; display: flex; align-items: center; gap: 8px; color: #8d9bab; }
 .server-footer-count { color: #a9bccb; }
 .server-footer .sep { color: #4d5a68; }
+
+/* his mod cards are two short rows of text beside a small icon, not tall panels */
+.mod-card .mod-desc {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+.mod-card .mod-title { font-size: 13px; }
+.mod-chips { display: flex; gap: 5px; margin: 3px 0 0; }
+.mod-chip {
+  font-size: 9.5px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #9fb0c4;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 5px;
+  padding: 1px 5px;
+}
+
+/* the stage already gives the screen its height; a 100vh page inside it runs past
+   the frame and takes the footer with it */
+.stage .page-fill { height: auto; }
