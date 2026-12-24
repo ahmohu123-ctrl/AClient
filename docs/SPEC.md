@@ -425,8 +425,34 @@ fires is a number in the game's log and not a picture of a switch.
 
 His drawing is a picture of the card with the pointer on it, so the hover state is part
 of the spec and not an extra: the optimizer row fills with his green gradient and its
-label goes dark-on-green while the pointer is over it, and drops back to the dark row
+label goes white-on-green while the pointer is over it, and drops back to the dark row
 with green text when the pointer leaves. The other rows brighten the same way, keeping
 the at-rest look his drawing shows. The Windows proof photographs the card in both
 states - the pointer on that row for the closing shot, and away from the card for a
 rest-state shot - because the card has to look right when nobody is on it too.
+
+## The seven marks on the pause card
+
+His rows carry drawn marks, not blocks: a cog for Settings, a bolt for the optimizer,
+sliders for Options, a puzzle piece with a small cog for Mods, a globe with a server rack
+for Servers, a cup for Advancements, and a door with an arrow for Disconnect, with a
+filled triangle on Resume. They are drawn as strokes in a 20x20 design box scaled to the
+size the row asks for (14 units in a row, 13 on the resume bar), sit 16 units in from the
+row's left edge with the label at 37, and carry his two-tone palette. Where a mark exists
+in the launcher's own rail (the cog, the puzzle, the globe) it is the same mark redrawn
+for the canvas, because the rail is SVG in the web UI and the card draws in Java.
+
+The test for every mark, and it is Main's: shrink it to the size it is actually drawn at,
+look at it at that size, and ask whether the object can be named from the shape alone. A
+ring with eight spokes fails it (the spokes close into a block), so the cog is one
+toothed silhouette; a puzzle piece with a notch and thin edges fails it, so the piece has
+one bold knob on its top edge and the small cog sits clear of it at the lower right.
+
+## The frame-rate card
+
+His card has no number inside the gauge. It has his gauge on the left with its needle
+sweeping up from the base of the dial, the boost line beside it with the after figure in
+his green, and the current frame rate under that in grey. Ours reads the same way:
+`FPS BOOST: <before> -> <after> FPS (+/-%)` with the after figure green, then
+`Current: <fps> FPS` with the measured spread when there is one. The chosen preset is his
+dark green fill with a bright green edge and white lettering.
