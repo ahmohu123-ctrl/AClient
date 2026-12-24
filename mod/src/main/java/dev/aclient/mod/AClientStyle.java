@@ -405,7 +405,7 @@ public final class AClientStyle {
                 puzzle(pen, pen.ink(0xFF6C9BF8));
                 // His two shapes never share an edge: the gear carries a ring of the card's
                 // own colour around it, so the blue and the violet always have a gap.
-                rimGear(pen, 16.2f, 14.2f, 4.6f, 2.4f, 0xFF151E29);
+                pen.maskCentred(16.2f, 14.2f, MODS_GEAR, pen.ink(0xFF9A6BF0), 1);
             }
             case ICON_GLOBE -> {
                 globe(pen, pen.ink(0xFF3FD2F0), pen.ink(0xFF8B6BF5));
@@ -439,20 +439,24 @@ public final class AClientStyle {
     }
 
     /**
-     * His gear: a disc with four notches cut into its rim and a hole in the middle, sized
-     * to the thirteen pixels this mark gets. The notches are drawn in the card's own
-     * colour, so the teeth are gaps in the rim rather than bumps stuck onto it.
+     * His gear at the eleven pixels it is actually drawn across: a rim with three notches
+     * cut into it and a hole in the middle, laid out one pixel per character so the shape
+     * keeps its own grid at any GUI scale. Four notches at this size closed the rim into
+     * scattered specks; three leave each tooth a whole pixel to stand on.
      */
-    private static void rimGear(Pen pen, float cx, float cy, float radius, float notch, int gap) {
-        pen.disc(cx, cy, radius, pen.ink(0xFF9A6BF0));
-        for (int i = 0; i < 4; i++) {
-            double angle = Math.toRadians(45 + 90 * i);
-            pen.line(cx + (float) Math.cos(angle) * (radius * 0.65f), cy + (float) Math.sin(angle) * (radius * 0.65f),
-                    cx + (float) Math.cos(angle) * (radius * 1.2f), cy + (float) Math.sin(angle) * (radius * 1.2f),
-                    notch, gap);
-        }
-        pen.disc(cx, cy, radius * 0.33f, gap);
-    }
+    private static final String[] MODS_GEAR = {
+            "....#.#....",
+            "..#######..",
+            ".#########.",
+            ".###...###.",
+            "###.....###",
+            "###..#..###",
+            "###.....###",
+            ".###...###.",
+            "..#######..",
+            "..#######..",
+            "....###....",
+    };
 
     /** The optimizer's bolt, drawn as his outline. */
     private static void bolt(Pen pen, int colour) {
@@ -596,6 +600,18 @@ public final class AClientStyle {
          */
         void mask(float x, float y, String[] rows, int colour) {
             maskInto(x, y, rows, colour, 0);
+        }
+
+        /**
+         * The mask centred on a point of the design grid, so a shape laid out in its own
+         * pixels still lands on the same centre at every size the caller asks for.
+         */
+        void maskCentred(float cx, float cy, String[] rows, int colour, int gap) {
+            int step = Math.max(1, Math.round(scale));
+            int cols = rows[0].length();
+            float x = cx - (cols * step) / (2f * scale);
+            float y = cy - (rows.length * step) / (2f * scale);
+            maskWithGap(x, y, rows, colour, gap);
         }
 
         /** The same mask with a pixel of `gap` all round it, so two marks never touch. */
