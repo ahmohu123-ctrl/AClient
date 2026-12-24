@@ -260,10 +260,10 @@ public class AClientPauseScreen extends Screen {
             AClientStyle.rounded(context, x, y, w, h, AClientMetrics.ROW_RADIUS, hot ? 0x24FFFFFF : 0x12FFFFFF);
             AClientStyle.border(context, x, y, w, h, AClientMetrics.ROW_RADIUS, hot ? AClientStyle.ACCENT : 0x1FFFFFFF);
             int iconColour = hot ? AClientStyle.ACCENT_BRIGHT : AClientStyle.SOFT;
-            AClientStyle.icon(context, item.icon, x + (w - 10) / 2, y + 4, iconColour);
+            AClientStyle.icon(context, item.icon, x + (w - 10) / 2, y + 3, iconColour);
             // His dim rows are dim, not invisible: bright enough to read against the card,
             // still clearly below the rows that act.
-                AClientStyle.uiCentred(context, this.textRenderer, item.label, x, w, y + 15,
+                AClientStyle.uiCentred(context, this.textRenderer, item.label, x, w, y + 14,
                     hot ? AClientStyle.TEXT : AClientStyle.TILE_TEXT);
             return;
         }
