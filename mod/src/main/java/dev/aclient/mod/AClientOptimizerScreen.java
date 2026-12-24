@@ -141,7 +141,10 @@ public class AClientOptimizerScreen extends Screen {
             }
         }
         panelH = heightFor();
-        uiScale = Math.min(1f, Math.min((this.width - 24f) / PANEL_W, (this.height - 16f) / panelH));
+        // His panel's share of the window's width, not whatever the layout happens to
+        // need: 66%, measured off his drawing, with the height as the only other bound.
+        uiScale = Math.min((this.width * AClientMetrics.PANEL_SHARE) / PANEL_W,
+                (this.height - 16f) / panelH);
         originX = Math.round((this.width - PANEL_W * uiScale) / 2f);
         originY = Math.round((this.height - panelH * uiScale) / 2f);
         panelX = 0;

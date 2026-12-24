@@ -36,6 +36,11 @@ public final class AClientMetrics {
     public static final int MARK = 28;
     /** The card takes this share of the screen's height, as his does (449 of 756). */
     public static final float HEIGHT_SHARE = 0.60f;
+    /**
+     * The optimizer panel's share of the game window's width. His step-2 panel runs
+     * x 785-1230 of the 672 px wide screenshot it is drawn in, which is 445 px, 66%.
+     */
+    public static final float PANEL_SHARE = 0.66f;
 
     private AClientMetrics() {
     }
