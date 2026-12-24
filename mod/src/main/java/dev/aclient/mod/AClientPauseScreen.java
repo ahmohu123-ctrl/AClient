@@ -34,12 +34,15 @@ public class AClientPauseScreen extends Screen {
     // At 1280x720 the game's GUI space is 640x360, so these are that card at that size.
     // Measured off his reference at its own GUI scale: a 133 wide card, 17 tall rows with
     // a 3 gap, 26 tall tiles in a tight 2x2, a 50 tall header and a 14 footer.
-    private static final int PANEL_W = 133;
+    // Measured off his 37740 in pixels, then divided by the 1.91 screen pixels his
+    // card gets per unit: card 273 x 449 px (ratio 0.608), rows inset 19 px from each
+    // side, row height 39 px, tiles 46 px, the gaps between them 7 px.
+    private static final int PANEL_W = 143;
     private static final int PAD = 10;
     private static final int HEADER = 50;
-    private static final int ROW_H = 17;
-    private static final int TILE_H = 26;
-    private static final int GAP = 3;
+    private static final int ROW_H = 20;
+    private static final int TILE_H = 24;
+    private static final int GAP = 4;
     private static final int FOOTER = 18;
 
     private static final int KIND_RESUME = 0;
@@ -63,7 +66,6 @@ public class AClientPauseScreen extends Screen {
     // one size, so the card reads as one card rather than a set of different labels.
     private float rowScale = 1f;
     private float tileScale = 1f;
-    private float wordScale = 1f;
 
     private static final class Item {
         final String label;
@@ -96,7 +98,7 @@ public class AClientPauseScreen extends Screen {
     protected void init() {
         items.clear();
         panelH = PAD * 2 + HEADER + ROW_H * 3 + GAP * 3 + TILE_H * 2 + GAP * 2 + ROW_H + FOOTER;
-        uiScale = Math.min(1f, Math.min((this.height * 0.62f) / panelH, (this.width * 0.42f) / PANEL_W));
+        uiScale = Math.min(1f, Math.min((this.height * 0.60f) / panelH, (this.width * 0.42f) / PANEL_W));
         originX = Math.round((this.width - PANEL_W * uiScale) / 2f);
         originY = Math.round((this.height - panelH * uiScale) / 2f);
 
@@ -131,7 +133,6 @@ public class AClientPauseScreen extends Screen {
         int tileRoom = tileW - 6;
         tileScale = Math.min(AClientStyle.fit(this.textRenderer, "Advancements", tileRoom, 1f),
                 AClientStyle.fit(this.textRenderer, "Servers", tileRoom, 1f));
-        wordScale = AClientStyle.fit(this.textRenderer, "ACLIENT", PANEL_W - (PAD + 34) - PAD, 1.4f);
         y += TILE_H + GAP;
 
         items.add(row("Disconnect", KIND_DANGER, AClientStyle.ICON_POWER, x, y, w, this::disconnect));
@@ -230,8 +231,8 @@ public class AClientPauseScreen extends Screen {
 
         int headY = PAD + 4;
         AClientStyle.mark(context, PAD + 2, headY, 26);
-        AClientStyle.gradientText(context, this.textRenderer, "ACLIENT",
-                PAD + 34, headY + 3, AClientStyle.ACCENT_BRIGHT, AClientStyle.PURPLE, wordScale);
+        AClientStyle.gradientTextCrisp(context, this.textRenderer, "ACLIENT",
+                PAD + 34, headY + 3, AClientStyle.ACCENT_BRIGHT, AClientStyle.PURPLE);
         AClientStyle.uiText(context, this.textRenderer, "GAME PAUSED",
                 PAD + 35, headY + 24, AClientStyle.MUTED);
         context.fill(PAD, headY + HEADER - 12, PANEL_W - PAD, headY + HEADER - 11, 0x1AFFFFFF);

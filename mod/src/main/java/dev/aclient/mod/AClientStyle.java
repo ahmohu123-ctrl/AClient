@@ -71,7 +71,10 @@ public final class AClientStyle {
             if (i < radius) {
                 inset = radius - (int) Math.round(Math.sqrt(radius * radius - (radius - i) * (radius - i)));
             } else if (i > w - radius - 1) {
-                int d = i - (w - radius - 1);
+                // The right cap is the left cap mirrored. The old form measured the
+                // distance from the wrong end and left the last column at full height,
+                // which is the notch his bar does not have.
+                int d = w - 1 - i;
                 inset = radius - (int) Math.round(Math.sqrt(radius * radius - (radius - d) * (radius - d)));
             }
             context.fill(x + i, y + inset, x + i + 1, y + h - inset, blend(from, to, (float) i / Math.max(1, w - 1)));
@@ -122,6 +125,33 @@ public final class AClientStyle {
     /** AClient's own typeface: the sans the launcher draws with, not the game's pixel font. */
     public static final Identifier UI_FONT = Identifier.of("aclient", "ui");
 
+
+    /** The wordmark's size of the same typeface, so it is drawn without a matrix scale. */
+    public static final Identifier UI_BIG_FONT = Identifier.of("aclient", "ui_big");
+
+    public static MutableText uiBig(String text) {
+        return Text.literal(text).setStyle(Style.EMPTY.withFont(new StyleSpriteSource.Font(UI_BIG_FONT)));
+    }
+
+    public static int uiBigWidth(TextRenderer renderer, String text) {
+        return renderer.getWidth(uiBig(text));
+    }
+
+    /**
+     * The wordmark: his gradient running through the letters, drawn one character at a
+     * time at whole positions. A fractional matrix scale is what made every letter show
+     * a second, offset copy.
+     */
+    public static void gradientTextCrisp(DrawContext context, TextRenderer renderer, String text,
+                                         int x, int y, int from, int to) {
+        int cursor = x;
+        for (int i = 0; i < text.length(); i++) {
+            String ch = String.valueOf(text.charAt(i));
+            float t = text.length() <= 1 ? 0f : (float) i / (text.length() - 1);
+            context.drawText(renderer, uiBig(ch), cursor, y, blend(from, to, t), false);
+            cursor += uiBigWidth(renderer, ch);
+        }
+    }
 
     public static MutableText ui(String text) {
         return Text.literal(text).setStyle(Style.EMPTY.withFont(new StyleSpriteSource.Font(UI_FONT)));
