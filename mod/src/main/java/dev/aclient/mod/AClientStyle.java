@@ -222,7 +222,9 @@ public final class AClientStyle {
      */
     public static void speedo(DrawContext context, int x, int y, int size, float share) {
         int cx = x + size / 2;
-        int cy = y + size / 2 + 1;
+        // His gauge sits on its base: the arc's ends are below the centre, so the needle
+        // sweeps up out of the bottom of the dial rather than out of its middle.
+        int cy = y + size / 2 + size / 4;
         int radius = size / 2;
         float clamped = Math.max(0f, Math.min(1f, share));
         for (int degrees = 180; degrees >= 0; degrees--) {
