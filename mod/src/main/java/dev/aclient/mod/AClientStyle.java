@@ -18,6 +18,8 @@ public final class AClientStyle {
     public static final int TEXT = 0xFFE8EEF6;
     public static final int MUTED = 0xFF7D8B9C;
     public static final int SOFT = 0xFF9FB0C4;
+    /** The dim rows of his cards: readable against the glass, still below the live rows. */
+    public static final int TILE_TEXT = 0xFFC4D3E3;
     public static final int GLASS = 0xD20F141C;
     public static final int CARD_SOLID = 0xFF151E29;
     public static final int ACCENT = 0xFF29C9DF;
@@ -138,6 +140,31 @@ public final class AClientStyle {
         context.drawText(renderer, ui(text), x + (w - uiWidth(renderer, text)) / 2, y, colour, false);
     }
 
+    /** The scale that fits `text` into `maxWidth`, never larger than `cap`. */
+    public static float fit(TextRenderer renderer, String text, int maxWidth, float cap) {
+        int width = uiWidth(renderer, text);
+        if (width <= 0 || maxWidth <= 0) {
+            return cap;
+        }
+        return Math.min(cap, (float) maxWidth / width);
+    }
+
+    /** The same type at a smaller scale, for a label that has to fit a narrow box. */
+    public static void uiTextScaled(DrawContext context, TextRenderer renderer, String text,
+                                    int x, int y, float scale, int colour) {
+        var matrices = context.getMatrices();
+        matrices.pushMatrix();
+        matrices.scale(scale, scale);
+        context.drawText(renderer, ui(text), Math.round(x / scale), Math.round(y / scale), colour, false);
+        matrices.popMatrix();
+    }
+
+    public static void uiCentredScaled(DrawContext context, TextRenderer renderer, String text,
+                                       int x, int w, int y, float scale, int colour) {
+        int width = Math.round(uiWidth(renderer, text) * scale);
+        uiTextScaled(context, renderer, text, x + (w - width) / 2, y, scale, colour);
+    }
+
     /** Text drawn with the accent running through it, the way his wordmark is. */
     public static void gradientText(DrawContext context, TextRenderer renderer, String text,
                                     int x, int y, int from, int to, float scale) {
@@ -150,7 +177,9 @@ public final class AClientStyle {
             float t = text.length() <= 1 ? 0f : (float) i / (text.length() - 1);
             context.drawText(renderer, ui(ch), Math.round(cursor / scale), Math.round(y / scale),
                     blend(from, to, t), false);
-            cursor += renderer.getWidth(ch);
+            // The advance is the typeface's own, not the pixel font's: measuring the
+            // plain character is what made the wordmark's letters sit on top of each other.
+            cursor += uiWidth(renderer, ch);
         }
         matrices.popMatrix();
     }

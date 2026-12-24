@@ -40,7 +40,7 @@ public class AClientPauseScreen extends Screen {
     private static final int ROW_H = 17;
     private static final int TILE_H = 26;
     private static final int GAP = 3;
-    private static final int FOOTER = 14;
+    private static final int FOOTER = 18;
 
     private static final int KIND_RESUME = 0;
     private static final int KIND_ROW = 1;
@@ -58,6 +58,12 @@ public class AClientPauseScreen extends Screen {
     private float uiScale = 1f;
     private int selected = -1;
     private int hovered = -1;
+    // His rows and tiles are narrow, so the type is stepped down until the longest label
+    // in each of them fits inside its box with the same padding. Every row shares the
+    // one size, so the card reads as one card rather than a set of different labels.
+    private float rowScale = 1f;
+    private float tileScale = 1f;
+    private float wordScale = 1f;
 
     private static final class Item {
         final String label;
@@ -116,6 +122,16 @@ public class AClientPauseScreen extends Screen {
         items.add(tile("Servers", AClientStyle.ICON_GLOBE, x, y, tileW, this::leaveToServers));
         items.add(tile("Advancements", AClientStyle.ICON_TROPHY, x + tileW + GAP, y, tileW,
                 this::openAdvancements));
+
+        // The label room each kind of row really has, then the one size that fits all of
+        // them. Nothing is clipped and no two labels can run into each other.
+        int rowRoom = w - 24 - 3;
+        rowScale = Math.min(AClientStyle.fit(this.textRenderer, "ACLIENT SETTINGS", rowRoom, 1f),
+                AClientStyle.fit(this.textRenderer, "ACLIENT OPTIMIZER", rowRoom, 1f));
+        int tileRoom = tileW - 6;
+        tileScale = Math.min(AClientStyle.fit(this.textRenderer, "Advancements", tileRoom, 1f),
+                AClientStyle.fit(this.textRenderer, "Servers", tileRoom, 1f));
+        wordScale = AClientStyle.fit(this.textRenderer, "ACLIENT", PANEL_W - (PAD + 34) - PAD, 1.4f);
         y += TILE_H + GAP;
 
         items.add(row("Disconnect", KIND_DANGER, AClientStyle.ICON_POWER, x, y, w, this::disconnect));
@@ -215,7 +231,7 @@ public class AClientPauseScreen extends Screen {
         int headY = PAD + 4;
         AClientStyle.mark(context, PAD + 2, headY, 26);
         AClientStyle.gradientText(context, this.textRenderer, "ACLIENT",
-                PAD + 34, headY + 3, AClientStyle.ACCENT_BRIGHT, AClientStyle.PURPLE, 1.5f);
+                PAD + 34, headY + 3, AClientStyle.ACCENT_BRIGHT, AClientStyle.PURPLE, wordScale);
         AClientStyle.uiText(context, this.textRenderer, "GAME PAUSED",
                 PAD + 35, headY + 24, AClientStyle.MUTED);
         context.fill(PAD, headY + HEADER - 12, PANEL_W - PAD, headY + HEADER - 11, 0x1AFFFFFF);
@@ -236,7 +252,7 @@ public class AClientPauseScreen extends Screen {
 
         String version = "v" + AClientCompanion.VERSION;
         AClientStyle.uiCentred(context, this.textRenderer, version, 0, PANEL_W,
-                panelH - FOOTER + 4, AClientStyle.MUTED);
+                panelH - FOOTER + 6, AClientStyle.MUTED);
 
         matrices.popMatrix();
     }
@@ -253,8 +269,10 @@ public class AClientPauseScreen extends Screen {
             AClientStyle.border(context, x, y, w, h, 6, hot ? AClientStyle.ACCENT : 0x1FFFFFFF);
             int iconColour = hot ? AClientStyle.ACCENT_BRIGHT : AClientStyle.SOFT;
             AClientStyle.icon(context, item.icon, x + (w - 10) / 2, y + 4, iconColour);
-            AClientStyle.uiCentred(context, this.textRenderer, item.label, x, w, y + 15,
-                    hot ? AClientStyle.TEXT : AClientStyle.SOFT);
+            // His dim rows are dim, not invisible: bright enough to read against the card,
+            // still clearly below the rows that act.
+            AClientStyle.uiCentredScaled(context, this.textRenderer, item.label, x, w, y + 15,
+                    tileScale, hot ? AClientStyle.TEXT : AClientStyle.TILE_TEXT);
             return;
         }
 
@@ -262,10 +280,11 @@ public class AClientPauseScreen extends Screen {
             // The primary action: his accent gradient, white mark and word.
             AClientStyle.gradientBar(context, x, y, w, h, 6,
                     hot ? 0xFF3AD9EC : AClientStyle.ACCENT, hot ? 0xFF9A63E8 : AClientStyle.VIOLET);
-            int labelW = AClientStyle.uiWidth(this.textRenderer, item.label);
+            int labelW = Math.round(AClientStyle.uiWidth(this.textRenderer, item.label) * rowScale);
             int groupX = x + (w - (labelW + 14)) / 2;
             AClientStyle.icon(context, item.icon, groupX, y + (h - 10) / 2, 0xFFF4FAFF);
-            AClientStyle.uiText(context, this.textRenderer, item.label, groupX + 14, y + (h - 7) / 2, 0xFFF4FAFF);
+            AClientStyle.uiTextScaled(context, this.textRenderer, item.label, groupX + 14,
+                    y + (h - 7) / 2, rowScale, 0xFFF4FAFF);
             return;
         }
 
@@ -297,7 +316,8 @@ public class AClientPauseScreen extends Screen {
         AClientStyle.rounded(context, x, y, w, h, 6, fill);
         AClientStyle.border(context, x, y, w, h, 6, border);
         AClientStyle.icon(context, item.icon, x + 8, y + (h - 10) / 2, iconColour);
-        AClientStyle.uiText(context, this.textRenderer, item.label, x + 24, y + (h - 7) / 2, text);
+        AClientStyle.uiTextScaled(context, this.textRenderer, item.label, x + 24,
+                y + (h - 7) / 2, rowScale, text);
     }
 
     @Override
