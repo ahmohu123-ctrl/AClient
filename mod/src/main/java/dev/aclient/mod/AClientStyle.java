@@ -380,7 +380,7 @@ public final class AClientStyle {
             }
             case ICON_TROPHY -> trophy(pen, pen.ink(0xFF9A6BF0), pen.ink(0xFF6F8BFA));
             case ICON_POWER -> logout(pen, pen.ink(0xFFE0576B));
-            default -> pen.line(2, 10, 18, 10, 1.4f);
+            default -> pen.line(2f, 10f, 18f, 10f, 1.4f, pen.ink(0xFF7D8B9C));
         }
     }
 
