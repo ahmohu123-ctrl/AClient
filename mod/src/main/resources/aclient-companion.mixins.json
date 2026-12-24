@@ -3,7 +3,8 @@
   "package": "dev.aclient.mod.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
-    "PauseSwapMixin"
+    "PauseSwapMixin",
+    "LightmapCacheMixin"
   ],
   "injectors": {
     "defaultRequire": 1
