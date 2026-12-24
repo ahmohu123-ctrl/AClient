@@ -179,6 +179,30 @@ public final class AClientStyle {
         }
     }
 
+    /** The wordmark's size, for the one number on a card that has to shout. */
+    public static void uiBigText(DrawContext context, TextRenderer renderer, String text,
+                                 int x, int y, int colour) {
+        context.drawText(renderer, uiBig(text), x, y, colour, false);
+    }
+
+    /** A gauge: an arc filled to `share`, drawn in the accent gradient. */
+    public static void gauge(DrawContext context, int x, int y, int size, float share) {
+        int cx = x + size / 2;
+        int cy = y + size / 2;
+        int radius = size / 2;
+        for (int degrees = -90; degrees <= 90; degrees++) {
+            double radians = Math.toRadians(degrees);
+            int px = cx + (int) Math.round(radius * Math.sin(radians));
+            int py = cy - (int) Math.round(radius * Math.cos(radians));
+            boolean filled = (degrees + 90) / 180f <= share;
+            context.fill(px, py, px + 1, py + 1, filled ? ACCENT_BRIGHT : 0x33FFFFFF);
+            int inner = radius - 3;
+            int ix = cx + (int) Math.round(inner * Math.sin(radians));
+            int iy = cy - (int) Math.round(inner * Math.cos(radians));
+            context.fill(ix, iy, ix + 1, iy + 1, filled ? ACCENT : 0x22FFFFFF);
+        }
+    }
+
     public static MutableText ui(String text) {
         return Text.literal(text).setStyle(Style.EMPTY.withFont(new StyleSpriteSource.Font(UI_FONT)));
     }

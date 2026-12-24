@@ -92,6 +92,12 @@ public class AClientOptimizerScreen extends Screen {
     private int focus = 0;
     private int hovered = -1;
 
+    // The game reports one frame rate per second; the card keeps the last few and reports
+    // how far they moved, which is a measurement rather than a word like "smooth".
+    private final int[] fpsSamples = new int[6];
+    private int fpsSampleCount = 0;
+    private int fpsSampleIndex = 0;
+
     private int fpsBefore = -1;
     private int fpsAfter = -1;
     private long appliedAt = 0L;
@@ -404,6 +410,33 @@ public class AClientOptimizerScreen extends Screen {
         matrices.popMatrix();
     }
 
+    /** The frame rate's spread over the samples we hold, as a percentage of the mean. */
+    private int variation() {
+        if (fpsSampleCount < 2) {
+            return -1;
+        }
+        int low = Integer.MAX_VALUE;
+        int high = 0;
+        int total = 0;
+        for (int i = 0; i < fpsSampleCount; i++) {
+            int value = fpsSamples[i];
+            low = Math.min(low, value);
+            high = Math.max(high, value);
+            total += value;
+        }
+        int mean = total / fpsSampleCount;
+        return mean <= 0 ? -1 : Math.round(100f * (high - low) / mean);
+    }
+
+    private void sampleFps() {
+        int now = MinecraftClient.getInstance().getCurrentFps();
+        fpsSamples[fpsSampleIndex] = now;
+        fpsSampleIndex = (fpsSampleIndex + 1) % fpsSamples.length;
+        if (fpsSampleCount < fpsSamples.length) {
+            fpsSampleCount++;
+        }
+    }
+
     private void drawCard(DrawContext context) {
         int x = panelX + PAD;
         int y = panelY + PAD + headerH + gap;
@@ -411,25 +444,34 @@ public class AClientOptimizerScreen extends Screen {
         AClientStyle.rounded(context, x, y, w, cardH, 7, AClientStyle.CARD_SOLID);
         AClientStyle.border(context, x, y, w, cardH, 7, 0x1FFFFFFF);
 
-        int now = MinecraftClient.getInstance().getCurrentFps();
-        int shown = fpsAfter > 0 ? fpsAfter : now;
-        AClientStyle.uiText(context, this.textRenderer, "FPS", x + 10, y + 6, AClientStyle.MUTED);
-        AClientStyle.uiText(context, this.textRenderer, String.valueOf(shown), x + 10, y + 16, AClientStyle.ACCENT_BRIGHT);
+        sampleFps();
+        int shown = fpsAfter > 0 ? fpsAfter : MinecraftClient.getInstance().getCurrentFps();
+
+        // The gauge: a quarter arc whose sweep is the frame rate against 60, the number
+        // beside it drawn at the wordmark's size because on his card it is the loudest
+        // thing in the panel.
+        AClientStyle.gauge(context, x + 12, y + 8, 18, Math.min(1f, shown / 60f));
+
+        AClientStyle.uiBigText(context, this.textRenderer, String.valueOf(shown), x + 38, y + 6,
+                AClientStyle.ACCENT_BRIGHT);
+        AClientStyle.uiText(context, this.textRenderer, "FPS", x + 38 + AClientStyle.uiBigWidth(this.textRenderer, String.valueOf(shown)) + 4,
+                y + 16, AClientStyle.MUTED);
 
         String line;
         if (fpsAfter > 0 && fpsBefore > 0) {
             int delta = fpsAfter - fpsBefore;
             String percent = (delta >= 0 ? "  +" : "  ") + Math.round(100.0F * delta / fpsBefore) + "%";
-            line = fpsBefore + " \u2192 " + fpsAfter + " FPS" + percent;
+            line = "FPS BOOST: " + fpsBefore + " \u2192 " + fpsAfter + " (" + percent.trim() + ")";
         } else if (appliedAt > 0L) {
             line = "measuring the new frame rate\u2026";
         } else {
             line = "apply a preset to compare before and after";
         }
-        AClientStyle.uiText(context, this.textRenderer, line, x + 44, y + 9, AClientStyle.TEXT);
+        AClientStyle.uiText(context, this.textRenderer, line, x + 84, y + 10, AClientStyle.TEXT);
+        int spread = variation();
         AClientStyle.uiText(context, this.textRenderer,
-                "view distance " + options().getViewDistance().getValue() + " chunks",
-                x + 44, y + 21, AClientStyle.MUTED);
+                spread < 0 ? "frame rate variation: measuring" : "frame rate varied " + spread + "% over the last samples",
+                x + 84, y + 20, AClientStyle.MUTED);
     }
 
     private void drawSegmented(DrawContext context) {
