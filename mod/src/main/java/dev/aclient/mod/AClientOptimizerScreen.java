@@ -341,9 +341,9 @@ public class AClientOptimizerScreen extends Screen {
 
         int headY = panelY + PAD;
         AClientStyle.icon(context, AClientStyle.ICON_BOLT, panelX + PAD, headY + 3, AClientStyle.ACCENT);
-        context.drawText(this.textRenderer, "ACLIENT OPTIMIZER", panelX + PAD + 16, headY + 1, AClientStyle.TEXT, false);
-        context.drawText(this.textRenderer, "Frame rate and the game's own settings",
-                panelX + PAD + 16, headY + 11, AClientStyle.MUTED, false);
+        AClientStyle.uiText(context, this.textRenderer, "ACLIENT OPTIMIZER", panelX + PAD + 16, headY + 1, AClientStyle.TEXT);
+        AClientStyle.uiText(context, this.textRenderer, "Frame rate and the game's own settings",
+                panelX + PAD + 16, headY + 11, AClientStyle.MUTED);
         context.fill(panelX + PAD, headY + headerH - 4, panelX + PANEL_W - PAD, headY + headerH - 3, 0x1AFFFFFF);
 
         drawCard(context);
@@ -351,7 +351,7 @@ public class AClientOptimizerScreen extends Screen {
         int x = panelX + PAD;
         int w = PANEL_W - PAD * 2;
         int y = panelY + PAD + headerH + gap + cardH + gap;
-        context.drawText(this.textRenderer, "PRESETS", x, y, AClientStyle.MUTED, false);
+        AClientStyle.uiText(context, this.textRenderer, "PRESETS", x, y, AClientStyle.MUTED);
         y += labelH;
 
         hovered = -1;
@@ -367,7 +367,7 @@ public class AClientOptimizerScreen extends Screen {
 
         drawSegmented(context);
         y += segH + gap;
-        context.drawText(this.textRenderer, "SWITCHES", x, y, AClientStyle.MUTED, false);
+        AClientStyle.uiText(context, this.textRenderer, "SWITCHES", x, y, AClientStyle.MUTED);
 
         for (int i = 0; i < items.size(); i++) {
             Item item = items.get(i);
@@ -396,8 +396,8 @@ public class AClientOptimizerScreen extends Screen {
 
         int now = MinecraftClient.getInstance().getCurrentFps();
         int shown = fpsAfter > 0 ? fpsAfter : now;
-        context.drawText(this.textRenderer, "FPS", x + 10, y + 6, AClientStyle.MUTED, false);
-        context.drawText(this.textRenderer, String.valueOf(shown), x + 10, y + 16, AClientStyle.ACCENT_BRIGHT, false);
+        AClientStyle.uiText(context, this.textRenderer, "FPS", x + 10, y + 6, AClientStyle.MUTED);
+        AClientStyle.uiText(context, this.textRenderer, String.valueOf(shown), x + 10, y + 16, AClientStyle.ACCENT_BRIGHT);
 
         String line;
         if (fpsAfter > 0 && fpsBefore > 0) {
@@ -409,10 +409,10 @@ public class AClientOptimizerScreen extends Screen {
         } else {
             line = "apply a preset to compare before and after";
         }
-        context.drawText(this.textRenderer, line, x + 44, y + 9, AClientStyle.TEXT, false);
-        context.drawText(this.textRenderer,
+        AClientStyle.uiText(context, this.textRenderer, line, x + 44, y + 9, AClientStyle.TEXT);
+        AClientStyle.uiText(context, this.textRenderer,
                 "view distance " + options().getViewDistance().getValue() + " chunks",
-                x + 44, y + 21, AClientStyle.MUTED, false);
+                x + 44, y + 21, AClientStyle.MUTED);
     }
 
     private void drawSegmented(DrawContext context) {
@@ -457,8 +457,8 @@ public class AClientOptimizerScreen extends Screen {
                 focused ? 0x24FFFFFF : 0x10FFFFFF);
         AClientStyle.border(context, item.x, item.y, item.w, item.h, 6,
                 focused ? AClientStyle.ACCENT : 0x1AFFFFFF);
-        context.drawText(this.textRenderer, TOGGLE_NAMES[item.index],
-                item.x + 8, item.y + (item.h - 8) / 2, AClientStyle.TEXT, false);
+        AClientStyle.uiText(context, this.textRenderer, TOGGLE_NAMES[item.index],
+                item.x + 8, item.y + (item.h - 7) / 2, AClientStyle.TEXT);
         AClientStyle.toggleSwitch(context, item.x + item.w - 30, item.y + (item.h - 12) / 2, on);
     }
 

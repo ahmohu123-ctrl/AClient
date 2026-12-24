@@ -2,6 +2,10 @@ package dev.aclient.mod;
 
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.text.MutableText;
+import net.minecraft.text.Style;
+import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
 
 /**
  * The shapes AClient's panels are drawn from: rounded cards, thin borders, gradients
@@ -112,6 +116,26 @@ public final class AClientStyle {
         }
     }
 
+    /** AClient's own typeface: the sans the launcher draws with, not the game's pixel font. */
+    public static final Identifier UI_FONT = Identifier.of("aclient", "ui");
+
+    public static MutableText ui(String text) {
+        return Text.literal(text).setStyle(Style.EMPTY.withFont(UI_FONT));
+    }
+
+    public static int uiWidth(TextRenderer renderer, String text) {
+        return renderer.getWidth(ui(text));
+    }
+
+    public static void uiText(DrawContext context, TextRenderer renderer, String text, int x, int y, int colour) {
+        context.drawText(renderer, ui(text), x, y, colour, false);
+    }
+
+    public static void uiCentred(DrawContext context, TextRenderer renderer, String text,
+                                 int x, int w, int y, int colour) {
+        context.drawText(renderer, ui(text), x + (w - uiWidth(renderer, text)) / 2, y, colour, false);
+    }
+
     /** Text drawn with the accent running through it, the way his wordmark is. */
     public static void gradientText(DrawContext context, TextRenderer renderer, String text,
                                     int x, int y, int from, int to, float scale) {
@@ -122,7 +146,7 @@ public final class AClientStyle {
         for (int i = 0; i < text.length(); i++) {
             String ch = String.valueOf(text.charAt(i));
             float t = text.length() <= 1 ? 0f : (float) i / (text.length() - 1);
-            context.drawText(renderer, ch, Math.round(cursor / scale), Math.round(y / scale),
+            context.drawText(renderer, ui(ch), Math.round(cursor / scale), Math.round(y / scale),
                     blend(from, to, t), false);
             cursor += renderer.getWidth(ch);
         }

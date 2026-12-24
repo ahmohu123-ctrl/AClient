@@ -32,13 +32,15 @@ import java.util.List;
 public class AClientPauseScreen extends Screen {
     // The reference card is 272 of a 1344 wide canvas, rows are 6% of the card height.
     // At 1280x720 the game's GUI space is 640x360, so these are that card at that size.
-    private static final int PANEL_W = 156;
-    private static final int PAD = 12;
-    private static final int HEADER = 34;
-    private static final int ROW_H = 22;
-    private static final int TILE_H = 34;
-    private static final int GAP = 4;
-    private static final int FOOTER = 12;
+    // Measured off his reference at its own GUI scale: a 133 wide card, 17 tall rows with
+    // a 3 gap, 26 tall tiles in a tight 2x2, a 50 tall header and a 14 footer.
+    private static final int PANEL_W = 133;
+    private static final int PAD = 10;
+    private static final int HEADER = 50;
+    private static final int ROW_H = 17;
+    private static final int TILE_H = 26;
+    private static final int GAP = 3;
+    private static final int FOOTER = 14;
 
     private static final int KIND_RESUME = 0;
     private static final int KIND_ROW = 1;
@@ -210,13 +212,13 @@ public class AClientPauseScreen extends Screen {
         AClientStyle.rounded(context, 0, 0, PANEL_W, panelH, 10, AClientStyle.GLASS);
         AClientStyle.gradientBorder(context, 0, 0, PANEL_W, panelH, 10);
 
-        int headY = PAD;
-        AClientStyle.mark(context, PAD, headY + 4, 18);
+        int headY = PAD + 4;
+        AClientStyle.mark(context, PAD + 2, headY, 26);
         AClientStyle.gradientText(context, this.textRenderer, "ACLIENT",
-                PAD + 24, headY, AClientStyle.ACCENT_BRIGHT, AClientStyle.PURPLE, 1.15f);
-        context.drawText(this.textRenderer, "GAME PAUSED",
-                PAD + 24, headY + 14, AClientStyle.MUTED, false);
-        context.fill(PAD, headY + 27, PANEL_W - PAD, headY + 28, 0x1AFFFFFF);
+                PAD + 34, headY + 3, AClientStyle.ACCENT_BRIGHT, AClientStyle.PURPLE, 1.5f);
+        AClientStyle.uiText(context, this.textRenderer, "GAME PAUSED",
+                PAD + 35, headY + 24, AClientStyle.MUTED);
+        context.fill(PAD, headY + HEADER - 12, PANEL_W - PAD, headY + HEADER - 11, 0x1AFFFFFF);
 
         int under = -1;
         for (int i = 0; i < items.size(); i++) {
@@ -233,8 +235,8 @@ public class AClientPauseScreen extends Screen {
         hovered = under;
 
         String version = "v" + AClientCompanion.VERSION;
-        AClientStyle.centred(context, this.textRenderer, version, 0, PANEL_W,
-                panelH - PAD - 8, AClientStyle.MUTED);
+        AClientStyle.uiCentred(context, this.textRenderer, version, 0, PANEL_W,
+                panelH - FOOTER + 4, AClientStyle.MUTED);
 
         matrices.popMatrix();
     }
@@ -250,8 +252,8 @@ public class AClientPauseScreen extends Screen {
             AClientStyle.rounded(context, x, y, w, h, 6, hot ? 0x24FFFFFF : 0x12FFFFFF);
             AClientStyle.border(context, x, y, w, h, 6, hot ? AClientStyle.ACCENT : 0x1FFFFFFF);
             int iconColour = hot ? AClientStyle.ACCENT_BRIGHT : AClientStyle.SOFT;
-            AClientStyle.icon(context, item.icon, x + (w - 10) / 2, y + 7, iconColour);
-            AClientStyle.centred(context, this.textRenderer, item.label, x, w, y + 21,
+            AClientStyle.icon(context, item.icon, x + (w - 10) / 2, y + 4, iconColour);
+            AClientStyle.uiCentred(context, this.textRenderer, item.label, x, w, y + 15,
                     hot ? AClientStyle.TEXT : AClientStyle.SOFT);
             return;
         }
@@ -260,10 +262,10 @@ public class AClientPauseScreen extends Screen {
             // The primary action: his accent gradient, white mark and word.
             AClientStyle.gradientBar(context, x, y, w, h, 6,
                     hot ? 0xFF3AD9EC : AClientStyle.ACCENT, hot ? 0xFF9A63E8 : AClientStyle.VIOLET);
-            int labelW = this.textRenderer.getWidth(item.label);
-            int groupX = x + (w - (labelW + 12)) / 2;
+            int labelW = AClientStyle.uiWidth(this.textRenderer, item.label);
+            int groupX = x + (w - (labelW + 14)) / 2;
             AClientStyle.icon(context, item.icon, groupX, y + (h - 10) / 2, 0xFFF4FAFF);
-            context.drawText(this.textRenderer, item.label, groupX + 12, y + (h - 8) / 2, 0xFFF4FAFF, false);
+            AClientStyle.uiText(context, this.textRenderer, item.label, groupX + 14, y + (h - 7) / 2, 0xFFF4FAFF);
             return;
         }
 
@@ -294,8 +296,8 @@ public class AClientPauseScreen extends Screen {
 
         AClientStyle.rounded(context, x, y, w, h, 6, fill);
         AClientStyle.border(context, x, y, w, h, 6, border);
-        AClientStyle.icon(context, item.icon, x + 10, y + (h - 10) / 2, iconColour);
-        context.drawText(this.textRenderer, item.label, x + 26, y + (h - 8) / 2, text, false);
+        AClientStyle.icon(context, item.icon, x + 8, y + (h - 10) / 2, iconColour);
+        AClientStyle.uiText(context, this.textRenderer, item.label, x + 24, y + (h - 7) / 2, text);
     }
 
     @Override
