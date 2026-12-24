@@ -585,6 +585,18 @@ function modCard(mod: ModHit): HTMLElement {
   return card;
 }
 
+/// The Installed chip carries the number of jars that are really in the folder, so the
+/// count is read from the disk rather than guessed: "Installed (4)". It stays plain when
+/// the folder cannot be read at all, because then there is no number to give.
+let installedChip: HTMLElement | null = null;
+
+function setInstalledCount(count: number | null) {
+  if (!installedChip) return;
+  const label = count === null ? "Installed" : `Installed (${count})`;
+  installedChip.textContent = label;
+  installedChip.setAttribute("aria-label", count === null ? "Installed mods" : `Installed mods, ${count} in this instance`);
+}
+
 /// The Installed view: the jars that are really in the instance's mods folder, each with
 /// the switch that turns it off or back on. An empty folder says so rather than showing
 /// anything invented.
@@ -599,11 +611,13 @@ async function showInstalled(grid: HTMLElement, footer: HTMLElement) {
   grid.classList.add("mod-grid-empty");
   const instance = await ensureInstance();
   if (!instance) {
+    setInstalledCount(null);
     setModsNote("No launcher behind this window, so the mods folder cannot be read.");
     grid.append(empty("Installed mods", "The list comes from the instance's mods folder, which this window cannot read."));
     return;
   }
   const mods = (await api.installedMods(instance.id)) ?? [];
+  setInstalledCount(mods.length);
   if (mods.length > 0) grid.classList.remove("mod-grid-empty");
   setModsNote(`What is really in ${instance.name}'s mods folder.`);
   if (mods.length === 0) {
@@ -699,6 +713,7 @@ function mods(): HTMLElement {
   const chips = el("div", "chips");
   ["All Mods", "Performance", "PvP", "HUD", "Visuals", "Installed"].forEach((label, index) => {
     const chip = el("button", "filter-chip" + (index === 0 ? " active" : ""), label);
+    if (label === "Installed") installedChip = chip;
     interactive(chip, {
       kind: "chip",
       label,
@@ -714,6 +729,18 @@ function mods(): HTMLElement {
 
   const grid = el("div", "mod-grid");
   const footer = el("div", "page-footer");
+
+  // The chip's number is the folder's own, read when the screen opens: the list is not
+  // fetched until Installed is chosen, but the count does not have to wait for that.
+  void (async () => {
+    const instance = await ensureInstance();
+    if (!instance) {
+      setInstalledCount(null);
+      return;
+    }
+    const mods = (await api.installedMods(instance.id)) ?? [];
+    setInstalledCount(mods.length);
+  })();
 
 
   // His footer: the number active, the loader and version, and a Check for Updates
@@ -801,7 +828,7 @@ function mods(): HTMLElement {
   };
 
   search.addEventListener("input", () => {
-    if (chips.querySelector(".filter-chip.active")?.textContent === "Installed") {
+    if (installedChip?.classList.contains("active")) {
       void showInstalled(grid, footer);
       return;
     }
