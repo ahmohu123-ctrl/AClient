@@ -6,13 +6,22 @@
 use aclient_core::{install, auth, db, features, java, launch, presence, update, version};
 use chrono::Utc;
 use serde::Serialize;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
-use tauri::State;
+use tauri::menu::{Menu, MenuItem};
+use tauri::tray::TrayIcon;
+use tauri::{Manager, State};
+
+/// Whether the launcher is meant to be living in the tray right now: the window's
+/// close button hides instead of quitting while it is set.
+static TRAY_ON: AtomicBool = AtomicBool::new(false);
 
 struct AppState {
     connection: Mutex<rusqlite::Connection>,
     /// The open Discord conversation, kept alive for as long as the activity is up.
     presence: Mutex<Option<presence::Presence>>,
+    /// The tray icon, while the player wants one. Dropping it removes the icon.
+    tray: Mutex<Option<TrayIcon>>,
 }
 
 /// The Discord application AClient posts presence as. Discord will only show an
@@ -136,6 +145,49 @@ fn microsoft_begin_login() -> Result<serde_json::Value, String> {
 /// Every step writes a line to the instance's own launch log, and a step that fails
 /// writes the reason there too. A loader that stops installing halfway is then
 /// visible in the file, not only in the window that was watching.
+/// Put AClient in the system tray: an icon with a menu that brings the window back
+/// or quits, and a window whose close button hides instead of exiting.
+fn build_tray(app: &tauri::AppHandle) -> Result<TrayIcon, String> {
+    let show = MenuItem::with_id(app, "show", "Show AClient", true, None::<&str>)
+        .map_err(|error| error.to_string())?;
+    let quit = MenuItem::with_id(app, "quit", "Quit AClient", true, None::<&str>)
+        .map_err(|error| error.to_string())?;
+    let menu = Menu::with_items(app, &[&show, &quit]).map_err(|error| error.to_string())?;
+    let mut builder = tauri::tray::TrayIconBuilder::with_id("aclient")
+        .menu(&menu)
+        .show_menu_on_left_click(true)
+        .tooltip("AClient")
+        .on_menu_event(|app, event| match event.id.as_ref() {
+            "show" => {
+                if let Some(window) = app.get_webview_window("main") {
+                    let _ = window.show();
+                    let _ = window.set_focus();
+                }
+            }
+            "quit" => app.exit(0),
+            _ => {}
+        });
+    if let Some(icon) = app.default_window_icon() {
+        builder = builder.icon(icon.clone());
+    }
+    builder.build(app).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+fn tray_set(app: tauri::AppHandle, state: State<AppState>, on: bool) -> Result<(), String> {
+    let mut slot = state.tray.lock().map_err(|error| error.to_string())?;
+    if on {
+        if slot.is_none() {
+            *slot = Some(build_tray(&app)?);
+        }
+        TRAY_ON.store(true, Ordering::Relaxed);
+    } else {
+        *slot = None;
+        TRAY_ON.store(false, Ordering::Relaxed);
+    }
+    Ok(())
+}
+
 /// Post what the player is doing to Discord. The connection is kept in the app
 /// state: Discord clears the activity as soon as the socket closes.
 #[tauri::command]
@@ -472,6 +524,7 @@ pub fn run() {
         .manage(AppState {
             connection: Mutex::new(connection),
             presence: Mutex::new(None),
+            tray: Mutex::new(None),
         })
         .invoke_handler(tauri::generate_handler![
             instances_list,
@@ -487,6 +540,7 @@ pub fn run() {
             settings_set,
             presence_set,
             presence_clear,
+            tray_set,
             update_check,
             java_check,
             crash_latest,
@@ -502,6 +556,39 @@ pub fn run() {
             instance_log,
         ])
         .setup(|app| {
+            // The tray, when the player left it switched on, and the window's close
+            // button hiding instead of quitting while it is there.
+            let wants_tray = {
+                let state = app.state::<AppState>();
+                match state.connection.lock() {
+                    Ok(connection) => {
+                        db::get_setting(&connection, "tray").ok().flatten().as_deref() == Some("1")
+                    }
+                    Err(_) => false,
+                }
+            };
+            if wants_tray {
+                if let Ok(tray) = build_tray(app.handle()) {
+                    if let Some(state) = app.try_state::<AppState>() {
+                        if let Ok(mut slot) = state.tray.lock() {
+                            *slot = Some(tray);
+                        }
+                    }
+                    TRAY_ON.store(true, Ordering::Relaxed);
+                }
+            }
+            if let Some(window) = app.get_webview_window("main") {
+                let handle = window.clone();
+                window.on_window_event(move |event| {
+                    if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                        if TRAY_ON.load(Ordering::Relaxed) {
+                            api.prevent_close();
+                            let _ = handle.hide();
+                        }
+                    }
+                });
+            }
+
             // CI opens one screen per run so every screen can be photographed in the
             // packaged build: ACLIENT_SCREEN=Mods sets the hash the front end reads.
             // CI also asks for a self test: the packaged front end calls the real

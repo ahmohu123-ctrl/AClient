@@ -117,6 +117,7 @@ export const api = {
   presenceSet: (details: string, stateText: string) =>
     callStrict<string>("presence_set", { details, stateText }),
   presenceClear: () => callStrict<void>("presence_clear"),
+  traySet: (on: boolean) => callStrict<void>("tray_set", { on }),
   updateCheck: () => call<{ version: string; url: string } | null>("update_check"),
   javaCheck: (path: string) => callStrict<string>("java_check", { path }),
 

@@ -1304,6 +1304,7 @@ const SETTING_DEFAULTS: Record<string, string> = {
   show_snapshots: "0",
   discord_rpc: "0",
   auto_update: "1",
+  tray: "0",
   java_path: "",
 };
 
@@ -1383,7 +1384,13 @@ function settingsGeneral(): HTMLElement {
   );
   ui.append(language);
 
-  pane.append(about, ui);
+  const lists = settingCard("Version Lists");
+  const snapshots = el("div", "set-row");
+  snapshots.append(el("span", "set-label", "Show snapshots in version lists"),
+    settingSwitch("show_snapshots", "Show snapshots in version lists"));
+  lists.append(snapshots);
+
+  pane.append(about, ui, lists);
   return pane;
 }
 
@@ -1497,7 +1504,7 @@ function settingsPerformance(): HTMLElement {
   const behaviour = settingCard("Launcher Behavior");
   const rows: [string, string][] = [
     ["close_on_launch", "Close launcher when game starts"],
-    ["show_snapshots", "Show snapshots in version lists"],
+    ["tray", "Keep launcher in system tray"],
   ];
   rows.forEach(([key, label]) => {
     const row = el("div", "set-row");
@@ -1510,11 +1517,11 @@ function settingsPerformance(): HTMLElement {
   const discordRow = el("div", "set-row");
   discordRow.append(el("span", "set-label", "Enable Discord Rich Presence"),
     settingSwitch("discord_rpc", "Enable Discord Rich Presence"));
-  const discordNote = el("p", "set-note set-note-line js-discord-note", "Off");
+  const discordNote = el("p", "set-note set-note-line js-discord-note", "");
   const updateRow = el("div", "set-row");
   updateRow.append(el("span", "set-label", "Automatic client updates"),
     settingSwitch("auto_update", "Automatic client updates"));
-  const updateNote = el("p", "set-note set-note-line js-update-note", "Off \u00b7 nothing is checked");
+  const updateNote = el("p", "set-note set-note-line js-update-note", "");
   behaviour.append(discordRow, discordNote, updateRow, updateNote);
 
   const pair = el("div", "set-pair");
@@ -1727,9 +1734,16 @@ function settings(): HTMLElement {
             discordNote.textContent = String(error instanceof Error ? error.message : error);
           });
       } else {
-        discordNote.textContent = "Off";
+        discordNote.textContent = "";
         void api.presenceClear().catch(() => undefined);
       }
+    }
+
+    const tray = main.querySelector<HTMLElement>('[data-setting="tray"]');
+    if (tray && inTauri()) {
+      void api.traySet(on(tray)).catch((error) => {
+        if (discordNote) discordNote.textContent = String(error instanceof Error ? error.message : error);
+      });
     }
 
     if (updateNote) {
@@ -1758,7 +1772,7 @@ function settings(): HTMLElement {
           updateNote.textContent = String(error instanceof Error ? error.message : error);
         });
       } else {
-        updateNote.textContent = "Off \u00b7 nothing is checked";
+        updateNote.textContent = "";
       }
     }
   };
