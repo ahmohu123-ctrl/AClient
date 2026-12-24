@@ -366,3 +366,50 @@ NeoForge's installer writes library paths that pass 260 characters under the app
 folder, and Windows then fails with "the filename or extension is too long". The file
 operations that go deep use the extended-length path form on Windows. The data folder
 stays where the player expects it.
+
+## The in-game card is measured, not judged by eye
+
+His 37740 is the spec for the pause card and the optimizer, and its numbers are taken
+in pixels: the card sits at x 199-472, y 168-617 of the 1344-wide reference, so 273 by
+449 px at a width-to-height of 0.608; a row is inset 19 px from each side edge, rows are
+39 px tall, the gap between them is 7 px, and the mark is a 54 px isometric cube 19 px
+in from the edge. Those measurements, divided by the 1.91 screen pixels his card gets per
+unit, live in `mod/src/main/java/dev/aclient/mod/AClientMetrics.java` and every in-game
+screen builds to them. Two numbers could not be read off his image - the corner radius
+(the border glow is 2-3 px thick and the curve cannot be separated from it) and the tile
+height (the tile fill is within about 10 luminance of the card background) - and both are
+marked as such in that file with what was used instead.
+
+The type is set once for the card, in the font entry, at his ratios: the ui font is size
+6 because his subtitle cap is 2.6% of the card width, and the wordmark's own font entry
+is size 8 because his cap is 3.7%. No screen scales a label on its own. If a label does
+not fit at that size, the label is too long or the row is too narrow, and that is what
+changes.
+
+The mark is the launcher's own isometric cube - the same shape the rail draws - filled
+with the accent gradient and edged so its three faces read. There is no second mark. The
+wordmark is spelled ACLIENT; his mockup spells ACLINTE and that spelling is not copied.
+The hairline runs all the way round the card, following the corner arcs and fading along
+the edge.
+
+## The optimizer's rows are mechanisms, not switches
+
+Every row of his step-2 panel ships with a real mechanism and a measured number, and no
+row is dropped or greyed:
+
+- Smart Entity Culling: a client mixin that skips entities beyond the cull distance, and
+  counts the skips.
+- Particle & Weather Limiter: the game's own particle option plus a rain and snow render
+  skip.
+- Chunk Render Optimizer: drops the view distance and lets the game free those chunk
+  meshes. Its description says that, because "smart memory unloading" is not what it does.
+- Dynamic Lighting Cache: a client mixin on the lightmap's per-frame rebuild that keeps
+  the texture while the time of day, weather and gamma are unchanged, and counts the
+  rebuilds it skipped. The key does not name a night vision potion, so the texture is
+  rebuilt at least twice a second anyway.
+- Memory Garbage Collector: runs the collector and reports the heap used before and after,
+  read from the JVM.
+
+A switch that is on must be doing something the game would not do otherwise, and every
+number on the panel comes from a measurement. Where a preset cannot honestly move the
+frame rate as far as his mockup shows, the card prints what it actually moved.
