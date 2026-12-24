@@ -1407,7 +1407,7 @@ function settingsGeneral(): HTMLElement {
 }
 
 function settingsPerformance(): HTMLElement {
-  const pane = el("div", "set-pane");
+  const pane = el("div", "set-pane set-pane-fill");
 
   const memory = settingCard("Performance & Memory Allocation");
   const memoryRow = el("div", "set-row set-row-top");

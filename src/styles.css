@@ -1658,9 +1658,14 @@ body:not(.selftest) .stage-status { max-width: 560px; }
   box-shadow: inset 0 0 0 1px rgba(87, 247, 249, 0.16);
 }
 
-.set-body { flex: none; min-height: 0; }
+.set-body { flex: 1; min-height: 0; display: flex; }
 
-.set-pane { display: flex; flex-direction: column; gap: 12px; }
+.set-pane { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+/* The Performance pane divides whatever height is left between its cards: the two
+   lower ones take the growth first, so their borders reach the bottom of the page. */
+.set-pane-fill { flex: 1; min-height: 0; }
+.set-pane-fill .set-pair { flex: 1; min-height: 0; align-items: stretch; }
+.set-pane-fill .set-pair > .set-card { display: flex; flex-direction: column; }
 .set-pane[hidden] { display: none; }
 
 .set-card {
