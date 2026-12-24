@@ -398,12 +398,14 @@ public final class AClientStyle {
         Pen pen = new Pen(context, x, y, size / 20f, colour);
         switch (kind) {
             case ICON_PLAY -> play(pen);
-            case ICON_GEAR -> gear(pen, 10, 10, 7.6f, 5.7f, 8, 2.4f, 1.6f, pen.ink(0xFF35C6F4));
+            case ICON_GEAR -> gear(pen, 10, 10, 9.2f, 7f, 8, 2.9f, 1.7f, pen.ink(0xFF35C6F4));
             case ICON_BOLT -> bolt(pen, pen.ink(0xFF3CE58B));
             case ICON_SLIDERS -> sliders(pen, pen.ink(0xFF9A8BF8), pen.ink(0xFF6FA8FF));
             case ICON_MODS -> {
                 puzzle(pen, pen.ink(0xFF6C9BF8));
-                gear(pen, 10.6f, 9.6f, pen.ink(0xFF9A6BF0));
+                // His two shapes never share an edge: the gear carries a pixel of the card's
+                // own colour around it, so the blue and the violet always have a gap.
+                pen.maskWithGap(11.4f, 10.6f, GEAR, pen.ink(0xFF9A6BF0), 0xFF151E29);
             }
             case ICON_GLOBE -> {
                 globe(pen, pen.ink(0xFF3FD2F0), pen.ink(0xFF8B6BF5));
@@ -416,12 +418,12 @@ public final class AClientStyle {
 
     /** A filled triangle, for the resume bar. */
     private static void play(Pen pen) {
-        pen.fill(new float[]{6.5f, 4.6f, 16f, 10f, 6.5f, 15.4f});
+        pen.fill(new float[]{5f, 2f, 17f, 10f, 5f, 18f});
     }
 
     /**
-     * A cog drawn as one toothed silhouette rather than a ring with spokes: at twenty
-     * pixels the spokes close up into a block, and a silhouette still reads as a cog.
+     * A cog drawn as one toothed silhouette rather than a ring with spokes: the spokes of
+     * a ring close up into a block at this size, and a silhouette still reads as a cog.
      */
     private static void gear(Pen pen, float cx, float cy, float outer, float inner, int teeth, float hole, float width, int colour) {
         int steps = teeth * 4;
@@ -437,10 +439,9 @@ public final class AClientStyle {
     }
 
     /**
-     * His gear, drawn as a small mask one design unit per pixel. At nine pixels across a
-     * curve cannot hold six teeth - the sampling eats the gaps and the mark closes into a
-     * blob - so the shape is placed pixel by pixel: four chunky teeth, a ring, and a hole,
-     * with two dark pixels between neighbouring teeth at the size it is drawn.
+     * His gear, placed pixel by pixel. A curve cannot hold four teeth at the thirteen
+     * pixels this mark gets, so the shape is a nine by nine mask drawn on its own pixel
+     * grid: four chunky teeth, a ring and a hole, with dark pixels between the teeth.
      */
     private static final String[] GEAR = {
             "...###...",
@@ -454,71 +455,66 @@ public final class AClientStyle {
             "...###...",
     };
 
-    private static void gear(Pen pen, float x, float y, int colour) {
-        pen.mask(x, y, GEAR, colour);
-    }
-
     /** The optimizer's bolt, drawn as his outline. */
     private static void bolt(Pen pen, int colour) {
-        pen.polygon(1.4f, colour, 11.8f, 2.6f, 5.2f, 11.4f, 9.4f, 11.4f, 8.4f, 17.6f, 14.8f, 8.6f, 10.6f, 8.6f);
+        pen.polygon(1.6f, colour, 12.5f, 1.5f, 4.5f, 12f, 9.6f, 12f, 8.3f, 18.5f, 16.5f, 8.2f, 11.3f, 8.2f);
     }
 
     /** Three sliders with their knobs, the top and bottom knobs right, the middle left. */
     private static void sliders(Pen pen, int colA, int colB) {
         for (int i = 0; i < 3; i++) {
-            float y = 5.4f + i * 4.6f;
-            pen.line(2.4f, y, 17.6f, y, 1.2f, i == 1 ? colB : colA);
-            float knobX = i == 1 ? 6.6f : (i == 0 ? 13.4f : 12.4f);
-            pen.circle(knobX, y, 2.0f, 1.3f, i == 1 ? colB : colA);
+            float y = 4f + i * 6f;
+            pen.line(1f, y, 19f, y, 1.5f, i == 1 ? colB : colA);
+            float knobX = i == 1 ? 6f : (i == 0 ? 14.5f : 13.5f);
+            pen.circle(knobX, y, 2.4f, 1.6f, i == 1 ? colB : colA);
         }
     }
 
-    /** A puzzle piece with the bump on its right edge and the notch on its top. */
+    /** A puzzle piece with the knob on its top edge, filling the box as his does. */
     private static void puzzle(Pen pen, int colour) {
-        float w = 1.8f;
-        pen.line(1.6f, 6f, 1.6f, 15.4f, w, colour);
-        pen.line(1.6f, 15.4f, 9.2f, 15.4f, w, colour);
-        pen.line(9.2f, 15.4f, 9.2f, 6f, w, colour);
-        pen.line(9.2f, 6f, 7.6f, 6f, w, colour);
-        pen.arc(5.6f, 6f, 2f, w, 180, 360, colour);
-        pen.line(3.6f, 6f, 1.6f, 6f, w, colour);
+        float w = 1.7f;
+        pen.line(1.5f, 2f, 1.5f, 18.5f, w, colour);
+        pen.line(1.5f, 18.5f, 12.5f, 18.5f, w, colour);
+        pen.line(12.5f, 18.5f, 12.5f, 2f, w, colour);
+        pen.line(12.5f, 2f, 9.3f, 2f, w, colour);
+        pen.arc(7f, 2f, 2.3f, w, 180, 360, colour);
+        pen.line(4.7f, 2f, 1.5f, 2f, w, colour);
     }
 
     /** A globe with a server rack in its lower right corner, his two-tone mark. */
     private static void globe(Pen pen, int colA, int colB) {
-        pen.circle(8.4f, 9.4f, 6.4f, 1.3f, colA);
-        pen.arc(8.4f, 9.4f, 6.4f, 1.2f, 20, 160, colA);
-        pen.arc(8.4f, 9.4f, 6.4f, 1.2f, 200, 340, colA);
-        pen.line(2.2f, 9.4f, 14.6f, 9.4f, 1.2f, colA);
-        pen.line(8.4f, 3.2f, 8.4f, 15.6f, 1.2f, colA);
-        // the rack: a rounded body with two drive bays
-        pen.rect(11.6f, 11.4f, 6.6f, 6.6f, 1.6f, 1.3f, colB);
-        pen.line(13.0f, 13.6f, 16.6f, 13.6f, 1.1f, colB);
-        pen.line(13.0f, 15.8f, 16.6f, 15.8f, 1.1f, colB);
+        pen.circle(8.6f, 8.6f, 7.6f, 1.5f, colA);
+        pen.arc(8.6f, 8.6f, 7.6f, 1.4f, 20, 160, colA);
+        pen.arc(8.6f, 8.6f, 7.6f, 1.4f, 200, 340, colA);
+        pen.line(1f, 8.6f, 16.2f, 8.6f, 1.4f, colA);
+        pen.line(8.6f, 1f, 8.6f, 16.2f, 1.4f, colA);
+        pen.rect(13f, 13f, 6.4f, 6.4f, 1.6f, 1.4f, colB);
+        pen.line(14.6f, 15.4f, 18f, 15.4f, 1.2f, colB);
+        pen.line(14.6f, 17.4f, 18f, 17.4f, 1.2f, colB);
     }
 
     /** The cup, its two handles, the stem and the base. */
     private static void trophy(Pen pen, int colA, int colB) {
-        pen.line(5.4f, 7.4f, 14.6f, 7.4f, 1.3f, colA);
-        pen.arc(10f, 7.4f, 4.6f, 1.4f, 0, 180, colA);
-        pen.line(5.4f, 7.4f, 5.4f, 8.6f, 1.4f, colA);
-        pen.line(14.6f, 7.4f, 14.6f, 8.6f, 1.4f, colA);
-        pen.arc(10f, 8.6f, 4.6f, 1.4f, 20, 160, colA);
-        pen.line(10f, 13.2f, 10f, 15.6f, 1.4f, colB);
-        pen.line(7.2f, 16.8f, 12.8f, 16.8f, 1.6f, colB);
-        pen.line(8.6f, 15.6f, 11.4f, 15.6f, 1.2f, colB);
-        pen.arc(4.6f, 7.2f, 2.2f, 1.2f, 90, 270, colA);
-        pen.arc(15.4f, 7.2f, 2.2f, 1.2f, 270, 450, colA);
+        pen.line(4.6f, 3.4f, 15.4f, 3.4f, 1.5f, colA);
+        pen.arc(10f, 3.4f, 5.4f, 1.6f, 0, 180, colA);
+        pen.line(4.6f, 3.4f, 4.6f, 5.4f, 1.5f, colA);
+        pen.line(15.4f, 3.4f, 15.4f, 5.4f, 1.5f, colA);
+        pen.arc(10f, 5.4f, 5.4f, 1.6f, 20, 160, colA);
+        pen.line(10f, 10.8f, 10f, 15.4f, 1.6f, colB);
+        pen.line(6.4f, 17.6f, 13.6f, 17.6f, 1.7f, colB);
+        pen.line(8.2f, 15.4f, 11.8f, 15.4f, 1.4f, colB);
+        pen.arc(3.4f, 3.2f, 2.6f, 1.4f, 90, 270, colA);
+        pen.arc(16.6f, 3.2f, 2.6f, 1.4f, 270, 450, colA);
     }
 
     /** The door with the arrow leaving it: Disconnect. */
     private static void logout(Pen pen, int colour) {
-        pen.line(8.4f, 4.2f, 5.2f, 4.2f, 1.4f, colour);
-        pen.line(5.2f, 4.2f, 5.2f, 15.8f, 1.4f, colour);
-        pen.line(5.2f, 15.8f, 8.4f, 15.8f, 1.4f, colour);
-        pen.line(9.6f, 10f, 16.4f, 10f, 1.4f, colour);
-        pen.line(13.2f, 6.8f, 16.4f, 10f, 1.4f, colour);
-        pen.line(16.4f, 10f, 13.2f, 13.2f, 1.4f, colour);
+        pen.line(8.4f, 1.6f, 3.4f, 1.6f, 1.7f, colour);
+        pen.line(3.4f, 1.6f, 3.4f, 18.4f, 1.7f, colour);
+        pen.line(3.4f, 18.4f, 8.4f, 18.4f, 1.7f, colour);
+        pen.line(9.6f, 10f, 18.4f, 10f, 1.7f, colour);
+        pen.line(14.4f, 6f, 18.4f, 10f, 1.7f, colour);
+        pen.line(18.4f, 10f, 14.4f, 14f, 1.7f, colour);
     }
 
     /** Draws in a 20x20 design box: every glyph above is written in those units. */
@@ -541,6 +537,8 @@ public final class AClientStyle {
         int ink(int colour) {
             return mono == 0 ? colour : mono;
         }
+
+
 
         private void dot(float x, float y, float radius, int colour) {
             float cx = originX + x * scale;
@@ -598,6 +596,16 @@ public final class AClientStyle {
          * its own pixel grid at any GUI scale instead of being smeared across a fraction.
          */
         void mask(float x, float y, String[] rows, int colour) {
+            maskInto(x, y, rows, colour, 0);
+        }
+
+        /** The same mask with a pixel of `gap` all round it, so two marks never touch. */
+        void maskWithGap(float x, float y, String[] rows, int colour, int gap) {
+            maskInto(x, y, rows, gap, 1);
+            maskInto(x, y, rows, colour, 0);
+        }
+
+        private void maskInto(float x, float y, String[] rows, int colour, int grow) {
             int step = Math.max(1, Math.round(scale));
             int ox = Math.round(originX + x * scale);
             int oy = Math.round(originY + y * scale);
@@ -607,7 +615,8 @@ public final class AClientStyle {
                     if (line.charAt(col) == '#') {
                         int px = ox + col * step;
                         int py = oy + row * step;
-                        context.fill(px, py, px + step, py + step, colour);
+                        context.fill(px - grow * step, py - grow * step,
+                                px + (1 + grow) * step, py + (1 + grow) * step, colour);
                     }
                 }
             }

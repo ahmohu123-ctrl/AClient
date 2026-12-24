@@ -300,8 +300,8 @@ public class AClientPauseScreen extends Screen {
                     0xFF3CE58B, 0xFF2FAF72);
             AClientStyle.roundedBorder(context, x, y, w, h, AClientMetrics.ROW_RADIUS, 0xFF7CF3B4);
             // His hovered row carries white lettering on the green, not dark lettering.
-            AClientStyle.icon(context, item.icon, x + 16, y + (h - 14) / 2, 14, 0xFFF4FAFF);
-            AClientStyle.uiText(context, this.textRenderer, item.label, x + 37, y + (h - 7) / 2, 0xFFF4FAFF);
+            AClientStyle.icon(context, item.icon, x + 15, y + (h - 20) / 2, 20, 0xFFF4FAFF);
+            AClientStyle.uiText(context, this.textRenderer, item.label, x + 40, y + (h - 7) / 2, 0xFFF4FAFF);
             return;
         }
 
@@ -335,13 +335,13 @@ public class AClientPauseScreen extends Screen {
         // Rows whose label is coloured by kind keep a one-colour mark; the rest carry
         // his own two-tone glyph, and every row goes white under the pointer.
         if (hot) {
-            AClientStyle.icon(context, item.icon, x + 16, y + (h - 14) / 2, 14, 0xFFF4FAFF);
+            AClientStyle.icon(context, item.icon, x + 15, y + (h - 20) / 2, 20, 0xFFF4FAFF);
         } else if (item.kind == KIND_DANGER) {
-            AClientStyle.icon(context, item.icon, x + 16, y + (h - 14) / 2, 14, iconColour);
+            AClientStyle.icon(context, item.icon, x + 15, y + (h - 20) / 2, 20, iconColour);
         } else {
-            AClientStyle.icon(context, item.icon, x + 16, y + (h - 14) / 2, 14);
+            AClientStyle.icon(context, item.icon, x + 15, y + (h - 20) / 2, 20);
         }
-        AClientStyle.uiText(context, this.textRenderer, item.label, x + 37, y + (h - 7) / 2, text);
+        AClientStyle.uiText(context, this.textRenderer, item.label, x + 40, y + (h - 7) / 2, text);
     }
 
     @Override
