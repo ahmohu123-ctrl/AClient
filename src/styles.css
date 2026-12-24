@@ -1794,6 +1794,8 @@ body:not(.selftest) .stage-status { max-width: 560px; }
 .set-card .set-row > .set-label { white-space: nowrap; }
 .set-card .set-select { min-width: 0; }
 .set-path { flex: 1; min-width: 0; }
+.set-field .set-size { margin-top: 0; }
+.set-field .set-select { flex: 1; }
 .set-path-note { flex: none; max-width: 46%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .set-browse { height: 30px; padding: 0 12px; font-size: 12px; flex: none; }
 

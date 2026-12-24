@@ -1417,7 +1417,8 @@ function settingsPerformance(): HTMLElement {
   memory.append(argsRow);
 
   const runtime = settingCard("Java Runtime & Resolution");
-  const javaRow = el("div", "set-row");
+  const javaRow = el("div", "set-field");
+  const javaLine = el("div", "set-size");
   const java = el("select", "set-input set-select") as HTMLSelectElement;
   const auto = el("option", "", "Automatic (recommended)") as HTMLOptionElement;
   auto.value = "";
@@ -1476,7 +1477,8 @@ function settingsPerformance(): HTMLElement {
       });
     },
   });
-  javaRow.append(el("span", "set-label", "Java Executable"), java, browse);
+  javaLine.append(java, browse);
+  javaRow.append(el("span", "set-label", "Java Executable"), javaLine);
   runtime.append(javaRow, pathRow);
 
   const resolution = el("div", "set-row set-row-top");
