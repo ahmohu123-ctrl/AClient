@@ -3,7 +3,7 @@
     {
       "type": "ttf",
       "file": "aclient:ui.ttf",
-      "size": 10,
+      "size": 6,
       "oversample": 2,
       "shift": [0, 0],
       "skip": []

@@ -37,12 +37,12 @@ public class AClientPauseScreen extends Screen {
     // Measured off his 37740 in pixels, then divided by the 1.91 screen pixels his
     // card gets per unit: card 273 x 449 px (ratio 0.608), rows inset 19 px from each
     // side, row height 39 px, tiles 46 px, the gaps between them 7 px.
-    private static final int PANEL_W = 143;
-    private static final int PAD = 10;
+    private static final int PANEL_W = AClientMetrics.CARD_W;
+    private static final int PAD = AClientMetrics.INSET;
     private static final int HEADER = 50;
-    private static final int ROW_H = 20;
+    private static final int ROW_H = AClientMetrics.ROW_H;
     private static final int TILE_H = 24;
-    private static final int GAP = 4;
+    private static final int GAP = AClientMetrics.GAP;
     private static final int FOOTER = 18;
 
     private static final int KIND_RESUME = 0;
@@ -64,8 +64,6 @@ public class AClientPauseScreen extends Screen {
     // His rows and tiles are narrow, so the type is stepped down until the longest label
     // in each of them fits inside its box with the same padding. Every row shares the
     // one size, so the card reads as one card rather than a set of different labels.
-    private float rowScale = 1f;
-    private float tileScale = 1f;
 
     private static final class Item {
         final String label;
@@ -98,7 +96,8 @@ public class AClientPauseScreen extends Screen {
     protected void init() {
         items.clear();
         panelH = PAD * 2 + HEADER + ROW_H * 3 + GAP * 3 + TILE_H * 2 + GAP * 2 + ROW_H + FOOTER;
-        uiScale = Math.min(1f, Math.min((this.height * 0.60f) / panelH, (this.width * 0.42f) / PANEL_W));
+        uiScale = Math.min(1f, Math.min((this.height * AClientMetrics.HEIGHT_SHARE) / panelH,
+                (this.width * 0.42f) / PANEL_W));
         originX = Math.round((this.width - PANEL_W * uiScale) / 2f);
         originY = Math.round((this.height - panelH * uiScale) / 2f);
 
@@ -125,14 +124,6 @@ public class AClientPauseScreen extends Screen {
         items.add(tile("Advancements", AClientStyle.ICON_TROPHY, x + tileW + GAP, y, tileW,
                 this::openAdvancements));
 
-        // The label room each kind of row really has, then the one size that fits all of
-        // them. Nothing is clipped and no two labels can run into each other.
-        int rowRoom = w - 24 - 3;
-        rowScale = Math.min(AClientStyle.fit(this.textRenderer, "ACLIENT SETTINGS", rowRoom, 1f),
-                AClientStyle.fit(this.textRenderer, "ACLIENT OPTIMIZER", rowRoom, 1f));
-        int tileRoom = tileW - 6;
-        tileScale = Math.min(AClientStyle.fit(this.textRenderer, "Advancements", tileRoom, 1f),
-                AClientStyle.fit(this.textRenderer, "Servers", tileRoom, 1f));
         y += TILE_H + GAP;
 
         items.add(row("Disconnect", KIND_DANGER, AClientStyle.ICON_POWER, x, y, w, this::disconnect));
@@ -230,11 +221,11 @@ public class AClientPauseScreen extends Screen {
         AClientStyle.gradientBorder(context, 0, 0, PANEL_W, panelH, 10);
 
         int headY = PAD + 4;
-        AClientStyle.mark(context, PAD + 2, headY, 26);
+        AClientStyle.mark(context, PAD + 2, headY, AClientMetrics.MARK);
         AClientStyle.gradientTextCrisp(context, this.textRenderer, "ACLIENT",
                 PAD + 34, headY + 3, AClientStyle.ACCENT_BRIGHT, AClientStyle.PURPLE);
-        AClientStyle.uiText(context, this.textRenderer, "GAME PAUSED",
-                PAD + 35, headY + 24, AClientStyle.MUTED);
+        AClientStyle.uiTracked(context, this.textRenderer, "GAME PAUSED",
+                PAD + 35, headY + 24, 1, AClientStyle.MUTED);
         context.fill(PAD, headY + HEADER - 12, PANEL_W - PAD, headY + HEADER - 11, 0x1AFFFFFF);
 
         int under = -1;
@@ -272,8 +263,8 @@ public class AClientPauseScreen extends Screen {
             AClientStyle.icon(context, item.icon, x + (w - 10) / 2, y + 4, iconColour);
             // His dim rows are dim, not invisible: bright enough to read against the card,
             // still clearly below the rows that act.
-            AClientStyle.uiCentredScaled(context, this.textRenderer, item.label, x, w, y + 15,
-                    tileScale, hot ? AClientStyle.TEXT : AClientStyle.TILE_TEXT);
+                AClientStyle.uiCentred(context, this.textRenderer, item.label, x, w, y + 15,
+                    hot ? AClientStyle.TEXT : AClientStyle.TILE_TEXT);
             return;
         }
 
@@ -281,11 +272,11 @@ public class AClientPauseScreen extends Screen {
             // The primary action: his accent gradient, white mark and word.
             AClientStyle.gradientBar(context, x, y, w, h, 6,
                     hot ? 0xFF3AD9EC : AClientStyle.ACCENT, hot ? 0xFF9A63E8 : AClientStyle.VIOLET);
-            int labelW = Math.round(AClientStyle.uiWidth(this.textRenderer, item.label) * rowScale);
+            int labelW = AClientStyle.uiWidth(this.textRenderer, item.label);
             int groupX = x + (w - (labelW + 14)) / 2;
             AClientStyle.icon(context, item.icon, groupX, y + (h - 10) / 2, 0xFFF4FAFF);
-            AClientStyle.uiTextScaled(context, this.textRenderer, item.label, groupX + 14,
-                    y + (h - 7) / 2, rowScale, 0xFFF4FAFF);
+            AClientStyle.uiText(context, this.textRenderer, item.label, groupX + 14,
+                    y + (h - 7) / 2, 0xFFF4FAFF);
             return;
         }
 
@@ -317,8 +308,7 @@ public class AClientPauseScreen extends Screen {
         AClientStyle.rounded(context, x, y, w, h, 6, fill);
         AClientStyle.border(context, x, y, w, h, 6, border);
         AClientStyle.icon(context, item.icon, x + 8, y + (h - 10) / 2, iconColour);
-        AClientStyle.uiTextScaled(context, this.textRenderer, item.label, x + 24,
-                y + (h - 7) / 2, rowScale, text);
+        AClientStyle.uiText(context, this.textRenderer, item.label, x + 24, y + (h - 7) / 2, text);
     }
 
     @Override

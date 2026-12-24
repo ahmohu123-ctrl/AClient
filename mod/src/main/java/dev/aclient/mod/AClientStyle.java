@@ -92,15 +92,41 @@ public final class AClientStyle {
     }
 
     /** The AClient mark: a hexagon with the cube's faces drawn inside it. */
+    /**
+     * His mark: the isometric cube the launcher's own rail draws, filled with the accent
+     * gradient and edged so the three faces read. Not a new mark and not a blob.
+     */
     public static void mark(DrawContext context, int x, int y, int size) {
-        int half = size / 2;
+        int cx = x + size / 2;
+        int halfW = size / 2;
+        int quarter = Math.max(1, size / 4);
         for (int row = 0; row < size; row++) {
-            double t = (double) row / Math.max(1, size - 1);
-            int span = (int) Math.round(half * (1 - Math.abs(0.5 - t) * 0.85));
-            context.fill(x + half - span, y + row, x + half + span, y + row + 1, blend(CYAN, PURPLE, (float) t));
+            double halfSpan;
+            if (row < quarter) {
+                halfSpan = halfW * ((double) row / quarter);
+            } else if (row > size - quarter - 1) {
+                halfSpan = halfW * ((double) (size - 1 - row) / quarter);
+            } else {
+                halfSpan = halfW;
+            }
+            int left = cx - (int) Math.round(halfSpan);
+            int right = cx + (int) Math.round(halfSpan);
+            float t = (float) row / Math.max(1, size - 1);
+            context.fill(left, y + row, right, y + row + 1, blend(CYAN, PURPLE, t));
         }
-        context.fill(x + half - 1, y + 2, x + half + 1, y + size - 2, CARD);
-        context.fill(x + 2, y + half - 1, x + size - 2, y + half + 1, CARD);
+        // The three edges that make it a cube: up to the top vertex, and out to the two
+        // side vertices at the shoulders.
+        int shoulder = y + quarter;
+        int mid = y + size / 2;
+        for (int i = 0; i < size / 2; i++) {
+            int px = cx + (i * halfW) / Math.max(1, size / 2);
+            context.fill(px, mid - (i * quarter) / Math.max(1, size / 2), px + 1, mid - (i * quarter) / Math.max(1, size / 2) + 1, 0x66FFFFFF);
+            context.fill(cx - (i * halfW) / Math.max(1, size / 2), mid - (i * quarter) / Math.max(1, size / 2),
+                    cx - (i * halfW) / Math.max(1, size / 2) + 1, mid - (i * quarter) / Math.max(1, size / 2) + 1, 0x66FFFFFF);
+        }
+        for (int row = shoulder; row < size; row++) {
+            context.fill(cx, y + row, cx + 1, y + row + 1, 0x55FFFFFF);
+        }
     }
 
     public static void gear(DrawContext context, int x, int y, int colour) {
@@ -165,6 +191,17 @@ public final class AClientStyle {
         context.drawText(renderer, ui(text), x, y, colour, false);
     }
 
+    /** The type with a pixel of extra space between letters, the way his subtitle sets. */
+    public static void uiTracked(DrawContext context, TextRenderer renderer, String text,
+                                 int x, int y, int tracking, int colour) {
+        int cursor = x;
+        for (int i = 0; i < text.length(); i++) {
+            String ch = String.valueOf(text.charAt(i));
+            context.drawText(renderer, ui(ch), cursor, y, colour, false);
+            cursor += uiWidth(renderer, ch) + tracking;
+        }
+    }
+
     public static void uiCentred(DrawContext context, TextRenderer renderer, String text,
                                  int x, int w, int y, int colour) {
         context.drawText(renderer, ui(text), x + (w - uiWidth(renderer, text)) / 2, y, colour, false);
@@ -220,20 +257,33 @@ public final class AClientStyle {
 
     /** A one-pixel border that runs from the accent to the violet, like the launcher's. */
     public static void gradientBorder(DrawContext context, int x, int y, int w, int h, int radius) {
+        // The hairline runs all the way round: along the top and bottom it follows the
+        // corner arcs instead of stopping at them, so the card reads rounded rather than
+        // square, and it fades along the edge the way his does.
         for (int i = 0; i < w; i++) {
             int colour = blend(0x8829C9DF, 0x888341DC, (float) i / Math.max(1, w - 1));
-            boolean inCorner = i < radius || i > w - radius - 1;
-            if (!inCorner) {
-                context.fill(x + i, y, x + i + 1, y + 1, colour);
-                context.fill(x + i, y + h - 1, x + i + 1, y + h, colour);
+            int inset = 0;
+            if (i < radius) {
+                inset = radius - (int) Math.round(Math.sqrt(radius * radius - (radius - i) * (radius - i)));
+            } else if (i > w - radius - 1) {
+                int d = w - 1 - i;
+                inset = radius - (int) Math.round(Math.sqrt(radius * radius - (radius - d) * (radius - d)));
             }
+            context.fill(x + i, y + inset, x + i + 1, y + inset + 1, colour);
+            context.fill(x + i, y + h - inset - 1, x + i + 1, y + h - inset, colour);
         }
-        for (int i = 0; i < h; i++) {
-            boolean inCorner = i < radius || i > h - radius - 1;
-            if (!inCorner) {
-                context.fill(x, y + i, x + 1, y + i + 1, 0x8829C9DF);
-                context.fill(x + w - 1, y + i, x + w, y + i + 1, 0x888341DC);
+        for (int j = 0; j < h; j++) {
+            int inset = 0;
+            if (j < radius) {
+                inset = radius - (int) Math.round(Math.sqrt(radius * radius - (radius - j) * (radius - j)));
+            } else if (j > h - radius - 1) {
+                int d = h - 1 - j;
+                inset = radius - (int) Math.round(Math.sqrt(radius * radius - (radius - d) * (radius - d)));
             }
+            context.fill(x + inset, y + j, x + inset + 1, y + j + 1,
+                    blend(0x8829C9DF, 0x888341DC, (float) inset / Math.max(1, w - 1)));
+            context.fill(x + w - inset - 1, y + j, x + w - inset, y + j + 1,
+                    blend(0x8829C9DF, 0x888341DC, (float) (w - inset - 1) / Math.max(1, w - 1)));
         }
     }
 
