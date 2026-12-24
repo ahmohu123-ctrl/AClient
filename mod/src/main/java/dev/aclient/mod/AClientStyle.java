@@ -50,6 +50,36 @@ public final class AClientStyle {
         }
     }
 
+    /**
+     * A one pixel outline that follows the corner arcs, so a rounded row reads as one
+     * shape. The straight-edge version left the four corners open, which is what made a
+     * row look like a rectangle drawn inside its own fill.
+     */
+    public static void roundedBorder(DrawContext context, int x, int y, int w, int h, int radius, int colour) {
+        for (int i = 0; i < w; i++) {
+            int inset = 0;
+            if (i < radius) {
+                inset = radius - (int) Math.round(Math.sqrt(radius * radius - (radius - i) * (radius - i)));
+            } else if (i > w - radius - 1) {
+                int d = w - 1 - i;
+                inset = radius - (int) Math.round(Math.sqrt(radius * radius - (radius - d) * (radius - d)));
+            }
+            context.fill(x + i, y + inset, x + i + 1, y + inset + 1, colour);
+            context.fill(x + i, y + h - inset - 1, x + i + 1, y + h - inset, colour);
+        }
+        for (int j = 0; j < h; j++) {
+            int inset = 0;
+            if (j < radius) {
+                inset = radius - (int) Math.round(Math.sqrt(radius * radius - (radius - j) * (radius - j)));
+            } else if (j > h - radius - 1) {
+                int d = h - 1 - j;
+                inset = radius - (int) Math.round(Math.sqrt(radius * radius - (radius - d) * (radius - d)));
+            }
+            context.fill(x + inset, y + j, x + inset + 1, y + j + 1, colour);
+            context.fill(x + w - inset - 1, y + j, x + w - inset, y + j + 1, colour);
+        }
+    }
+
     public static void border(DrawContext context, int x, int y, int w, int h, int radius, int colour) {
         context.fill(x + radius, y, x + w - radius, y + 1, colour);
         context.fill(x + radius, y + h - 1, x + w - radius, y + h, colour);

@@ -258,7 +258,7 @@ public class AClientPauseScreen extends Screen {
 
         if (item.kind == KIND_TILE) {
             AClientStyle.rounded(context, x, y, w, h, AClientMetrics.ROW_RADIUS, hot ? 0x24FFFFFF : 0x12FFFFFF);
-            AClientStyle.border(context, x, y, w, h, AClientMetrics.ROW_RADIUS, hot ? AClientStyle.ACCENT : 0x1FFFFFFF);
+            AClientStyle.roundedBorder(context, x, y, w, h, AClientMetrics.ROW_RADIUS, hot ? AClientStyle.ACCENT : 0x1FFFFFFF);
             int iconColour = hot ? AClientStyle.ACCENT_BRIGHT : AClientStyle.SOFT;
             AClientStyle.icon(context, item.icon, x + (w - 10) / 2, y + 3, iconColour);
             // His dim rows are dim, not invisible: bright enough to read against the card,
@@ -306,7 +306,7 @@ public class AClientPauseScreen extends Screen {
         }
 
         AClientStyle.rounded(context, x, y, w, h, AClientMetrics.ROW_RADIUS, fill);
-        AClientStyle.border(context, x, y, w, h, AClientMetrics.ROW_RADIUS, border);
+        AClientStyle.roundedBorder(context, x, y, w, h, AClientMetrics.ROW_RADIUS, border);
         AClientStyle.icon(context, item.icon, x + 8, y + (h - 10) / 2, iconColour);
         AClientStyle.uiText(context, this.textRenderer, item.label, x + 24, y + (h - 7) / 2, text);
     }

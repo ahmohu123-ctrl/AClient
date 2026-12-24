@@ -544,7 +544,7 @@ public class AClientOptimizerScreen extends Screen {
         boolean on = toggleOn(item.index);
         AClientStyle.rounded(context, item.x, item.y, item.w, item.h, 6,
                 focused ? 0x24FFFFFF : 0x10FFFFFF);
-        AClientStyle.border(context, item.x, item.y, item.w, item.h, 6,
+        AClientStyle.roundedBorder(context, item.x, item.y, item.w, item.h, 6,
                 focused ? AClientStyle.ACCENT : 0x1AFFFFFF);
         AClientStyle.uiText(context, this.textRenderer, TOGGLE_NAMES[item.index],
                 item.x + 8, item.y + 5, AClientStyle.TEXT);
