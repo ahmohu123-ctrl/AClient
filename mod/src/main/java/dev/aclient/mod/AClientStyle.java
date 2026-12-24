@@ -401,7 +401,7 @@ public final class AClientStyle {
             case ICON_SLIDERS -> sliders(pen, pen.ink(0xFF9A8BF8), pen.ink(0xFF6FA8FF));
             case ICON_MODS -> {
                 puzzle(pen, pen.ink(0xFF6C9BF8));
-                gear(pen, 15.4f, 15f, 2.9f, 1.9f, 6, 1f, 1.4f, pen.ink(0xFF9A6BF0));
+                gear(pen, 14.4f, 14.4f, 4.1f, 2.9f, 6, 1.4f, 1.5f, pen.ink(0xFF9A6BF0));
             }
             case ICON_GLOBE -> {
                 globe(pen, pen.ink(0xFF3FD2F0), pen.ink(0xFF8B6BF5));
@@ -452,12 +452,12 @@ public final class AClientStyle {
     /** A puzzle piece with the bump on its right edge and the notch on its top. */
     private static void puzzle(Pen pen, int colour) {
         float w = 1.8f;
-        pen.line(3.5f, 7f, 3.5f, 15.5f, w, colour);
-        pen.line(3.5f, 15.5f, 12f, 15.5f, w, colour);
-        pen.line(12f, 15.5f, 12f, 7f, w, colour);
-        pen.line(12f, 7f, 9.9f, 7f, w, colour);
-        pen.arc(7.6f, 7f, 2.2f, w, 180, 360, colour);
-        pen.line(5.4f, 7f, 3.5f, 7f, w, colour);
+        pen.line(2.4f, 6.2f, 2.4f, 15.6f, w, colour);
+        pen.line(2.4f, 15.6f, 10.4f, 15.6f, w, colour);
+        pen.line(10.4f, 15.6f, 10.4f, 6.2f, w, colour);
+        pen.line(10.4f, 6.2f, 8.6f, 6.2f, w, colour);
+        pen.arc(6.4f, 6.2f, 2.2f, w, 180, 360, colour);
+        pen.line(4.2f, 6.2f, 2.4f, 6.2f, w, colour);
     }
 
     /** A globe with a server rack in its lower right corner, his two-tone mark. */
