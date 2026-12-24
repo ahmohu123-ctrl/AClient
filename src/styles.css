@@ -1302,8 +1302,10 @@ body {
   overflow: hidden;
 }
 
-.cosmetics-bar { display: flex; align-items: center; gap: 12px; margin: 4px 0 14px; padding-right: 8px; }
-.cosmetics-search { margin-left: auto; width: 170px; flex: 0 1 170px; min-width: 0; }
+.cosmetics-bar { display: flex; align-items: center; gap: 10px; margin: 4px 0 14px; padding-right: 4px; flex-wrap: nowrap; }
+.cosmetics-bar .chips { flex-wrap: nowrap; overflow: hidden; }
+.cosmetics-bar .filter-chip { padding: 0 10px; font-size: 11.5px; }
+.cosmetics-search { margin-left: auto; width: 158px; flex: 0 1 158px; min-width: 0; }
 
 .cosmetic-grid {
   flex: 1;
@@ -1318,11 +1320,13 @@ body {
 }
 
 .cosmetic-card {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 10px;
-  padding: 12px 13px 13px;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
   border-radius: 12px;
   border: 1px solid rgba(255, 255, 255, 0.07);
   background: linear-gradient(180deg, rgba(23, 34, 46, 0.9), rgba(15, 22, 31, 0.9));
@@ -1347,6 +1351,7 @@ body {
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
   margin-top: 7px;
 }
+.cosmetic-card .cosmetic-name { margin-top: 0; }
 
 .cosmetic-tier {
   font-size: 10px; font-weight: 700; letter-spacing: 0.06em;
@@ -1375,13 +1380,66 @@ body {
 }
 .cosmetic-equip:focus-visible { outline: 2px solid #57f7f9; outline-offset: 2px; }
 
+/* his art runs edge to edge across the top of the card, about two thirds of it */
 .cosmetic-art {
+  position: relative;
   flex: 1 1 auto;
-  min-height: 118px;
+  min-height: 0;
   display: grid;
   place-items: center;
-  border-radius: 9px;
-  background: radial-gradient(120% 100% at 50% 30%, rgba(87, 247, 249, 0.07), rgba(9, 14, 21, 0.55));
+  border-radius: 0;
+  background: radial-gradient(120% 100% at 50% 30%, rgba(87, 247, 249, 0.09), rgba(9, 14, 21, 0.55));
+}
+.cosmetic-art svg { width: 122%; height: 122%; }
+.cosmetic-art img { width: 122%; height: 122%; object-fit: contain; }
+
+.cosmetic-info { flex: none; padding: 8px 12px 10px; display: flex; flex-direction: column; gap: 0; }
+
+.cosmetic-gear {
+  position: absolute; right: 8px; bottom: 8px;
+  width: 24px; height: 24px; border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(10, 16, 24, 0.62); color: #b8c6d4;
+  font-size: 12px; line-height: 1; cursor: pointer;
+  transition: color 140ms ease, border-color 140ms ease, background 140ms ease;
+}
+.cosmetic-gear:hover { color: #eafcff; border-color: rgba(87, 247, 249, 0.5); background: rgba(20, 34, 46, 0.85); }
+.cosmetic-gear:focus-visible { outline: 2px solid #57f7f9; outline-offset: 2px; }
+
+/* the per-item panel the gear opens: what applies to this cosmetic, nothing else */
+.cosmetic-sheet {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; gap: 6px;
+  padding: 12px 12px 11px;
+  background: rgba(9, 14, 21, 0.995);
+  border-radius: 11px;
+  box-shadow: 0 12px 30px -18px rgba(0, 0, 0, 0.9);
+}
+.cosmetic-sheet[hidden] { display: none; }
+.sheet-title { font-size: 13.5px; font-weight: 650; color: #eaf1f8; padding-right: 22px; }
+.sheet-meta { font-size: 11px; color: #8d9bab; }
+.sheet-actions { display: flex; gap: 6px; margin-top: auto; }
+.sheet-btn {
+  height: 24px; padding: 0 10px; border-radius: 6px; font: inherit; font-size: 11px;
+  border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.05);
+  color: #d7e2ee; cursor: pointer;
+}
+.sheet-btn:hover { border-color: rgba(87, 247, 249, 0.45); color: #eafcff; }
+.sheet-btn.primary { border-color: rgba(87, 247, 249, 0.6); color: #8ffcff; background: rgba(41, 201, 223, 0.14); }
+.sheet-close {
+  position: absolute; top: 8px; right: 8px;
+  width: 20px; height: 20px; border-radius: 5px; border: 0;
+  background: transparent; color: #93a2b1; cursor: pointer; font-size: 11px;
+}
+.sheet-close:hover { color: #eafcff; }
+
+/* an emote previews itself: the mark moves for the length of the play */
+.cosmetic-art.playing .emote-art { animation: emote-play 700ms ease-in-out 3; }
+@keyframes emote-play {
+  0% { transform: rotate(0deg) scale(1); }
+  25% { transform: rotate(-12deg) scale(1.06); }
+  55% { transform: rotate(10deg) scale(1.09); }
+  100% { transform: rotate(0deg) scale(1); }
 }
 .cosmetic-art svg { width: 118px; height: 92px; }
 .cosmetic-art img { width: 118px; height: 92px; object-fit: contain; }

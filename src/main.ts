@@ -962,7 +962,7 @@ type Cosmetic = {
   id: string; name: string; slot: string; art: string;
   // Our own catalogue, so the tier is our own label, not a marketplace claim.
   tier: "Common" | "Rare" | "Epic" | "Legendary";
-  group: "Wings" | "Head" | "Capes";
+  group: "Wings" | "Head" | "Capes" | "Bandanas" | "Emotes";
 };
 
 // Our own designs, drawn here as SVG so the licence is ours: AClient originals
@@ -974,6 +974,10 @@ const COSMETICS: Cosmetic[] = [
   { id: "lantern-wisp", name: "Lantern wisp", slot: "Head", art: "lantern", tier: "Common", group: "Head" },
   { id: "signal-cape", name: "Signal cape", slot: "Cape", art: "cape", tier: "Rare", group: "Capes" },
   { id: "midnight-cloak", name: "Midnight cloak", slot: "Cape", art: "cloak", tier: "Epic", group: "Capes" },
+  { id: "sunset-bandana", name: "Sunset bandana", slot: "Bandana", art: "bandana", tier: "Rare", group: "Bandanas" },
+  { id: "circuit-bandana", name: "Circuit bandana", slot: "Bandana", art: "bandana2", tier: "Epic", group: "Bandanas" },
+  { id: "wave-emote", name: "Wave", slot: "Emote", art: "wave", tier: "Common", group: "Emotes" },
+  { id: "spark-emote", name: "Spark burst", slot: "Emote", art: "spark", tier: "Legendary", group: "Emotes" },
 ];
 
 // Dev preview only: ?equip=aurora-wings,violet-crown shows the wardrobe with gear on,
@@ -990,7 +994,7 @@ if (import.meta.env.DEV) {
 
 function cosmeticArt(kind: string): string {
   if (kind === "wings") {
-    return `<svg viewBox="0 0 120 90"><defs><linearGradient id="w1" x1="0" y1="0" x2="1" y2="1">
+  return `<svg viewBox="0 0 120 90"><defs><linearGradient id="w1" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#8ffcff"/><stop offset="1" stop-color="#8341dc"/></linearGradient></defs>
       <path d="M60 70C40 62 18 44 14 20c18 6 30 16 38 28 4-12 8-20 8-20s4 8 8 20c8-12 20-22 38-28-4 24-26 42-46 50z" fill="url(#w1)" opacity=".92"/>
       <path d="M60 70c-8-6-14-14-18-24M60 70c8-6 14-14 18-24" stroke="#0d1218" stroke-width="2" fill="none" opacity=".45"/></svg>`;
@@ -1021,6 +1025,31 @@ function cosmeticArt(kind: string): string {
       <path d="M32 16h56v56c-10-7-18-10-28-10s-18 3-28 10z" fill="url(#m1)" stroke="#57f7f9" stroke-opacity=".35" stroke-width="1.5"/>
       <circle cx="46" cy="34" r="1.8" fill="#8ffcff"/><circle cx="70" cy="26" r="1.4" fill="#ffffff" opacity=".85"/>
       <circle cx="62" cy="46" r="1.6" fill="#8ffcff" opacity=".8"/><circle cx="52" cy="58" r="1.2" fill="#ffffff" opacity=".6"/></svg>`;
+  }
+  if (kind === "bandana") {
+    return `<svg viewBox="0 0 120 90"><defs><linearGradient id="b1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ff9d6b"/><stop offset="1" stop-color="#d1467a"/></linearGradient></defs>
+      <path d="M24 44h72c0 12-8 20-20 20H44c-12 0-20-8-20-20z" fill="url(#b1)"/>
+      <path d="M24 44h72" stroke="#0d1218" stroke-width="3" opacity=".25"/>
+      <path d="M92 52l16 8-16 6z" fill="#ffb98c"/></svg>`;
+  }
+  if (kind === "bandana2") {
+    return `<svg viewBox="0 0 120 90"><defs><linearGradient id="b2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#57f7f9"/><stop offset="1" stop-color="#4a1f8f"/></linearGradient></defs>
+      <path d="M24 44h72c0 12-8 20-20 20H44c-12 0-20-8-20-20z" fill="url(#b2)"/>
+      <path d="M34 50h16M58 50h16M46 58h28" stroke="#8ffcff" stroke-width="2" opacity=".85"/>
+      <path d="M92 52l16 8-16 6z" fill="#8ffcff"/></svg>`;
+  }
+  if (kind === "wave") {
+    return `<svg class="emote-art" viewBox="0 0 120 90">
+      <path d="M52 74V40c0-4 3-7 7-7s7 3 7 7v-4c0-4 3-7 7-7s7 3 7 7v6c0-3 3-6 6-6s6 3 6 6v26c0 10-8 18-18 18h-6c-9 0-16-7-16-16z" fill="#e8eef6" opacity=".92"/>
+      <path d="M40 26c-6-6-6-16 0-22M30 34c-8-8-8-22 0-30" stroke="#57f7f9" stroke-width="3" stroke-linecap="round" fill="none" opacity=".8"/></svg>`;
+  }
+  if (kind === "spark") {
+    return `<svg class="emote-art" viewBox="0 0 120 90">
+      <circle cx="60" cy="45" r="10" fill="#ffe9a8"/>
+      <path d="M60 10v14M60 66v14M25 45h14M81 45h14M35 20l10 10M75 60l10 10M85 20L75 30M45 60L35 70"
+        stroke="#ffcf6b" stroke-width="3" stroke-linecap="round"/></svg>`;
   }
   return `<svg viewBox="0 0 120 90"><defs><linearGradient id="k1" x1="0" y1="0" x2="0" y2="1">
     <stop offset="0" stop-color="#29c9df"/><stop offset="1" stop-color="#4a1f8f"/></linearGradient></defs>
@@ -1093,8 +1122,9 @@ function cosmetics(): HTMLElement {
         art.innerHTML = cosmeticArt(item.art);
       }
 
-      // His card: the art fills the top with the settings gear on it, the name sits on
-      // its own line, and the tier chip and the equip control share the line under it.
+      // His card: the art fills the top of the card edge to edge with the gear on it,
+      // then the name, then the tier chip and the equip control on one line, all of it
+      // inside the card's border.
       const name = el("div", "cosmetic-name", item.name);
       const foot = el("div", "cosmetic-foot");
       foot.append(el("span", `cosmetic-tier tier-${item.tier.toLowerCase()}`, item.tier.toUpperCase()));
@@ -1115,7 +1145,63 @@ function cosmetics(): HTMLElement {
       });
 
       foot.append(button);
-      card.append(art, name, foot);
+      const info = el("div", "cosmetic-info");
+      info.append(name, foot);
+
+      // The gear earns its place: it opens this item's own panel, with what actually
+      // applies to it - equip or take it off, and for an emote, play the animation.
+      const gear = el("button", "cosmetic-gear", "⚙");
+      gear.setAttribute("aria-label", `${item.name} options`);
+      art.appendChild(gear);
+
+      const sheet = el("div", "cosmetic-sheet");
+      sheet.hidden = true;
+      const sheetTitle = el("div", "sheet-title", item.name);
+      const sheetMeta = el("div", "sheet-meta",
+        `${item.slot} slot · ${item.tier} · ${item.group}`);
+      const sheetActions = el("div", "sheet-actions");
+      const sheetEquip = el("button", "sheet-btn primary", isWorn(item) ? "Take off" : "Equip");
+      interactive(sheetEquip, {
+        kind: "secondary",
+        label: isWorn(item) ? `Take off ${item.name}` : `Equip ${item.name}`,
+        onActivate: () => {
+          if (isWorn(item)) delete state.worn[item.slot];
+          else state.worn[item.slot] = item.id;
+          try { localStorage.setItem("aclient.worn", JSON.stringify(state.worn)); } catch { /* private mode */ }
+          draw();
+          render();
+        },
+      });
+      sheetActions.append(sheetEquip);
+      if (item.group === "Emotes") {
+        const play = el("button", "sheet-btn", "▶ Play");
+        interactive(play, {
+          kind: "secondary",
+          label: `Play ${item.name}`,
+          onActivate: () => {
+            sheet.hidden = true;
+            art.classList.remove("playing");
+            void art.offsetWidth;
+            art.classList.add("playing");
+            window.setTimeout(() => art.classList.remove("playing"), 2200);
+          },
+        });
+        sheetActions.append(play);
+      }
+      const close = el("button", "sheet-close", "✕");
+      close.setAttribute("aria-label", "Close");
+      interactive(close, { kind: "secondary", label: "Close options", onActivate: () => { sheet.hidden = true; } });
+      sheet.append(sheetTitle, sheetMeta, sheetActions, close);
+      interactive(gear, {
+        kind: "secondary",
+        label: `${item.name} options`,
+        onActivate: () => {
+          grid.querySelectorAll<HTMLElement>(".cosmetic-sheet").forEach((node) => { node.hidden = true; });
+          sheet.hidden = !sheet.hidden;
+        },
+      });
+
+      card.append(art, info, sheet);
       interactive(card, { kind: "card", label: item.name });
       grid.appendChild(card);
     });
@@ -1126,7 +1212,7 @@ function cosmetics(): HTMLElement {
     }
 
     if (equippedChip) equippedChip.textContent = `Equipped (${equipped.length})`;
-    requestAnimationFrame(() => fitRows(grid, 12, 196, ".cosmetic-card"));
+    requestAnimationFrame(() => fitRows(grid, 12, 214, ".cosmetic-card"));
     footer.innerHTML = "";
     footer.append(
       el("span", "", `${equipped.length} / ${COSMETICS.length} Cosmetics Equipped`),
@@ -1138,7 +1224,7 @@ function cosmetics(): HTMLElement {
   };
 
   let equippedChip: HTMLElement | null = null;
-  ["All", "Wings", "Hats", "Capes", "Equipped"].forEach((label, index) => {
+  ["All", "Wings", "Capes", "Hats", "Bandanas", "Emotes", "Equipped"].forEach((label, index) => {
     const chip = el("button", "filter-chip" + (index === 0 ? " active" : ""), label);
     if (label === "Equipped") equippedChip = chip;
     interactive(chip, {
@@ -1636,7 +1722,7 @@ window.addEventListener("resize", () => {
   const mods = document.querySelector<HTMLElement>(".mod-grid");
   if (mods) fitRows(mods, 9, 86, ".mod-card");
   const cosmetics = document.querySelector<HTMLElement>(".cosmetic-grid");
-  if (cosmetics) fitRows(cosmetics, 12, 196, ".cosmetic-card");
+  if (cosmetics) fitRows(cosmetics, 12, 214, ".cosmetic-card");
 });
 window.addEventListener("hashchange", () => {
   const next = screenFromHash();
