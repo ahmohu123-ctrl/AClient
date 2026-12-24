@@ -443,7 +443,9 @@ function homeCards(): HTMLElement {
 
 function home(): HTMLElement {
   const main = el("main", "main");
-  if (state.screenshot) {
+  // The bundled drawing is the hero's fallback, not a screenshot: when it is what is
+  // set, the cards keep their own captures of the game's world instead of repeating it.
+  if (state.screenshot && state.screenshot !== stageArt) {
     main.style.setProperty("--stage-image", `url(${state.screenshot})`);
     main.style.setProperty("--card-image", `url(${state.screenshot})`);
   }
@@ -795,6 +797,7 @@ function servers(): HTMLElement {
   const list = el("div", "server-list");
   const refresh = () => {
     list.innerHTML = "";
+    paintState();
     if (!state.servers.length) {
       list.appendChild(el("div", "panel-empty", "No servers yet. Type an address and AClient pings it for real before it goes in the list."));
       return;
@@ -824,8 +827,31 @@ function servers(): HTMLElement {
   interactive(check, { kind: "secondary", label: "Check server", onActivate: ping });
   input.addEventListener("keydown", (event) => { if (event.key === "Enter") ping(); });
 
+  // His screen closes with a bar along the bottom of the stage: a star at the left,
+  // Direct Connect, and the real state of the list at the right.
+  const footer = el("div", "server-footer");
+  const star = el("button", "server-star", "★");
+  star.setAttribute("aria-label", "Favourite servers");
+  interactive(star, { kind: "chip", label: "Favourite servers" });
+  const direct = el("button", "server-direct", "Direct Connect");
+  interactive(direct, { kind: "secondary", label: "Direct Connect" });
+  const stateLine = el("div", "server-footer-state");
+  // Declared before refresh() runs: refresh paints this line, and a const arrow
+  // defined further down would still be in its dead zone on the first call.
+  const paintState = () => {
+    const online = state.servers.filter((entry) => entry.online).length;
+    const total = state.servers.length;
+    stateLine.innerHTML = "";
+    stateLine.append(
+      el("span", "server-footer-count", `${online} of ${total} servers online`),
+      el("span", "sep", "•"),
+      el("span", "server-footer-ping", "Ping: live"),
+    );
+  };
+  paintState();
+  footer.append(star, direct, stateLine);
+  main.append(head, toolbar, list, footer);
   refresh();
-  main.append(head, toolbar, list);
 
   if (!state.servers.length) {
     void Promise.all(FEATURED.map(async (host) => {
