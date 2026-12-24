@@ -265,14 +265,16 @@ public class AClientPauseScreen extends Screen {
             // His tiles are two-tone marks: the sliders run purple to blue and the puzzle
             // carries a purple cog. They keep that at rest and go to one bright colour
             // under the pointer, which is the interaction layer's own state.
+            // The tiles carry his marks at the size his own are drawn: eighteen units, the
+            // label under them rather than beside them.
             if (hot) {
-                AClientStyle.icon(context, item.icon, x + (w - 14) / 2, y + 4, 14, AClientStyle.ACCENT_BRIGHT);
+                AClientStyle.icon(context, item.icon, x + (w - 18) / 2, y + 2, 18, AClientStyle.ACCENT_BRIGHT);
             } else {
-                AClientStyle.icon(context, item.icon, x + (w - 14) / 2, y + 4, 14);
+                AClientStyle.icon(context, item.icon, x + (w - 18) / 2, y + 2, 18);
             }
             // His dim rows are dim, not invisible: bright enough to read against the card,
             // still clearly below the rows that act.
-                AClientStyle.uiCentred(context, this.textRenderer, item.label, x, w, y + 21,
+                AClientStyle.uiCentred(context, this.textRenderer, item.label, x, w, y + 22,
                     hot ? AClientStyle.TEXT : AClientStyle.TILE_TEXT);
             return;
         }

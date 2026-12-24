@@ -403,7 +403,7 @@ public final class AClientStyle {
             case ICON_SLIDERS -> sliders(pen, pen.ink(0xFF9A8BF8), pen.ink(0xFF6FA8FF));
             case ICON_MODS -> {
                 puzzle(pen, pen.ink(0xFF6C9BF8));
-                rimGear(pen, 15f, 14.4f, 2.4f, 3.8f, 1.3f, 6, pen.ink(0xFF9A6BF0));
+                gear(pen, 10.6f, 9.6f, pen.ink(0xFF9A6BF0));
             }
             case ICON_GLOBE -> {
                 globe(pen, pen.ink(0xFF3FD2F0), pen.ink(0xFF8B6BF5));
@@ -437,15 +437,31 @@ public final class AClientStyle {
     }
 
     /**
-     * His gear: a disc with notches cut into its rim. The teeth are gaps in the rim, not
-     * nubs added outside it - nubs sit where the piece's edge already is and fuse with it,
-     * and his drawing always keeps a sliver of background between the blue and the violet.
+     * His gear, drawn as a small mask one design unit per pixel. At nine pixels across a
+     * curve cannot hold six teeth - the sampling eats the gaps and the mark closes into a
+     * blob - so the shape is placed pixel by pixel: four chunky teeth, a ring, and a hole,
+     * with two dark pixels between neighbouring teeth at the size it is drawn.
      */
-    private static void rimGear(Pen pen, float cx, float cy, float body, float rim, float width, int teeth, int colour) {
-        pen.disc(cx, cy, body, colour);
-        for (int i = 0; i < teeth; i++) {
-            float from = 360f * i / teeth;
-            pen.arc(cx, cy, rim, width, from, from + 34f, colour);
+    private static final String[] GEAR = {
+            "...###...",
+            "..#...#..",
+            ".#.....#.",
+            "##..#..##",
+            "#...#...#",
+            "##..#..##",
+            ".#.....#.",
+            "..#...#..",
+            "...###...",
+    };
+
+    private static void gear(Pen pen, float x, float y, int colour) {
+        for (int row = 0; row < GEAR.length; row++) {
+            String line = GEAR[row];
+            for (int col = 0; col < line.length(); col++) {
+                if (line.charAt(col) == '#') {
+                    pen.block(x + col, y + row, colour);
+                }
+            }
         }
     }
 
@@ -582,6 +598,14 @@ public final class AClientStyle {
             arc(x + w - radius, y + radius, radius, width, 270, 360, colour);
             arc(x + w - radius, y + h - radius, radius, width, 0, 90, colour);
             arc(x + radius, y + h - radius, radius, width, 90, 180, colour);
+        }
+
+        /** One design unit square, for the masks that are drawn pixel by pixel. */
+        void block(float x, float y, int colour) {
+            int px = (int) Math.floor(originX + x * scale);
+            int py = (int) Math.floor(originY + y * scale);
+            int w = Math.max(1, (int) Math.round(scale));
+            context.fill(px, py, px + w, py + w, colour);
         }
 
         /** A filled disc, on the design grid. */
