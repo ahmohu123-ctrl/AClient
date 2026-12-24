@@ -1685,6 +1685,7 @@ body:not(.selftest) .stage-status { max-width: 560px; }
 .set-row {
   display: flex; align-items: center; gap: 12px;
   min-height: 26px;
+  flex-wrap: wrap;
 }
 
 .set-row + .set-row { margin-top: 6px; }
@@ -1797,7 +1798,7 @@ body:not(.selftest) .stage-status { max-width: 560px; }
 .set-note-line .set-open { height: 24px; padding: 0 10px; font-size: 11px; margin-left: 6px; }
 .set-path-row { display: flex; align-items: center; gap: 8px; }
 .set-path-row[hidden] { display: none; }
-.set-card .set-row > .set-label { white-space: nowrap; }
+.set-card .set-row > .set-label { white-space: normal; }
 .set-card .set-select { min-width: 0; }
 .set-path { flex: 1; min-width: 0; }
 .set-field .set-size { margin-top: 0; }
@@ -1825,7 +1826,7 @@ body:not(.selftest) .stage-status { max-width: 560px; }
 .profile-col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .set-name { flex: 1; min-width: 0; }
 .set-card .character { min-height: 0; margin-left: auto; padding: 0; }
-.set-card .set-row > .set-value { white-space: nowrap; }
+.set-card .set-row > .set-value { white-space: normal; }
 .set-use { height: 30px; padding: 0 12px; font-size: 12px; flex: none; }
 
 /* the two card pages scale with the window instead of stretching */

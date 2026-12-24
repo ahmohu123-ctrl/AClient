@@ -2249,7 +2249,9 @@ state.screen = screenFromHash();
 /// One factor from the smaller of width and height: the page grows with the window
 /// rather than the window growing a hole in it.
 function pageScale(): number {
-  return Math.min(1.6, Math.max(1, Math.min(window.innerWidth / 1280, window.innerHeight / 720)));
+  // Below the design size the page scales down with the window, so a small window
+  // keeps the layout instead of squeezing the same cards into less room.
+  return Math.min(1.6, Math.max(0.72, Math.min(window.innerWidth / 1280, window.innerHeight / 720)));
 }
 
 window.addEventListener("resize", () => {
