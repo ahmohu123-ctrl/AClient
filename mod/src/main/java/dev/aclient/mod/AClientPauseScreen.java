@@ -47,9 +47,13 @@ public class AClientPauseScreen extends Screen {
     private static final int KIND_DANGER = 4;
 
     private final List<Item> items = new ArrayList<>();
-    private int panelX;
-    private int panelY;
+    // The card is laid out in its design units and then scaled to the window: the
+    // reference's card is 61% of the screen's height, so that is what it stays, and on
+    // a small GUI space the whole card shrinks instead of running off the screen.
+    private int originX;
+    private int originY;
     private int panelH;
+    private float uiScale = 1f;
     private int selected = -1;
     private int hovered = -1;
 
@@ -84,13 +88,13 @@ public class AClientPauseScreen extends Screen {
     protected void init() {
         items.clear();
         panelH = PAD * 2 + HEADER + ROW_H * 3 + GAP * 3 + TILE_H * 2 + GAP * 2 + ROW_H + FOOTER;
-        panelH = Math.min(panelH, this.height - 8);
-        panelX = (this.width - PANEL_W) / 2;
-        panelY = (this.height - panelH) / 2;
+        uiScale = Math.min(1f, Math.min((this.height * 0.62f) / panelH, (this.width * 0.42f) / PANEL_W));
+        originX = Math.round((this.width - PANEL_W * uiScale) / 2f);
+        originY = Math.round((this.height - panelH * uiScale) / 2f);
 
-        int x = panelX + PAD;
+        int x = PAD;
         int w = PANEL_W - PAD * 2;
-        int y = panelY + PAD + HEADER;
+        int y = PAD + HEADER;
 
         items.add(row("RESUME", KIND_RESUME, AClientStyle.ICON_PLAY, x, y, w, this::resume));
         y += ROW_H + GAP;
@@ -195,21 +199,29 @@ public class AClientPauseScreen extends Screen {
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         AClientHud.readout(context, this.textRenderer);
 
-        AClientStyle.rounded(context, panelX, panelY, PANEL_W, panelH, 10, AClientStyle.GLASS);
-        AClientStyle.gradientBorder(context, panelX, panelY, PANEL_W, panelH, 10);
+        int mx = Math.round((mouseX - originX) / uiScale);
+        int my = Math.round((mouseY - originY) / uiScale);
 
-        int headY = panelY + PAD;
-        AClientStyle.mark(context, panelX + PAD, headY + 4, 18);
+        var matrices = context.getMatrices();
+        matrices.pushMatrix();
+        matrices.translate(originX, originY);
+        matrices.scale(uiScale, uiScale);
+
+        AClientStyle.rounded(context, 0, 0, PANEL_W, panelH, 10, AClientStyle.GLASS);
+        AClientStyle.gradientBorder(context, 0, 0, PANEL_W, panelH, 10);
+
+        int headY = PAD;
+        AClientStyle.mark(context, PAD, headY + 4, 18);
         AClientStyle.gradientText(context, this.textRenderer, "ACLIENT",
-                panelX + PAD + 24, headY, AClientStyle.ACCENT_BRIGHT, AClientStyle.PURPLE, 1.15f);
+                PAD + 24, headY, AClientStyle.ACCENT_BRIGHT, AClientStyle.PURPLE, 1.15f);
         context.drawText(this.textRenderer, "GAME PAUSED",
-                panelX + PAD + 24, headY + 14, AClientStyle.MUTED, false);
-        context.fill(panelX + PAD, headY + 27, panelX + PANEL_W - PAD, headY + 28, 0x1AFFFFFF);
+                PAD + 24, headY + 14, AClientStyle.MUTED, false);
+        context.fill(PAD, headY + 27, PANEL_W - PAD, headY + 28, 0x1AFFFFFF);
 
         int under = -1;
         for (int i = 0; i < items.size(); i++) {
             Item item = items.get(i);
-            item.hot = item.inside(mouseX, mouseY);
+            item.hot = item.inside(mx, my);
             if (item.hot) {
                 under = i;
             }
@@ -221,8 +233,10 @@ public class AClientPauseScreen extends Screen {
         hovered = under;
 
         String version = "v" + AClientCompanion.VERSION;
-        AClientStyle.centred(context, this.textRenderer, version, panelX, PANEL_W,
-                panelY + panelH - PAD - 8, AClientStyle.MUTED);
+        AClientStyle.centred(context, this.textRenderer, version, 0, PANEL_W,
+                panelH - PAD - 8, AClientStyle.MUTED);
+
+        matrices.popMatrix();
     }
 
     private void drawItem(DrawContext context, Item item, boolean focused) {
@@ -287,8 +301,10 @@ public class AClientPauseScreen extends Screen {
     @Override
     public boolean mouseClicked(Click click, boolean doubled) {
         if (click.button() == 0) {
+            int cx = Math.round((click.x() - originX) / uiScale);
+            int cy = Math.round((click.y() - originY) / uiScale);
             for (Item item : items) {
-                if (item.inside(click.x(), click.y())) {
+                if (item.inside(cx, cy)) {
                     selected = items.indexOf(item);
                     item.action.run();
                     return true;

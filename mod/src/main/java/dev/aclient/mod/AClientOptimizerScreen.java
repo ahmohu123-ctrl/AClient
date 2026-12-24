@@ -67,9 +67,14 @@ public class AClientOptimizerScreen extends Screen {
 
     private final Screen parent;
     private final List<Item> items = new ArrayList<>();
+    // Laid out in the panel's own units and scaled to the window, so a small GUI space
+    // shrinks the whole panel instead of running it off the screen edges.
     private int panelX;
     private int panelY;
     private int panelH;
+    private int originX;
+    private int originY;
+    private float uiScale = 1f;
 
     private int headerH = 26;
     private int cardH = 38;
@@ -126,8 +131,11 @@ public class AClientOptimizerScreen extends Screen {
             }
         }
         panelH = heightFor();
-        panelX = Math.max(8, (this.width - PANEL_W) / 2);
-        panelY = Math.max(5, (this.height - panelH) / 2);
+        uiScale = Math.min(1f, Math.min((this.width - 24f) / PANEL_W, (this.height - 16f) / panelH));
+        originX = Math.round((this.width - PANEL_W * uiScale) / 2f);
+        originY = Math.round((this.height - panelH * uiScale) / 2f);
+        panelX = 0;
+        panelY = 0;
 
         int x = panelX + PAD;
         int w = PANEL_W - PAD * 2;
@@ -320,6 +328,14 @@ public class AClientOptimizerScreen extends Screen {
             fpsAfter = MinecraftClient.getInstance().getCurrentFps();
         }
 
+        int mx = Math.round((mouseX - originX) / uiScale);
+        int my = Math.round((mouseY - originY) / uiScale);
+
+        var matrices = context.getMatrices();
+        matrices.pushMatrix();
+        matrices.translate(originX, originY);
+        matrices.scale(uiScale, uiScale);
+
         AClientStyle.rounded(context, panelX, panelY, PANEL_W, panelH, 10, AClientStyle.GLASS);
         AClientStyle.gradientBorder(context, panelX, panelY, PANEL_W, panelH, 10);
 
@@ -340,7 +356,7 @@ public class AClientOptimizerScreen extends Screen {
 
         hovered = -1;
         for (int i = 0; i < items.size(); i++) {
-            if (items.get(i).inside(mouseX, mouseY)) {
+            if (items.get(i).inside(mx, my)) {
                 hovered = i;
             }
         }
@@ -367,6 +383,8 @@ public class AClientOptimizerScreen extends Screen {
                 drawButton(context, item, "Boost now", i == focus, true);
             }
         }
+
+        matrices.popMatrix();
     }
 
     private void drawCard(DrawContext context) {
@@ -465,7 +483,8 @@ public class AClientOptimizerScreen extends Screen {
     public boolean mouseClicked(Click click, boolean doubled) {
         if (click.button() == 0) {
             for (Item item : items) {
-                if (item.inside(click.x(), click.y())) {
+                if (item.inside(Math.round((click.x() - originX) / uiScale),
+                        Math.round((click.y() - originY) / uiScale))) {
                     focus = items.indexOf(item);
                     activate(item);
                     return true;
