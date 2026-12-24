@@ -13,6 +13,7 @@ import stageArt from "./art/stage-default.svg?url";
 import { interactive, rovingGroup } from "./interaction";
 import { screenChange } from "./vfx";
 import { api, inTauri, type Instance } from "./api";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { cosmeticRender } from "./player3d";
 
 type McVersion = { id: string; type: string; releaseTime: string };
@@ -22,7 +23,7 @@ type ModHit = {
 };
 type ServerStatus = {
   host: string; online: boolean; players?: number; max?: number;
-  version?: string; motd?: string; latency?: number;
+  version?: string; motd?: string; latency?: number; icon?: string;
 };
 
 type Screen = "Home" | "Mods" | "Servers" | "Cosmetics" | "Settings" | "Profile";
@@ -190,7 +191,12 @@ const NAV: [Screen, string][] = [
 
 function sidebar(): HTMLElement {
   const nav = el("nav", "sidebar");
-  nav.appendChild(logoMark());
+  // His window puts the mark and the wordmark on one line at the top of the sidebar,
+  // the wordmark running a little past the column's edge. The logo is the same element
+  // it always was; only its place is his.
+  const brand = el("div", "brand-row");
+  brand.append(logoMark(), el("span", "brand", "AClient"));
+  nav.appendChild(brand);
 
   const list = el("div", "nav-list");
   NAV.forEach(([label, path]) => {
@@ -306,8 +312,8 @@ function homeStage(): HTMLElement {
   const refresh = () => {
     // The instance name once, then the version: "AClient · 26.4.1", never
     // "AClient Client · Update ..." twice over.
-    title.textContent = `${state.account.name === "Player" ? "AClient" : state.account.name} · ${state.selectedVersion}`;
-    status.innerHTML = `<i class="dot"></i> ${loaderName()} ${state.selectedVersion} <span class="sep">•</span> Ready to play`;
+    title.textContent = `${state.account.name === "Player" ? "AClient" : state.account.name} · UPDATE ${state.selectedVersion}`;
+    status.innerHTML = `<i class="dot"></i> ${loaderName()} ${state.selectedVersion} <span class="sep">•</span> Ready to play <i class="dot"></i>`;
   };
   picker.addEventListener("change", () => {
     state.selectedVersion = picker.value;
@@ -397,13 +403,16 @@ function homeCards(): HTMLElement {
   const release = state.releases.find((v) => v.id === state.selectedVersion);
   const news = state.mods[0];
 
+  // His cards are pictures with the caption along the bottom edge, not text blocks:
+  // the picture is the instance's own screenshot (the same artwork the stage uses),
+  // and the caption sits on it over a scrim. The one line of real detail under the
+  // caption is what the card is actually about.
   const card = (index: number, caption: string, detail: string, meta: string) => {
     const node = el("article", `card card-${index + 1}`);
-    node.append(
-      el("div", "card-caption", caption),
-      el("div", "card-detail", detail),
-      el("div", "card-meta", meta),
-    );
+    const text = el("div", "card-text");
+    text.append(el("div", "card-caption", caption), el("div", "card-detail", detail));
+    node.append(text);
+    node.title = `${caption} · ${meta}`;
     interactive(node, { kind: "card", label: `${caption}. ${detail}` });
     return node;
   };
@@ -438,7 +447,7 @@ function home(): HTMLElement {
     main.style.setProperty("--stage-image", `url(${state.screenshot})`);
     main.style.setProperty("--card-image", `url(${state.screenshot})`);
   }
-  main.append(el("div", "brand", "AClient"), accountChip(), homeStage(), homeCards());
+  main.append(homeStage(), homeCards());
   return main;
 }
 
@@ -581,7 +590,7 @@ function mods(): HTMLElement {
   const titles = el("div", "page-titles");
   titles.append(el("h1", "page-title", "Mods Manager"),
     el("p", "page-sub", "Manage your installed mods and client-side enhancements"));
-  head.append(titles, accountChip());
+  head.append(titles);
 
   const toolbar = el("div", "toolbar");
   const search = el("input", "search") as HTMLInputElement;
@@ -678,49 +687,55 @@ function versionRange(raw?: string): string {
 }
 
 function serverRow(server: ServerStatus): HTMLElement {
-  const card = el("article", "server-card" + (server.online ? " online" : ""));
-  const top = el("div", "server-top");
-  top.append(
-    el("i", "server-dot" + (server.online ? " online" : "")),
-    el("div", "server-host", server.host),
-  );
-  // the bar is capped at 100%: a server that reports more players than slots
-  // (MineHut does) must not draw a bar running past its own track
-  const fill = server.max ? Math.max(2, Math.min(100, Math.round(((server.players ?? 0) / server.max) * 100))) : 0;
-  const bar = el("div", "server-bar");
-  const barFill = el("div", "server-bar-fill");
-  barFill.style.width = `${fill}%`;
-  bar.append(barFill);
+  // His server browser is a list of rows, not a grid of cards: one row per server
+  // with the name and motd on the left, the real player count and ping beside it,
+  // JOIN at the right and the row's own menu after that.
+  const card = el("article", "server-card server-row" + (server.online ? " online" : ""));
+
+  const icon = el("div", "server-icon");
+  if (server.icon) {
+    const img = el("img", "server-favicon") as HTMLImageElement;
+    img.src = server.icon;
+    img.alt = "";
+    icon.appendChild(img);
+  } else {
+    icon.textContent = (server.host.replace(/^www\./, "")[0] || "?").toUpperCase();
+  }
+
+  const info = el("div", "server-info");
+  const nameLine = el("div", "server-name-line");
+  nameLine.append(el("span", "server-host", server.host));
+  if (server.online) nameLine.append(el("span", "server-badge", "Online"));
+  const motd = el("div", "server-motd",
+    server.motd ? decodeEntities(server.motd) : (server.online ? "" : "AClient could not reach this address."));
+  info.append(nameLine, motd);
 
   const players = server.players ?? 0;
   const slots = server.max ?? 0;
   const oversubscribed = slots > 0 && players > slots;
   const counts = el("div", "server-counts");
-  counts.append(
-    el("span", "server-players", server.online ? `${fmt.format(players)} playing` : "Offline"),
-    el("span", "server-capacity", server.online
-      ? (slots > 0 && !oversubscribed ? `of ${fmt.format(slots)} slots` : "· slot count not reported")
-      : "no answer from the server"),
-  );
+  counts.innerHTML = `<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M5.5 7.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zm5.2.3a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM1.5 13.5c0-2.2 1.8-3.6 4-3.6s4 1.4 4 3.6zM11 9.9c1.9.2 3.5 1.4 3.5 3.6h-3.4c0-1.4-.5-2.6-1.4-3.4.4-.1.9-.2 1.3-.2z" fill="currentColor"/></svg>
+    <b>${server.online ? fmt.format(players) : "Offline"}</b>
+    <span>${server.online ? (slots > 0 && !oversubscribed ? `/ ${fmt.format(slots)}` : "") : ""}</span>`;
 
-  // The version string arrives with the server's own words in front of it
-  // ("We support: 1.20-1.26.4", "WynnProxy 1.9.x-26.x+"). Keep the range, drop
-  // the rest, and label it in words.
-  const versions = server.online ? versionRange(server.version) : "";
-  const meta = el("div", "server-meta", server.online
-    ? `${versions || "Version range unknown"}${server.latency ? ` · ${server.latency} ms` : ""}`
-    : "offline or unreachable");
+  const ping = el("div", "server-ping");
+  const latency = server.latency ?? 0;
+  const level = !server.online ? 0 : latency < 80 ? 3 : latency < 200 ? 2 : 1;
+  for (let i = 0; i < 3; i++) {
+    const bar = el("i", "ping-bar" + (i < level ? " on" : ""));
+    bar.style.height = `${5 + i * 3}px`;
+    ping.appendChild(bar);
+  }
+  // The proxy reports 0 when it has no measurement; a "0ms" would be a claim it
+  // did not make, so nothing is drawn there.
+  ping.append(el("span", "ping-ms", server.online ? (latency > 0 ? `${latency}ms` : "") : "—"));
 
-  card.append(top, el("div", "server-motd",
-    server.motd ? decodeEntities(server.motd) : (server.online ? "" : "AClient could not reach this address.")), counts, bar, meta);
-  const join = el("button", "button server-join", server.online ? "Join" : "Check again");
+  const join = el("button", "server-join", server.online ? "JOIN" : "Check again");
   const checkLine = el("div", "server-check");
   interactive(join, {
     kind: "secondary",
     label: `Join ${server.host}`,
     onActivate: () => {
-      // The check runs against the real server before anything is joined, and says
-      // plainly when this instance's version is not the one the server runs.
       if (!inTauri()) {
         checkLine.textContent = "The Rust side is not running in this window, so the check cannot run here.";
         return;
@@ -738,7 +753,16 @@ function serverRow(server: ServerStatus): HTMLElement {
         });
     },
   });
-  card.append(checkLine, join);
+
+  const more = el("button", "server-more", "⋮");
+  more.setAttribute("aria-label", `More for ${server.host}`);
+  interactive(more, { kind: "chip", label: `More options for ${server.host}` });
+
+  const versions = server.online ? versionRange(server.version) : "";
+  card.append(icon, info, counts, ping, join, more, checkLine);
+  card.title = server.online
+    ? `${versions || "Version range unknown"}${latency ? ` · ${latency} ms` : ""}`
+    : "offline or unreachable";
   interactive(card, { kind: "card", label: `${server.host}, ${server.online ? "online" : "offline"}` });
   return card;
 }
@@ -793,6 +817,7 @@ function servers(): HTMLElement {
       max: result.players?.max,
       version: result.version,
       motd: result.motd?.clean?.join(" "),
+      icon: result.icon,
     });
     refresh();
   };
@@ -814,6 +839,7 @@ function servers(): HTMLElement {
         max: result.players?.max,
         version: result.version,
         motd: result.motd?.clean?.join(" "),
+        icon: result.icon,
       });
       refresh();
     }));
@@ -904,7 +930,7 @@ function cosmetics(): HTMLElement {
   const titles = el("div", "page-titles");
   titles.append(el("h1", "page-title", "Cosmetics Wardrobe"),
     el("p", "page-sub", "Equip capes, wings, hats and custom animations"));
-  head.append(titles, accountChip());
+  head.append(titles);
 
   const bar = el("div", "cosmetics-bar");
   const chips = el("div", "chips");
@@ -1135,6 +1161,7 @@ function profile(): HTMLElement {
   rows.forEach(([k, v]) => {
     const row = el("div", "settings-row");
     row.append(el("div", "settings-title", k), el("div", "settings-value", v));
+    if (k === "Skin") row.appendChild(skinPicker());
     list.appendChild(row);
   });
   card.append(head2, list);
@@ -1237,17 +1264,11 @@ function profile(): HTMLElement {
 
 // ---------------------------------------------------------------- shell
 
-function characterPanel(): HTMLElement {
-  // The rail carries the account, not a figure. It was asked for plainly: no model,
-  // no flat stand-in, no empty frame where one used to be. So the rail opens on who is
-  // signed in, the control that sets the skin, and then the friends list.
+function skinPicker(): HTMLElement {
+  // The rail no longer carries the player: his rail has the figure and the friends
+  // list, and the figure was taken out. The skin control lives where his window puts
+  // account detail - the Profile screen - and sets the same PNG.
   const character = el("div", "character");
-  const head = el("div", "character-head");
-  head.append(el("span", "character-label", "Player"));
-  const name = el("div", "character-name", state.account.name);
-  const note = el("div", "character-note",
-    state.skin ? "Your own skin is set" : "No skin file yet · a PNG is all it takes");
-  character.append(head, name, note);
 
   const picker = el("input", "skin-input") as HTMLInputElement;
   picker.type = "file";
@@ -1400,12 +1421,11 @@ function railUpdates(): HTMLElement {
   return block;
 }
 
-function panelFor(_screen: Screen): HTMLElement | null {
-  // His Mods Manager has no right rail in the launcher: the grid owns the whole
-  // window. An empty panel is dead space, so Mods returns none.
-  if (_screen === "Mods") return null;
+function railPanel(): HTMLElement {
+  // Every one of his screens carries the same rail down the right of the stage, so
+  // every screen here does too.
   const panel = el("aside", "panel");
-  panel.append(characterPanel(), recentInstances());
+  panel.append(recentInstances());
 
   const friends = el("div", "friends");
   const head = el("div", "friends-head");
@@ -1430,13 +1450,51 @@ function mainFor(screen: Screen): HTMLElement {
   return profile();
 }
 
+// The window controls his mockup draws along the top of the app. They are the real
+// window's own buttons, not a picture of them.
+function titleBar(): HTMLElement {
+  const bar = el("div", "titlebar");
+  bar.setAttribute("data-tauri-drag-region", "true");
+  const controls = el("div", "win-controls");
+  const buttons: [string, string, string][] = [
+    ["minimise", "M2 6h8", ""],
+    ["maximise", "", "box"],
+    ["close", "M3 3l6 6M9 3l-6 6", ""],
+  ];
+  buttons.forEach(([name, path, shape]) => {
+    const button = el("button", "win-button win-" + name);
+    button.setAttribute("aria-label", name);
+    button.innerHTML = shape === "box"
+      ? `<svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><rect x="2.5" y="2.5" width="7" height="7" fill="none" stroke="currentColor" stroke-width="1.1"/></svg>`
+      : `<svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="${path}" fill="none" stroke="currentColor" stroke-width="1.1"/></svg>`;
+    button.addEventListener("click", () => {
+      if (!inTauri()) return;
+      const window_ = getCurrentWindow();
+      if (name === "minimise") void window_.minimize();
+      if (name === "maximise") void window_.toggleMaximize();
+      if (name === "close") void window_.close();
+    });
+    controls.appendChild(button);
+  });
+  bar.append(controls);
+  return bar;
+}
+
 function render() {
   const app = document.getElementById("app")!;
   app.innerHTML = "";
-  const panel = panelFor(state.screen);
-  const shell = el("div", "shell" + (panel ? "" : " shell-wide"));
-  shell.append(sidebar(), mainFor(state.screen));
-  if (panel) shell.append(panel);
+  const shell = el("div", "shell");
+  shell.append(titleBar());
+  const body = el("div", "shell-body");
+  body.append(sidebar());
+  // His stage is one framed panel: the screen on the left, the rail down the right,
+  // a hairline between them and a margin all the way round.
+  const stage = el("div", "stage");
+  const main = mainFor(state.screen);
+  main.appendChild(accountChip());
+  stage.append(main, railPanel());
+  body.append(stage);
+  shell.append(body);
   app.appendChild(shell);
 }
 

@@ -15,15 +15,72 @@ body {
 }
 
 .shell {
-  display: grid;
-  grid-template-columns: var(--sidebar-width) 1fr var(--panel-width);
+  display: flex;
+  flex-direction: column;
   height: 100vh;
   overflow: hidden;
+  background: var(--color-page);
+}
+
+/* ---------------------------------------------------------------- title bar */
+
+/* Measured from his window: a 38px strip above everything, with the three window
+   buttons at the right and nothing else on it. */
+.titlebar {
+  height: 38px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 10px;
+  -webkit-app-region: drag;
+  app-region: drag;
+}
+
+.win-controls { display: flex; align-items: center; gap: 2px; -webkit-app-region: no-drag; app-region: no-drag; }
+
+.win-button {
+  width: 34px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #93a2b3;
+  cursor: pointer;
+  transition: background 120ms ease, color 120ms ease;
+}
+
+.win-button:hover { background: rgba(255, 255, 255, 0.07); color: #e8eef6; }
+.win-button.win-close:hover { background: rgba(224, 87, 107, 0.85); color: #fff; }
+
+.shell-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+/* His stage: one framed panel with the screen inside it and the rail down the
+   right, a hairline between them, and a margin to the window edge. */
+.stage {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  margin: 0 10px 10px 0;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 14px;
+  overflow: hidden;
+  background: #0a1119;
 }
 
 /* ---------------------------------------------------------------- sidebar */
 
 .sidebar {
+  overflow: visible;
+  position: relative;
+  z-index: 2;
+  flex: none;
   background: var(--color-sidebar);
   display: flex;
   flex-direction: column;
@@ -103,12 +160,24 @@ body {
   pointer-events: none;
 }
 
-/* measured: wordmark top-left on the artwork, ~30px, gradient cyan -> violet */
+/* measured: the mark and the wordmark on one line at the top of the sidebar,
+   the wordmark running past the column's edge the way his does */
+.brand-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0 16px;
+  white-space: nowrap;
+  position: relative;
+  z-index: 3;
+  overflow: visible;
+}
+
+.brand-row .mark { height: 50px; }
+.brand-row .mark svg { width: 50px; height: 50px; }
+
 .brand {
-  position: absolute;
-  top: 16px;
-  left: 22px;
-  font-size: 34px;
+  font-size: 29px;
   font-weight: 800;
   letter-spacing: 0.01em;
   background: linear-gradient(92deg, #9dfbff 0%, #29c9df 38%, #8341dc 100%);
@@ -118,7 +187,12 @@ body {
   filter: drop-shadow(0 0 14px rgba(87, 247, 249, 0.35));
 }
 
+/* His account chip is pinned to the top right of the stage, inside the frame. */
 .account {
+  position: absolute;
+  top: 18px;
+  right: 22px;
+  z-index: 4;
   position: absolute;
   top: 18px;
   right: 20px;
@@ -294,7 +368,8 @@ body {
   position: relative;
   display: flex;
   flex-direction: column;
-  padding: 11px 14px 11px;
+  justify-content: flex-end;
+  padding: 12px 14px;
   background-image: linear-gradient(180deg, rgba(8, 14, 20, 0.55), rgba(6, 10, 16, 0.88)), var(--card-image, none);
   background-size: cover;
   background-position: center;
@@ -382,11 +457,13 @@ body {
 .panel {
   /* His rail is a lit blue-grey panel. It carries the account and the friends list;
      there is no figure on it, by his instruction, and nothing standing in for one. */
-  background: #1c2836;
-  border-left: 1px solid rgba(255, 255, 255, 0.045);
+  background: #101a24;
+  border-left: 1px solid rgba(255, 255, 255, 0.07);
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  width: var(--panel-width);
+  flex: none;
 }
 
 .character {
@@ -612,6 +689,11 @@ body {
 .friends-empty { font-size: 12px; line-height: 1.45; color: #6f7d8d; }
 
 /* ------------------------------------------------------------------ pages */
+
+.stage > main, .stage > .page {
+  flex: 1;
+  min-width: 0;
+}
 
 .page {
   position: relative;
@@ -1022,12 +1104,94 @@ body {
 /* Servers: a card per server so the page fills the window instead of leaving a
    column of two rows and a lot of empty floor. */
 .server-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(352px, 1fr));
-  gap: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   align-content: start;
   padding-bottom: 18px;
 }
+
+/* his row: icon, name and motd, real player count, ping bars, JOIN, the row menu */
+.server-card.server-row {
+  flex-direction: row;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 12px;
+  min-height: 68px;
+  flex-wrap: wrap;
+}
+
+.server-icon {
+  width: 42px;
+  height: 42px;
+  flex: none;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  font-size: 17px;
+  font-weight: 700;
+  color: #cfe9f2;
+  background: linear-gradient(160deg, rgba(41, 201, 223, 0.22), rgba(131, 65, 220, 0.28));
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.server-favicon { width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; }
+
+.server-info { flex: 1; min-width: 180px; display: flex; flex-direction: column; gap: 3px; }
+.server-name-line { display: flex; align-items: center; gap: 8px; }
+.server-badge {
+  font-size: 9.5px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: #57f7f9;
+  border: 1px solid rgba(87, 247, 249, 0.32);
+  border-radius: 5px;
+  padding: 1px 5px;
+}
+
+.server-counts { display: flex; align-items: center; gap: 5px; color: #a9bccb; font-size: 12px; flex: none; min-width: 96px; }
+.server-counts b { color: #e8eef6; font-weight: 600; }
+.server-counts span { color: #7d8b9c; }
+
+.server-ping { display: flex; align-items: flex-end; gap: 2px; flex: none; min-width: 62px; }
+.ping-bar { width: 3px; border-radius: 1px; background: rgba(255, 255, 255, 0.16); }
+.ping-bar.on { background: #57f7f9; }
+.ping-ms { margin-left: 5px; font-size: 11px; color: #8d9bab; }
+
+.server-join {
+  flex: none;
+  min-width: 64px;
+  height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #f4faff;
+  background: linear-gradient(96deg, #29c9df, #8341dc);
+  cursor: pointer;
+  transition: filter 140ms ease, transform 140ms ease;
+}
+.server-join:hover { filter: brightness(1.12); transform: translateY(-1px); }
+
+.server-more {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: transparent;
+  color: #9fb0c4;
+  cursor: pointer;
+  line-height: 1;
+}
+.server-more:hover { color: #e8eef6; border-color: rgba(87, 247, 249, 0.4); }
+
+.server-check { flex-basis: 100%; font-size: 11.5px; color: #8d9bab; }
+.server-check:empty { display: none; }
+.server-check.bad { color: #f2a5b0; }
 
 .server-card {
   position: relative;
@@ -1246,3 +1410,17 @@ body:not(.selftest) .stage-status { max-width: 560px; }
 .mod-grid-empty .panel-empty { display: block; padding: 18px 20px; }
 .mod-grid-empty .panel-empty strong { display: block; margin-bottom: 6px; color: #e8f6ff; }
 .mod-grid-empty .panel-empty span { display: block; color: #8ea3b8; font-size: 13px; }
+
+/* his cards: the caption sits on the picture's bottom edge, in one line, with the
+   one line of real detail under it */
+.card-text { display: flex; flex-direction: column; gap: 3px; }
+.card-caption { font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.card-detail {
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: #a9b8c8;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
