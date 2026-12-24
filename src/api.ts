@@ -131,6 +131,14 @@ export const api = {
   recentLaunches: (limit: number) => call<LaunchSession[]>("recent_launches", { limit }),
   updateCheck: () => call<{ version: string; url: string } | null>("update_check"),
   javaCheck: (path: string) => callStrict<string>("java_check", { path }),
+  // The runtime an instance will really start with, and why: pinned in Settings,
+  // on this machine, or not there yet.
+  instanceJava: (id: string) => call<{
+    found: boolean; pinned: boolean; required: number | null;
+    path?: string; version?: string; major?: number; source?: string; note?: string;
+  }>("instance_java", { id }),
+  // Total memory on this machine, in megabytes, or null when it cannot be read.
+  systemMemory: () => call<number | null>("system_memory"),
 
   // The four features. Each one works on the instance's real files or a real server,
   // and returns what it found, so the screens can say it plainly.

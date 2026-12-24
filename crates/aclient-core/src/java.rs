@@ -99,7 +99,7 @@ fn which_java() -> Option<PathBuf> {
 }
 
 /// Ask the runtime itself what it is, rather than trusting a folder name.
-fn read_runtime(path: &PathBuf) -> Option<JavaRuntime> {
+pub fn read_runtime(path: &PathBuf) -> Option<JavaRuntime> {
     let output = Command::new(path)
         .arg("-XshowSettings:properties")
         .arg("-version")

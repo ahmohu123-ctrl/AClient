@@ -1666,6 +1666,14 @@ body:not(.selftest) .stage-status { max-width: 560px; }
 .set-pane-fill { flex: 1; min-height: 0; }
 .set-pane-fill .set-pair { flex: 1; min-height: 0; align-items: stretch; }
 .set-pane-fill .set-pair > .set-card { display: flex; flex-direction: column; }
+/* The rows of the two lower cards spread down the card, so the card ends where the
+   page does instead of stopping halfway with a hole underneath. */
+.set-pane-fill .set-pair .set-rows {
+  flex: 1; display: flex; flex-direction: column;
+}
+/* Each row takes an equal share of the card, so the list ends at the card's bottom
+   edge with even spacing instead of a hole under the last row. */
+.set-pane-fill .set-pair .set-rows > .set-row { flex: 1 1 auto; min-height: 0; }
 .set-pane[hidden] { display: none; }
 
 .set-card {
@@ -1685,7 +1693,8 @@ body:not(.selftest) .stage-status { max-width: 560px; }
 .set-row {
   display: flex; align-items: center; gap: 12px;
   min-height: 26px;
-  flex-wrap: wrap;
+  /* A narrow card shrinks the label, it never drops the switch onto its own line. */
+  flex-wrap: nowrap;
 }
 
 .set-row + .set-row { margin-top: 6px; }
@@ -1699,6 +1708,8 @@ body:not(.selftest) .stage-status { max-width: 560px; }
 .set-row .set-note { margin-left: auto; }
 .set-stack { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .set-stack .set-note { margin-left: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* A file path is read, not guessed at: it wraps instead of being cut off. */
+.set-stack .set-note-wrap { white-space: normal; overflow: visible; word-break: break-all; }
 
 .set-chip {
   margin-left: 10px;
@@ -1758,7 +1769,7 @@ body:not(.selftest) .stage-status { max-width: 560px; }
 .set-card .set-row > .set-label { flex: 0 1 auto; min-width: 0; }
 
 .set-toggle {
-  width: 34px; height: 18px; border-radius: 9px; padding: 0;
+  width: 34px; height: 18px; border-radius: 9px; padding: 0; flex: none;
   border: 1px solid rgba(255, 255, 255, 0.12);
   background: rgba(255, 255, 255, 0.10);
   cursor: pointer; position: relative; margin-left: auto;

@@ -1318,6 +1318,8 @@ const SETTING_DEFAULTS: Record<string, string> = {
   auto_update: "1",
   tray: "0",
   java_path: "",
+  keep_log: "0",
+  reopen_on_exit: "0",
 };
 
 function settingValue(key: string): string {
@@ -1423,12 +1425,27 @@ function settingsPerformance(): HTMLElement {
   slider.setAttribute("aria-label", "Memory allocated to the game");
   const scale = el("div", "set-scale");
   scale.append(el("span", "", gb(2048)), el("span", "", gb(16384)));
+  // What the number on the slider means in the command line the game starts with,
+  // against the memory this machine actually has.
+  const heap = el("p", "set-note set-note-line js-heap-line", "");
+  let machineMb: number | null = null;
+  const drawHeap = () => {
+    const mb = Number(slider.value);
+    const total = machineMb ? ` of ${gb(machineMb)} on this machine` : "";
+    heap.textContent = `The game starts with -Xmx${mb}M${total} \u00b7 recommended 4.0 GB - 8.0 GB`;
+  };
+  drawHeap();
+  if (inTauri()) {
+    void api.systemMemory()
+      .then((total) => { machineMb = total ?? null; drawHeap(); })
+      .catch(() => {});
+  }
   slider.addEventListener("input", () => {
     allocated.textContent = `Allocated RAM: ${gb(Number(slider.value))}`;
+    drawHeap();
   });
   interactive(slider, { kind: "chip", label: "Memory allocated to the game" });
-  memory.append(memoryRow, slider, scale,
-    el("p", "set-hint", "Recommended: 4.0 GB - 8.0 GB for modded Minecraft"));
+  memory.append(memoryRow, slider, scale, heap);
 
   const argsRow = el("div", "set-field");
   argsRow.append(el("span", "set-label", "Custom JVM Arguments"),
@@ -1498,21 +1515,68 @@ function settingsPerformance(): HTMLElement {
   });
   javaLine.append(java, browse);
   javaRow.append(el("span", "set-label", "Java Executable"), javaLine);
-  runtime.append(javaRow, pathRow);
+  const runtimeRows = el("div", "set-rows");
+  runtimeRows.append(javaRow, pathRow);
 
-  const resolution = el("div", "set-row set-row-top");
   const width = numberField("width");
   const height = numberField("height");
-  const fullscreen = settingSwitch("fullscreen", "Fullscreen on launch");
-  const size = el("div", "set-stack");
+  const resolution = el("div", "set-row");
   const fields = el("div", "set-size");
   fields.append(width, el("span", "set-x", "\u00d7"), height);
-  size.append(el("span", "set-label", "Game Window Resolution"), fields);
-  const full = el("label", "set-inline");
-  full.append(el("span", "set-label", "Fullscreen on Launch"), fullscreen);
-  resolution.append(size, full);
-  runtime.append(resolution);
+  resolution.append(el("span", "set-label", "Game Window Resolution"), fields);
+  const full = el("div", "set-row");
+  full.append(el("span", "set-label", "Fullscreen on Launch"),
+    settingSwitch("fullscreen", "Fullscreen on launch"));
+  runtimeRows.append(resolution, full);
 
+  // The runtime this instance will really start with, read off the machine by the
+  // launcher itself: the path pinned above while its file is still there, otherwise
+  // the runtime the version asks for. Re-detect asks the machine again.
+  const detected = el("div", "set-row set-row-top");
+  const detectedText = el("div", "set-stack");
+  const detectedLabel = el("span", "set-label", "Runtime for this instance");
+  const detectedValue = el("span", "set-value", "Reading this machine\u2026");
+  const detectedNote = el("span", "set-note set-note-wrap", "");
+  detectedText.append(detectedLabel, detectedValue, detectedNote);
+  const redetect = el("button", "ghost set-browse", "Re-detect");
+  const detect = () => {
+    const instance = state.instances[0];
+    if (!instance) {
+      detectedLabel.textContent = "Runtime for this instance";
+      detectedValue.textContent = "No instance yet";
+      detectedNote.textContent = "Create an instance and this row reports the runtime it will start with";
+      return;
+    }
+    detectedLabel.textContent = `Runtime for ${instance.name}`;
+    detectedValue.textContent = "Reading this machine\u2026";
+    detectedNote.textContent = "";
+    void api.instanceJava(instance.id).then((answer) => {
+      if (!answer || !answer.found) {
+        detectedValue.textContent = answer?.required ? `Java ${answer.required} is not on this machine` : "No runtime found";
+        detectedNote.textContent = answer?.note ?? "";
+        return;
+      }
+      detectedValue.textContent = `Java ${answer.major} \u00b7 ${answer.version ?? ""}`;
+      const where = answer.pinned
+        ? "pinned in Settings"
+        : answer.source === "downloaded" ? "downloaded by AClient" : "on this machine";
+      detectedNote.textContent = `${answer.path} (${where})`;
+    }).catch((error) => {
+      detectedValue.textContent = "The machine did not answer";
+      detectedNote.textContent = String(error instanceof Error ? error.message : error);
+    });
+  };
+  interactive(redetect, {
+    kind: "secondary",
+    label: "Re-detect the Java runtime",
+    onActivate: detect,
+  });
+  detected.append(detectedText, redetect);
+  runtimeRows.append(detected);
+  runtime.append(runtimeRows);
+  detect();
+
+  const behaviourRows = el("div", "set-rows");
   const behaviour = settingCard("Launcher Behavior");
   const rows: [string, string][] = [
     ["close_on_launch", "Close launcher when game starts"],
@@ -1521,7 +1585,7 @@ function settingsPerformance(): HTMLElement {
   rows.forEach(([key, label]) => {
     const row = el("div", "set-row");
     row.append(el("span", "set-label", label), settingSwitch(key, label));
-    behaviour.append(row);
+    behaviourRows.append(row);
   });
   // The other two of his rows are real switches: one posts presence to Discord while
   // the game runs, the other decides whether AClient checks its own releases. Each
@@ -1534,7 +1598,17 @@ function settingsPerformance(): HTMLElement {
   updateRow.append(el("span", "set-label", "Automatic client updates"),
     settingSwitch("auto_update", "Automatic client updates"));
   const updateNote = el("p", "set-note set-note-line js-update-note", "");
-  behaviour.append(discordRow, discordNote, updateRow, updateNote);
+  // Two more switches, each with a job in the launch path: the log of the previous
+  // launch is copied into the instance's logs folder instead of being overwritten,
+  // and the launcher comes back by itself when the game closes.
+  const logRow = el("div", "set-row");
+  logRow.append(el("span", "set-label", "Keep a copy of the game log"),
+    settingSwitch("keep_log", "Keep a copy of the game log"));
+  const reopenRow = el("div", "set-row");
+  reopenRow.append(el("span", "set-label", "Bring the launcher back when the game closes"),
+    settingSwitch("reopen_on_exit", "Bring the launcher back when the game closes"));
+  behaviourRows.append(discordRow, discordNote, updateRow, updateNote, logRow, reopenRow);
+  behaviour.append(behaviourRows);
 
   const pair = el("div", "set-pair");
   pair.append(runtime, behaviour);

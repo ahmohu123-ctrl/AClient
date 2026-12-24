@@ -591,6 +591,43 @@ jobs:
             ForEach-Object { Get-Content $_.FullName -Tail 40 | Write-Host; Copy-Item $_.FullName "$PWD\companion-latest.log" -Force }
           Get-Process AClient, java, javaw -ErrorAction SilentlyContinue | Stop-Process -Force
 
+      # The launcher's own screens at the window size the packaged app opens with, so
+      # every screen is judged where a player sees it instead of in a browser preview.
+      - name: Screens at the packaged window size
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Windows.Forms
+          Add-Type -AssemblyName System.Drawing
+          Add-Type -TypeDefinition @"
+          using System;
+          using System.Runtime.InteropServices;
+          public class NativeWindow5 {
+            [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
+          }
+          "@
+
+          $exe = Get-ChildItem "$env:LOCALAPPDATA\AClient\*.exe" -ErrorAction SilentlyContinue |
+                 Where-Object { $_.Name -notlike "uninstall*" } | Select-Object -First 1
+          if (-not $exe) { throw "AClient executable was not installed" }
+          $screen = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
+          foreach ($name in @("Settings", "Profile")) {
+            Get-Process AClient -ErrorAction SilentlyContinue | Stop-Process -Force
+            Start-Sleep -Seconds 2
+            $app = Start-Process -FilePath $exe.FullName -PassThru -Environment @{ ACLIENT_SCREEN = $name }
+            Start-Sleep -Seconds 20
+            if ($app.HasExited) { throw "AClient exited with code $($app.ExitCode) on the $name screen" }
+            $handle = (Get-Process -Id $app.Id).MainWindowHandle
+            [NativeWindow5]::ShowWindow($handle, 3) | Out-Null
+            Start-Sleep -Seconds 3
+            $bitmap = New-Object System.Drawing.Bitmap $screen.Width, $screen.Height
+            $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+            $graphics.CopyFromScreen($screen.X, $screen.Y, 0, 0, (New-Object System.Drawing.Size $screen.Width, $screen.Height))
+            $bitmap.Save("$PWD\aclient-window-$($name.ToLower()).png", [System.Drawing.Imaging.ImageFormat]::Png)
+            $graphics.Dispose(); $bitmap.Dispose()
+            Write-Host "Captured the $name screen at $($screen.Width)x$($screen.Height)"
+          }
+          Get-Process AClient -ErrorAction SilentlyContinue | Stop-Process -Force
+
       - name: Upload the screenshot
         uses: actions/upload-artifact@v4
         with:

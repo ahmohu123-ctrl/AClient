@@ -96,6 +96,22 @@ pub fn restart_log(instance_dir: &std::path::Path) {
     let _ = std::fs::write(instance_dir.join("aclient-launch.log"), b"");
 }
 
+/// "Keep a copy of the game log": the log of the launch that is about to start
+/// overwrites the last one, so the last one is copied into `logs/` first. Returns
+/// the file it wrote, or nothing when there was no log to keep.
+pub fn keep_log(instance_dir: &std::path::Path, stamp: &str) -> Option<String> {
+    let log = instance_dir.join("aclient-launch.log");
+    let text = std::fs::read_to_string(&log).ok()?;
+    if text.trim().is_empty() {
+        return None;
+    }
+    let dir = instance_dir.join("logs");
+    std::fs::create_dir_all(&dir).ok()?;
+    let path = dir.join(format!("launch-{stamp}.log"));
+    std::fs::write(&path, text).ok()?;
+    Some(path.to_string_lossy().to_string())
+}
+
 pub fn note(instance_dir: &std::path::Path, line: &str) {
     use std::io::Write;
     let path = instance_dir.join("aclient-launch.log");

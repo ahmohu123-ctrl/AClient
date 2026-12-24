@@ -271,6 +271,115 @@ async fn java_check(path: String) -> Result<String, String> {
     .map_err(|error| error.to_string())?
 }
 
+/// The runtime a given instance will actually start with, read off this machine:
+/// the path pinned on the Settings screen while its file is still there, otherwise
+/// the runtime the version asks for. Nothing is downloaded here, so the row says
+/// what will happen at launch instead of claiming a runtime that is not there.
+#[tauri::command]
+async fn instance_java(state: State<'_, AppState>, id: String) -> Result<serde_json::Value, String> {
+    let (version_id, stored_major, pinned) = {
+        let connection = connection(&state)?;
+        let instances = db::list_instances(&connection).map_err(|error| error.to_string())?;
+        let instance = instances
+            .into_iter()
+            .find(|instance| instance.id == id)
+            .ok_or_else(|| format!("no instance {id}"))?;
+        (
+            instance.version,
+            instance.java_major,
+            db::get_setting(&connection, "java_path").ok().flatten(),
+        )
+    };
+    tauri::async_runtime::spawn_blocking(move || -> Result<serde_json::Value, String> {
+        let pinned = pinned.unwrap_or_default();
+        if !pinned.is_empty() && std::path::Path::new(&pinned).is_file() {
+            let runtime = java::find_all()
+                .into_iter()
+                .find(|runtime| runtime.path == pinned)
+                .or_else(|| java::read_runtime(&std::path::PathBuf::from(&pinned)));
+            if let Some(runtime) = runtime {
+                return Ok(serde_json::json!({
+                    "found": true, "pinned": true, "required": stored_major,
+                    "path": runtime.path, "version": runtime.version,
+                    "major": runtime.major, "source": "pinned",
+                }));
+            }
+        }
+        // What this version asks for, from Mojang's own version file: the instance row
+        // only carries it once a launch has stored it.
+        let required = stored_major.or_else(|| required_java_major(&version_id));
+        let Some(required) = required else {
+            return Ok(serde_json::json!({
+                "found": false, "pinned": false, "required": null,
+                "note": "Mojang's version list did not answer, so the runtime is chosen when the game starts",
+            }));
+        };
+        match java::find_for(required) {
+            Ok(runtime) => Ok(serde_json::json!({
+                "found": true, "pinned": false, "required": required,
+                "path": runtime.path, "version": runtime.version,
+                "major": runtime.major, "source": runtime.source,
+            })),
+            Err(_) => Ok(serde_json::json!({
+                "found": false, "pinned": false, "required": required,
+                "note": format!("No Java {required} on this machine - AClient downloads it when the game starts"),
+            })),
+        }
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+
+/// The Java major a Minecraft version asks for, from Mojang's own version file.
+fn required_java_major(version_id: &str) -> Option<u32> {
+    let manifest = version::manifest().ok()?;
+    let summary = manifest.versions.iter().find(|entry| entry.id == version_id)?;
+    let json = version::version_json(&summary.url).ok()?;
+    json.java_version.map(|java| java.major_version)
+}
+
+/// Total physical memory on this machine, in megabytes, so the memory slider can
+/// say what its number means on the machine the player is actually using.
+#[tauri::command]
+async fn system_memory() -> Option<u64> {
+    tauri::async_runtime::spawn_blocking(|| {
+        #[cfg(target_os = "linux")]
+        let total = std::fs::read_to_string("/proc/meminfo").ok().and_then(|text| {
+            let line = text.lines().find(|line| line.starts_with("MemTotal:"))?.to_string();
+            let kilobytes: u64 = line.split_whitespace().nth(1)?.parse().ok()?;
+            Some(kilobytes / 1024)
+        });
+        #[cfg(target_os = "macos")]
+        let total = std::process::Command::new("sysctl")
+            .args(["-n", "hw.memsize"])
+            .output()
+            .ok()
+            .and_then(|output| {
+                let bytes: u64 = String::from_utf8_lossy(&output.stdout).trim().parse().ok()?;
+                Some(bytes / 1024 / 1024)
+            });
+        #[cfg(target_os = "windows")]
+        let total = std::process::Command::new("powershell")
+            .args([
+                "-NoProfile",
+                "-Command",
+                "(Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory",
+            ])
+            .output()
+            .ok()
+            .and_then(|output| {
+                let bytes: u64 = String::from_utf8_lossy(&output.stdout).trim().parse().ok()?;
+                Some(bytes / 1024 / 1024)
+            });
+        #[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "windows")))]
+        let total: Option<u64> = None;
+        total
+    })
+    .await
+    .ok()
+    .flatten()
+}
+
 /// Every setting the launcher keeps, as it is stored. The Settings screen reads
 /// this so the controls show what will actually be used, not a copy of a default.
 #[tauri::command]
@@ -334,6 +443,14 @@ fn instance_launch(
         error
     };
 
+    // "Keep a copy of the game log": the launch about to start overwrites the log of
+    // the last one, so the last one is copied into the instance's logs folder first.
+    if db::get_setting(&connection, "keep_log").ok().flatten().as_deref() == Some("1") {
+        let stamp = Utc::now().format("%Y%m%d-%H%M%S").to_string();
+        if let Some(kept) = launch::keep_log(&instance_dir, &stamp) {
+            step(&format!("AClient: kept the previous game log as {kept}"));
+        }
+    }
     launch::restart_log(&instance_dir);
     step(&format!(
         "AClient: launch of {} ({}) started",
@@ -450,6 +567,15 @@ fn instance_launch(
                 if let Ok(connection) = state.connection.lock() {
                     let ended = Utc::now();
                     let _ = db::end_session(&connection, &session, &ended.to_rfc3339(), ended.timestamp());
+                    // "Bring the launcher back when the game closes": with the window
+                    // hidden to the tray or closed on launch, the launcher comes back
+                    // by itself when Java exits.
+                    if db::get_setting(&connection, "reopen_on_exit").ok().flatten().as_deref() == Some("1") {
+                        if let Some(window) = tauri::Manager::get_webview_window(&handle, "main") {
+                            let _ = window.show();
+                            let _ = window.set_focus();
+                        }
+                    }
                 }
                 if let Ok(mut slot) = state.presence.lock() {
                     if let Some(mut client) = slot.take() {
@@ -588,6 +714,8 @@ pub fn run() {
             recent_launches,
             update_check,
             java_check,
+            instance_java,
+            system_memory,
             crash_latest,
             mod_set_enabled,
             mods_installed,
