@@ -4,7 +4,9 @@
   "compatibilityLevel": "JAVA_21",
   "client": [
     "PauseSwapMixin",
-    "LightmapCacheMixin"
+    "LightmapCacheMixin",
+    "EntityCullMixin",
+    "WeatherLimitMixin"
   ],
   "injectors": {
     "defaultRequire": 1

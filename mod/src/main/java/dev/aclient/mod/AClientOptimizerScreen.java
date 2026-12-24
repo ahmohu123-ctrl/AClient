@@ -37,10 +37,11 @@ public class AClientOptimizerScreen extends Screen {
     private static final int TOGGLE_ENTITY = 0;
     private static final int TOGGLE_PARTICLES = 1;
     private static final int TOGGLE_CHUNKS = 2;
-    private static final int TOGGLE_CLOUDS = 3;
+    private static final int TOGGLE_MEMORY = 3;
     private static final int TOGGLE_LIGHTING = 4;
     private static final String[] TOGGLE_NAMES = {
-            "Entity culling", "Particles", "View distance", "Clouds", "Smooth lighting"};
+            "Smart entity culling", "Particle & weather", "Chunk optimizer",
+            "Memory collector", "Lighting cache"};
 
     private static final int KIND_PRESET = 0;
     private static final int KIND_TOGGLE = 1;
@@ -192,13 +193,13 @@ public class AClientOptimizerScreen extends Screen {
         GameOptions o = options();
         switch (index) {
             case TOGGLE_ENTITY:
-                return o.getEntityDistanceScaling().getValue() <= 0.51D;
+                return AClientOptimizations.entityCulling();
             case TOGGLE_PARTICLES:
                 return o.getParticles().getValue() == ParticlesMode.MINIMAL;
             case TOGGLE_CHUNKS:
                 return o.getViewDistance().getValue() <= 6;
-            case TOGGLE_CLOUDS:
-                return o.getCloudRenderMode().getValue() == CloudRenderMode.OFF;
+            case TOGGLE_MEMORY:
+                return !AClientOptimizations.collection().isEmpty();
             case TOGGLE_LIGHTING:
                 return AClientLightCache.enabled();
             default:
@@ -212,16 +213,19 @@ public class AClientOptimizerScreen extends Screen {
         boolean on = !toggleOn(index);
         switch (index) {
             case TOGGLE_ENTITY:
-                o.getEntityDistanceScaling().setValue(on ? 0.5D : 1.0D);
+                AClientOptimizations.setEntityCulling(on);
                 break;
             case TOGGLE_PARTICLES:
                 o.getParticles().setValue(on ? ParticlesMode.MINIMAL : ParticlesMode.ALL);
+                AClientOptimizations.setWeatherLimiter(on);
                 break;
             case TOGGLE_CHUNKS:
                 o.getViewDistance().setValue(on ? 6 : 12);
                 break;
-            case TOGGLE_CLOUDS:
-                o.getCloudRenderMode().setValue(on ? CloudRenderMode.OFF : CloudRenderMode.FANCY);
+            case TOGGLE_MEMORY:
+                if (on) {
+                    AClientOptimizations.collect();
+                }
                 break;
             case TOGGLE_LIGHTING:
                 // The dynamic lighting cache: the lightmap texture is kept while the
