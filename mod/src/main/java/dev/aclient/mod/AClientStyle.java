@@ -403,9 +403,9 @@ public final class AClientStyle {
             case ICON_SLIDERS -> sliders(pen, pen.ink(0xFF9A8BF8), pen.ink(0xFF6FA8FF));
             case ICON_MODS -> {
                 puzzle(pen, pen.ink(0xFF6C9BF8));
-                // His two shapes never share an edge: the gear carries a pixel of the card's
+                // His two shapes never share an edge: the gear carries a ring of the card's
                 // own colour around it, so the blue and the violet always have a gap.
-                pen.maskWithGap(11.4f, 10.6f, GEAR, pen.ink(0xFF9A6BF0), 0xFF151E29);
+                rimGear(pen, 16.2f, 14.2f, 4.6f, 2.4f, 0xFF151E29);
             }
             case ICON_GLOBE -> {
                 globe(pen, pen.ink(0xFF3FD2F0), pen.ink(0xFF8B6BF5));
@@ -439,21 +439,20 @@ public final class AClientStyle {
     }
 
     /**
-     * His gear, placed pixel by pixel. A curve cannot hold four teeth at the thirteen
-     * pixels this mark gets, so the shape is a nine by nine mask drawn on its own pixel
-     * grid: four chunky teeth, a ring and a hole, with dark pixels between the teeth.
+     * His gear: a disc with four notches cut into its rim and a hole in the middle, sized
+     * to the thirteen pixels this mark gets. The notches are drawn in the card's own
+     * colour, so the teeth are gaps in the rim rather than bumps stuck onto it.
      */
-    private static final String[] GEAR = {
-            "...###...",
-            "..#...#..",
-            ".#.....#.",
-            "##..#..##",
-            "#...#...#",
-            "##..#..##",
-            ".#.....#.",
-            "..#...#..",
-            "...###...",
-    };
+    private static void rimGear(Pen pen, float cx, float cy, float radius, float notch, int gap) {
+        pen.disc(cx, cy, radius, pen.ink(0xFF9A6BF0));
+        for (int i = 0; i < 4; i++) {
+            double angle = Math.toRadians(45 + 90 * i);
+            pen.line(cx + (float) Math.cos(angle) * (radius * 0.65f), cy + (float) Math.sin(angle) * (radius * 0.65f),
+                    cx + (float) Math.cos(angle) * (radius * 1.2f), cy + (float) Math.sin(angle) * (radius * 1.2f),
+                    notch, gap);
+        }
+        pen.disc(cx, cy, radius * 0.33f, gap);
+    }
 
     /** The optimizer's bolt, drawn as his outline. */
     private static void bolt(Pen pen, int colour) {
