@@ -621,19 +621,36 @@ jobs:
             Start-Sleep -Seconds 2
             if ((Test-Path $log) -and ((Get-Content $log -Tail 60) -match "AClient pause menu opened")) { break }
           }
-          for ($i = 0; $i -lt 7; $i++) {
-            [System.Windows.Forms.SendKeys]::SendWait("{DOWN}")
-            Start-Sleep -Milliseconds 180
+          # Tab steps the selection in this screen, not the arrow keys: the card reads
+          # GLFW key 258, which is Tab, so seven tabs go from Resume to Disconnect.
+          function Step-To-Disconnect {
+            for ($i = 0; $i -lt 7; $i++) {
+              [System.Windows.Forms.SendKeys]::SendWait("{TAB}")
+              Start-Sleep -Milliseconds 220
+            }
+            [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
           }
-          [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
+          Step-To-Disconnect
           # The world's shutdown is what the game itself logs, so the title screen is
-          # given its time from that line instead of from a guess.
+          # given its time from that line instead of from a guess. If the world is still
+          # running, the card is opened again and the walk to Disconnect is repeated once,
+          # because a key that arrives while the card is still opening goes nowhere.
           $leftWorld = $false
-          for ($i = 0; $i -lt 20; $i++) {
-            Start-Sleep -Seconds 3
-            if ((Test-Path $log) -and ((Get-Content $log -Tail 200) -match "Stopping worker threads|Stopping singleplayer server|Saving chunks")) {
-              $leftWorld = $true
-              break
+          for ($attempt = 0; $attempt -lt 2 -and -not $leftWorld; $attempt++) {
+            for ($i = 0; $i -lt 10; $i++) {
+              Start-Sleep -Seconds 3
+              if ((Test-Path $log) -and ((Get-Content $log -Tail 200) -match "Stopping worker threads|Stopping singleplayer server|Saving chunks")) {
+                $leftWorld = $true
+                break
+              }
+            }
+            if (-not $leftWorld) {
+              Write-Host "Still in the world after the walk to Disconnect (attempt $attempt); opening the card again"
+              [System.Windows.Forms.SendKeys]::SendWait("{ESC}")
+              Start-Sleep -Seconds 4
+              [System.Windows.Forms.SendKeys]::SendWait("{ESC}")
+              Start-Sleep -Seconds 4
+              Step-To-Disconnect
             }
           }
           Write-Host "Left the world: $leftWorld"
