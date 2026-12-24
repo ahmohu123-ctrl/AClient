@@ -170,7 +170,7 @@ public class AClientOptimizerScreen extends Screen {
         Item back = new Item(KIND_BACK, 0);
         back.x = x;
         back.y = y;
-        back.w = 92;
+        back.w = 112;
         back.h = footH;
         items.add(back);
 
@@ -468,22 +468,22 @@ public class AClientOptimizerScreen extends Screen {
         switch (index) {
             case TOGGLE_ENTITY:
                 return AClientOptimizations.entityCulling()
-                        ? AClientOptimizations.culled() + " entities skipped past 48 blocks"
-                        : "Skips entities past 48 blocks";
+                        ? AClientOptimizations.culled() + " skipped"
+                        : "Culls past 48 blocks";
             case TOGGLE_PARTICLES:
                 return AClientOptimizations.weatherLimiter()
-                        ? AClientOptimizations.weatherFrames() + " weather frames skipped"
-                        : "Fewer particles, no rain or snow pass";
+                        ? AClientOptimizations.weatherFrames() + " frames skipped"
+                        : "No rain or snow pass";
             case TOGGLE_CHUNKS:
-                return "View distance " + options().getViewDistance().getValue() + " chunks";
+                return "View distance " + options().getViewDistance().getValue();
             case TOGGLE_MEMORY:
                 return AClientOptimizations.collection().isEmpty()
-                        ? "Frees unused RAM, reports the heap"
+                        ? "Frees unused RAM"
                         : AClientOptimizations.collection();
             default:
                 return AClientLightCache.enabled()
-                        ? AClientLightCache.skipped() + " lightmap rebuilds skipped"
-                        : "Reuses the lightmap while light is unchanged";
+                        ? AClientLightCache.skipped() + " rebuilds skipped"
+                        : "Reuses the lightmap";
         }
     }
 
@@ -497,6 +497,7 @@ public class AClientOptimizerScreen extends Screen {
                 item.x + 8, item.y + 5, AClientStyle.TEXT);
         AClientStyle.uiText(context, this.textRenderer, noteFor(item.index),
                 item.x + 8, item.y + 14, AClientStyle.MUTED);
+        // The switch owns the right of the row; the words stop before it.
         AClientStyle.toggleSwitch(context, item.x + item.w - 30, item.y + (item.h - 12) / 2, on);
     }
 
