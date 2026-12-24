@@ -383,6 +383,14 @@ fn instance_launch(
     let settings = launch_settings(&connection);
     let plan = launch::plan(&instance, &account, &prepared, &runtime, &settings)
         .map_err(|error| failed("building the command line", error.to_string()))?;
+    // The companion overlay needs Fabric's resource loader for its font; without it
+    // the game reloads vanilla only and every string it draws is a box.
+    match features::ensure_companion_support(&instance_dir, &instance.version, &instance.loader) {
+        Ok(Some(file)) => step(&format!("AClient: installed Fabric API for the companion overlay ({file})")),
+        Ok(None) => {}
+        Err(error) => step(&format!("AClient: Fabric API for the companion could not be installed: {error}")),
+    }
+
     step(&format!(
         "AClient: starting {} with {} arguments, {} characters",
         plan.program,

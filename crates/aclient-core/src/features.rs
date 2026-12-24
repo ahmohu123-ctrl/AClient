@@ -700,3 +700,44 @@ pub fn mod_updates(instance_dir: &std::path::Path, instance_id: &str, instance_n
         })
         .collect())
 }
+
+/// The companion overlay draws its own type from a font that reaches the game through
+/// Fabric's resource loader, which lives in Fabric API. An instance carrying the
+/// companion without Fabric API renders every string as the missing-glyph box, so the
+/// launcher makes sure the API is there before the game starts.
+///
+/// Returns the jar it installed, or None when there was nothing to do.
+pub fn ensure_companion_support(
+    instance_dir: &std::path::Path,
+    game_version: &str,
+    loader: &str,
+) -> Result<Option<String>> {
+    if !loader.eq_ignore_ascii_case("fabric") {
+        return Ok(None);
+    }
+    let mods = instance_dir.join("mods");
+    let Ok(entries) = fs::read_dir(&mods) else {
+        return Ok(None);
+    };
+    let mut companion = false;
+    let mut api = false;
+    for entry in entries.flatten() {
+        let name = entry.file_name().to_string_lossy().to_lowercase();
+        if !name.ends_with(".jar") {
+            continue;
+        }
+        if name.contains("aclient-companion") {
+            companion = true;
+        }
+        if name.contains("fabric-api") {
+            api = true;
+        }
+    }
+    if !companion || api {
+        return Ok(None);
+    }
+    // Fabric API's Modrinth project id; install_mod picks the build that matches the
+    // instance's own game version.
+    let file = install_mod(instance_dir, game_version, loader, "P7dR8mSH")?;
+    Ok(Some(file))
+}
