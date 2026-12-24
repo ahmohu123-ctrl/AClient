@@ -431,17 +431,9 @@ jobs:
           # whichever one it opens. The last run proved the point: the jar was in the
           # newest instance before the launch and the game ran in another one, so the
           # log listed four mods and none of them was the companion.
-          # The companion mod's fonts and any other assets reach the game through
-          # Fabric's resource loader, which lives in Fabric API. Without it the game
-          # reloads "vanilla" only, the font id never exists, and every string the mod
-          # draws comes out as the missing-glyph box. The self test already installed
-          # Fabric API into its own instance, so that jar is copied in with the mod.
-          $fabricApi = Get-ChildItem "$env:APPDATA\AClient\instances" -Recurse -Filter "fabric-api*.jar" -ErrorAction SilentlyContinue | Select-Object -First 1
-          if (-not $fabricApi) { Write-Host "no fabric-api jar found to copy" }
           foreach ($dir in $instances) {
             New-Item -ItemType Directory -Force -Path "$($dir.FullName)\mods" | Out-Null
             Copy-Item $jar.FullName "$($dir.FullName)\mods\aclient-companion.jar" -Force
-            if ($fabricApi) { Copy-Item $fabricApi.FullName "$($dir.FullName)\mods\fabric-api.jar" -Force }
             # The first-run "Welcome to Minecraft!" prompt sits in front of the title
             # screen and eats the keys that follow it. It is a setting of the instance,
             # so it is turned off in the instance's own options file.
