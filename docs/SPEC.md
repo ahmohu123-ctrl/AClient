@@ -422,3 +422,11 @@ was actually measured - the frame rate's spread over the samples the game report
 "measuring" while there is nothing to report. Every switch logs the state it was flipped
 to, and the panel logs all four counters when it closes, so the proof that a mechanism
 fires is a number in the game's log and not a picture of a switch.
+
+His drawing is a picture of the card with the pointer on it, so the hover state is part
+of the spec and not an extra: the optimizer row fills with his green gradient and its
+label goes dark-on-green while the pointer is over it, and drops back to the dark row
+with green text when the pointer leaves. The other rows brighten the same way, keeping
+the at-rest look his drawing shows. The Windows proof photographs the card in both
+states - the pointer on that row for the closing shot, and away from the card for a
+rest-state shot - because the card has to look right when nobody is on it too.
