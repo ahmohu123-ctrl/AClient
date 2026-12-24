@@ -1419,11 +1419,12 @@ function settingsPerformance(): HTMLElement {
   const runtime = settingCard("Java Runtime & Resolution");
   const javaRow = el("div", "set-row");
   const java = el("select", "set-input set-select") as HTMLSelectElement;
-  const auto = el("option", "", "Automatic - the runtime AClient picks") as HTMLOptionElement;
+  const auto = el("option", "", "Automatic (recommended)") as HTMLOptionElement;
   auto.value = "";
   java.append(auto);
   state.java.forEach((runtimeEntry) => {
-    const option = el("option", "", `${runtimeEntry.vendor || "Java"} ${runtimeEntry.major} - ${runtimeEntry.path}`) as HTMLOptionElement;
+    const option = el("option", "", `${runtimeEntry.vendor || "Java"} ${runtimeEntry.major}`) as HTMLOptionElement;
+    option.title = runtimeEntry.path;
     option.value = runtimeEntry.path;
     java.append(option);
   });
