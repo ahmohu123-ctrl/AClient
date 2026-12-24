@@ -637,9 +637,18 @@ jobs:
           # because a key that arrives while the card is still opening goes nowhere.
           $leftWorld = $false
           for ($attempt = 0; $attempt -lt 2 -and -not $leftWorld; $attempt++) {
-            for ($i = 0; $i -lt 10; $i++) {
+            for ($i = 0; $i -lt 12; $i++) {
               Start-Sleep -Seconds 3
-              if ((Test-Path $log) -and ((Get-Content $log -Tail 200) -match "Stopping worker threads|Stopping singleplayer server|Saving chunks")) {
+              # Leaving the world is proved two ways, because "Saving chunks" is written
+              # when the card merely pauses the game and is not evidence of leaving: the
+              # game logs that it stopped its worker threads, and the window's own title
+              # loses the "Singleplayer" or "Multiplayer" suffix once the title screen is up.
+              $stopped = (Test-Path $log) -and ((Get-Content $log -Tail 200) -match "Stopping worker threads|Stopping singleplayer server")
+              $gameNow = Get-Process javaw, java -ErrorAction SilentlyContinue |
+                         Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1
+              $titleGone = $gameNow -and ($gameNow.MainWindowTitle -notmatch "Singleplayer|Multiplayer|LAN")
+              if ($stopped -and $titleGone) {
+                Write-Host "Window title at the title screen: $($gameNow.MainWindowTitle)"
                 $leftWorld = $true
                 break
               }
@@ -654,7 +663,9 @@ jobs:
             }
           }
           Write-Host "Left the world: $leftWorld"
-          Start-Sleep -Seconds 14
+          # The title screen draws its panorama after the world is gone, so it is given
+          # time to settle before the frame is taken.
+          Start-Sleep -Seconds 18
           & $shot "$PWD\aclient-title-screen.png"
           if (Test-Path $log) {
             Write-Host "Log around the title screen:"
