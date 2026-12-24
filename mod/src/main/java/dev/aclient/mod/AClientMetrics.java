@@ -10,30 +10,31 @@ package dev.aclient.mod;
  * a 143 x 236 unit card. A row is inset 19 px from each side edge, which is 10 units;
  * rows are 39 px tall (20 units), the gap between them is 7 px (4 units).
  *
- * The type is set once for the card from his ratios: his subtitle cap is 2.6% of the
- * card width and his wordmark cap is 3.7%, which is the ui font at size 6 and the
- * ui_big font at size 8. Nothing in a screen scales a label on its own - if a label
- * does not fit at that size, the label is too long or the row is too narrow.
+ * The card is laid out in units at his proportions; the type is declared large enough
+ * that the font atlas can hold its strokes (size 10 and 15, oversampled 4), and the
+ * card's on-screen size follows from the game's GUI scale. His cap heights divided by
+ * the atlas's own resolution is what made the letters lose their strokes; readable
+ * beats a proportion.
  */
 public final class AClientMetrics {
     /** Card width in the units the in-game screens lay out in. */
-    public static final int CARD_W = 143;
+    public static final int CARD_W = 190;
     /** Card height, at his 0.608 width-to-height. */
-    public static final int CARD_H = 236;
+    public static final int CARD_H = 312;
     /** His width-to-height, for anything that has to hold the same shape. */
     public static final float CARD_RATIO = 0.608f;
     /** Inset from the card's side edge to a row. */
-    public static final int INSET = 10;
+    public static final int INSET = 13;
     /** A row's height. */
-    public static final int ROW_H = 20;
+    public static final int ROW_H = 26;
     /** The gap between rows. */
-    public static final int GAP = 4;
+    public static final int GAP = 5;
     /** A row's corner radius: his 39 px rows have a 7 px corner, which is 4 units. */
-    public static final int ROW_RADIUS = 4;
+    public static final int ROW_RADIUS = 5;
     /** The card's corner radius. Not readable off his image past the border glow; kept. */
-    public static final int RADIUS = 10;
+    public static final int RADIUS = 13;
     /** The mark: his cube is 54 px wide, 19 px in from the left edge. */
-    public static final int MARK = 28;
+    public static final int MARK = 37;
     /** The card takes this share of the screen's height, as his does (449 of 756). */
     public static final float HEIGHT_SHARE = 0.60f;
     /**

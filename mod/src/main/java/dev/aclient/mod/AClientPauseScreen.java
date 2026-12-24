@@ -39,11 +39,11 @@ public class AClientPauseScreen extends Screen {
     // side, row height 39 px, tiles 46 px, the gaps between them 7 px.
     private static final int PANEL_W = AClientMetrics.CARD_W;
     private static final int PAD = AClientMetrics.INSET;
-    private static final int HEADER = 50;
+    private static final int HEADER = 66;
     private static final int ROW_H = AClientMetrics.ROW_H;
-    private static final int TILE_H = 24;
+    private static final int TILE_H = 32;
     private static final int GAP = AClientMetrics.GAP;
-    private static final int FOOTER = 18;
+    private static final int FOOTER = 24;
 
     private static final int KIND_RESUME = 0;
     private static final int KIND_ROW = 1;
@@ -260,10 +260,10 @@ public class AClientPauseScreen extends Screen {
             AClientStyle.rounded(context, x, y, w, h, AClientMetrics.ROW_RADIUS, hot ? 0x24FFFFFF : 0x12FFFFFF);
             AClientStyle.roundedBorder(context, x, y, w, h, AClientMetrics.ROW_RADIUS, hot ? AClientStyle.ACCENT : 0x1FFFFFFF);
             int iconColour = hot ? AClientStyle.ACCENT_BRIGHT : AClientStyle.SOFT;
-            AClientStyle.icon(context, item.icon, x + (w - 10) / 2, y + 3, iconColour);
+            AClientStyle.icon(context, item.icon, x + (w - 10) / 2, y + 4, iconColour);
             // His dim rows are dim, not invisible: bright enough to read against the card,
             // still clearly below the rows that act.
-                AClientStyle.uiCentred(context, this.textRenderer, item.label, x, w, y + 14,
+                AClientStyle.uiCentred(context, this.textRenderer, item.label, x, w, y + 19,
                     hot ? AClientStyle.TEXT : AClientStyle.TILE_TEXT);
             return;
         }
@@ -307,8 +307,8 @@ public class AClientPauseScreen extends Screen {
 
         AClientStyle.rounded(context, x, y, w, h, AClientMetrics.ROW_RADIUS, fill);
         AClientStyle.roundedBorder(context, x, y, w, h, AClientMetrics.ROW_RADIUS, border);
-        AClientStyle.icon(context, item.icon, x + 8, y + (h - 10) / 2, iconColour);
-        AClientStyle.uiText(context, this.textRenderer, item.label, x + 24, y + (h - 7) / 2, text);
+        AClientStyle.icon(context, item.icon, x + 11, y + (h - 10) / 2, iconColour);
+        AClientStyle.uiText(context, this.textRenderer, item.label, x + 32, y + (h - 7) / 2, text);
     }
 
     @Override

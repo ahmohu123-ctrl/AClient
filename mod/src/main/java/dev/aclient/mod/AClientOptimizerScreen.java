@@ -29,7 +29,7 @@ public class AClientOptimizerScreen extends Screen {
     // His step-2 panel is 402 px wide in the reference, which is 210 units at the 1.91
     // screen pixels a unit gets - the same unit the pause card is built in, so the type
     // is the same size in both panels.
-    private static final int PANEL_W = 210;
+    private static final int PANEL_W = 280;
     private static final int PAD = 12;
 
     private static final int PRESET_BALANCED = 0;
@@ -84,7 +84,7 @@ public class AClientOptimizerScreen extends Screen {
     private int cardH = 38;
     private int labelH = 9;
     private int segH = 18;
-    private int toggleH = 24;
+    private int toggleH = 30;
     private int footH = 18;
     private int gap = 5;
 
@@ -124,7 +124,7 @@ public class AClientOptimizerScreen extends Screen {
         cardH = 38;
         labelH = 9;
         segH = 18;
-        toggleH = 24;
+        toggleH = 30;
         footH = 18;
         gap = 5;
         while (heightFor() > avail && (gap > 2 || toggleH > 18 || cardH > 26 || segH > 14 || footH > 14)) {
