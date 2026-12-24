@@ -120,6 +120,17 @@ public final class AClientStyle {
     /** AClient's own typeface: the sans the launcher draws with, not the game's pixel font. */
     public static final Identifier UI_FONT = Identifier.of("aclient", "ui");
 
+    /**
+     * A font that is known to work everywhere, loaded through the same JSON and the
+     * same resource path as the real one. It exists for exactly one build: drawing
+     * both tells us whether a broken card is the font file or the loader setup.
+     */
+    public static final Identifier PROBE_FONT = Identifier.of("aclient", "probe");
+
+    public static MutableText probe(String text) {
+        return Text.literal(text).setStyle(Style.EMPTY.withFont(new StyleSpriteSource.Font(PROBE_FONT)));
+    }
+
     public static MutableText ui(String text) {
         return Text.literal(text).setStyle(Style.EMPTY.withFont(new StyleSpriteSource.Font(UI_FONT)));
     }

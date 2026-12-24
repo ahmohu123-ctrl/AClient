@@ -237,6 +237,11 @@ public class AClientPauseScreen extends Screen {
         String version = "v" + AClientCompanion.VERSION;
         AClientStyle.uiCentred(context, this.textRenderer, version, 0, PANEL_W,
                 panelH - FOOTER + 4, AClientStyle.MUTED);
+        // One diagnostic build only: the same string in a font known to work, drawn
+        // through the same loader setup. If this line renders and the one above does
+        // not, the Inter file is the problem; if both are boxes, the setup is.
+        AClientStyle.uiCentred(context, this.textRenderer, "probe 0123 abc",
+                0, PANEL_W, panelH - FOOTER + 4 - 12, AClientStyle.MUTED);
 
         matrices.popMatrix();
     }
