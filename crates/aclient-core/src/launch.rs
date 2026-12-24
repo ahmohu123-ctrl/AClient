@@ -182,6 +182,18 @@ pub fn plan(instance: &Instance, account: &Account, prepared: &Prepared, java: &
         return Err(Error::msg("this version has no launch arguments"));
     }
 
+    // The game's window is the canvas every screen in the design is measured against:
+    // his references are a wide window with the world visible around the panels, and at
+    // the game's own 854x480 default the same card would cover half the screen. The
+    // size is only a default - options.txt and the game's own video settings still win
+    // once the player changes it.
+    if !game_args.iter().any(|a| a == "--width") {
+        game_args.push("--width".to_string());
+        game_args.push("1280".to_string());
+        game_args.push("--height".to_string());
+        game_args.push("720".to_string());
+    }
+
     args.push(prepared.version.main_class.clone());
     args.extend(game_args);
 

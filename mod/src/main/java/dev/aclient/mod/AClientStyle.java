@@ -112,6 +112,23 @@ public final class AClientStyle {
         }
     }
 
+    /** Text drawn with the accent running through it, the way his wordmark is. */
+    public static void gradientText(DrawContext context, TextRenderer renderer, String text,
+                                    int x, int y, int from, int to, float scale) {
+        var matrices = context.getMatrices();
+        matrices.pushMatrix();
+        matrices.scale(scale, scale);
+        int cursor = x;
+        for (int i = 0; i < text.length(); i++) {
+            String ch = String.valueOf(text.charAt(i));
+            float t = text.length() <= 1 ? 0f : (float) i / (text.length() - 1);
+            context.drawText(renderer, ch, Math.round(cursor / scale), Math.round(y / scale),
+                    blend(from, to, t), false);
+            cursor += renderer.getWidth(ch);
+        }
+        matrices.popMatrix();
+    }
+
     public static void centred(DrawContext context, TextRenderer renderer, String text, int x, int w, int y, int colour) {
         context.drawText(renderer, text, x + (w - renderer.getWidth(text)) / 2, y, colour, false);
     }

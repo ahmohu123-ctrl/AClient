@@ -19,23 +19,26 @@ import java.util.List;
 /**
  * AClient's pause menu inside the game.
  *
- * It is drawn from the launcher's own tokens - the glass card, the gradient edge, the
- * type sizes and the row grid are the ones the launcher's screens use - because it is
- * the same product, not a dialog that happens to be called AClient. The game behind it
- * is blurred by the game's own blur pass, so the panel sits on the world rather than on
- * a flat scrim.
+ * The layout is the one in his reference: a narrow glass card with the mark and the
+ * wordmark at the top, a rule under the header, Resume as the accent gradient, the two
+ * AClient panels as rows, four tiles with the icon above the label, Disconnect in red
+ * and the version centred at the foot. Every number here is the reference's own
+ * proportion at the game's GUI scale, not a size picked to look nice.
  *
- * Every row does the thing it says: Resume returns to the world, AClient Settings and
- * the Optimizer open AClient's own panels, the four tiles open the game's own screens,
- * and Disconnect leaves the world.
+ * Every row does the thing it says: Resume returns to the world, the two AClient rows
+ * open AClient's own panels, the four tiles open the game's own screens, and Disconnect
+ * leaves the world.
  */
 public class AClientPauseScreen extends Screen {
-    private static final int PANEL_W = 224;
-    private static final int ROW_H = 22;
-    private static final int GAP = 4;
-    private static final int HEADER = 34;
+    // The reference card is 272 of a 1344 wide canvas, rows are 6% of the card height.
+    // At 1280x720 the game's GUI space is 640x360, so these are that card at that size.
+    private static final int PANEL_W = 156;
     private static final int PAD = 12;
-    private static final int FOOTER = 14;
+    private static final int HEADER = 34;
+    private static final int ROW_H = 22;
+    private static final int TILE_H = 34;
+    private static final int GAP = 4;
+    private static final int FOOTER = 12;
 
     private static final int KIND_RESUME = 0;
     private static final int KIND_ROW = 1;
@@ -80,21 +83,21 @@ public class AClientPauseScreen extends Screen {
     @Override
     protected void init() {
         items.clear();
-        panelX = Math.max(10, (this.width - PANEL_W) / 2);
-        panelH = Math.min(this.height - 12,
-                PAD + HEADER + ROW_H * 3 + GAP * 2 + GAP + ROW_H * 2 + GAP + GAP + ROW_H + GAP + FOOTER + PAD);
-        panelY = Math.max(6, (this.height - panelH) / 2);
+        panelH = PAD * 2 + HEADER + ROW_H * 3 + GAP * 3 + TILE_H * 2 + GAP * 2 + ROW_H + FOOTER;
+        panelH = Math.min(panelH, this.height - 8);
+        panelX = (this.width - PANEL_W) / 2;
+        panelY = (this.height - panelH) / 2;
 
         int x = panelX + PAD;
         int w = PANEL_W - PAD * 2;
         int y = panelY + PAD + HEADER;
 
-        items.add(row("Resume", KIND_RESUME, AClientStyle.ICON_PLAY, x, y, w, this::resume));
+        items.add(row("RESUME", KIND_RESUME, AClientStyle.ICON_PLAY, x, y, w, this::resume));
         y += ROW_H + GAP;
-        items.add(row("AClient Settings", KIND_ROW, AClientStyle.ICON_GEAR, x, y, w,
+        items.add(row("ACLIENT SETTINGS", KIND_ROW, AClientStyle.ICON_GEAR, x, y, w,
                 () -> open(new AClientSettingsScreen(this))));
         y += ROW_H + GAP;
-        items.add(row("AClient Optimizer", KIND_OPTIMIZER, AClientStyle.ICON_BOLT, x, y, w,
+        items.add(row("ACLIENT OPTIMIZER", KIND_OPTIMIZER, AClientStyle.ICON_BOLT, x, y, w,
                 () -> open(new AClientOptimizerScreen(this))));
         y += ROW_H + GAP;
 
@@ -103,11 +106,11 @@ public class AClientPauseScreen extends Screen {
                 () -> open(new OptionsScreen(this, this.client.options))));
         items.add(tile("Mods", AClientStyle.ICON_MODS, x + tileW + GAP, y, tileW,
                 () -> open(new AClientModsScreen(this))));
-        y += ROW_H + GAP;
+        y += TILE_H + GAP;
         items.add(tile("Servers", AClientStyle.ICON_GLOBE, x, y, tileW, this::leaveToServers));
         items.add(tile("Advancements", AClientStyle.ICON_TROPHY, x + tileW + GAP, y, tileW,
                 this::openAdvancements));
-        y += ROW_H + GAP;
+        y += TILE_H + GAP;
 
         items.add(row("Disconnect", KIND_DANGER, AClientStyle.ICON_POWER, x, y, w, this::disconnect));
 
@@ -125,7 +128,9 @@ public class AClientPauseScreen extends Screen {
     }
 
     private Item tile(String label, int icon, int x, int y, int w, Runnable action) {
-        return row(label, KIND_TILE, icon, x, y, w, action);
+        Item item = row(label, KIND_TILE, icon, x, y, w, action);
+        item.h = TILE_H;
+        return item;
     }
 
     private void open(Screen screen) {
@@ -179,28 +184,27 @@ public class AClientPauseScreen extends Screen {
     @Override
     public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
         // The game's own background pass: it blurs the world behind the screen and lays
-        // its own wash over it. It is called through super, once per frame - the blur
-        // itself may only happen once a frame, and doing it here as well crashed the
-        // render with "Can only blur once per frame".
+        // its own wash over it. It runs once per frame - the blur may only happen once a
+        // frame, and calling it from render as well crashed with "Can only blur once per
+        // frame".
         super.renderBackground(context, mouseX, mouseY, delta);
         context.fill(0, 0, this.width, this.height, 0x55040A12);
     }
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        // The background is not drawn here: the screen pipeline already calls
-        // renderBackground once per frame, and that is where the blur happens. Calling
-        // it here as well is what threw "Can only blur once per frame".
         AClientHud.readout(context, this.textRenderer);
 
         AClientStyle.rounded(context, panelX, panelY, PANEL_W, panelH, 10, AClientStyle.GLASS);
         AClientStyle.gradientBorder(context, panelX, panelY, PANEL_W, panelH, 10);
 
         int headY = panelY + PAD;
-        AClientStyle.mark(context, panelX + PAD, headY + 2, 14);
-        context.drawText(this.textRenderer, "ACLIENT", panelX + PAD + 21, headY + 1, AClientStyle.TEXT, false);
-        context.drawText(this.textRenderer, "GAME PAUSED", panelX + PAD + 21, headY + 11, AClientStyle.MUTED, false);
-        context.fill(panelX + PAD, headY + 25, panelX + PANEL_W - PAD, headY + 26, 0x1AFFFFFF);
+        AClientStyle.mark(context, panelX + PAD, headY + 4, 18);
+        AClientStyle.gradientText(context, this.textRenderer, "ACLIENT",
+                panelX + PAD + 24, headY, AClientStyle.ACCENT_BRIGHT, AClientStyle.PURPLE, 1.15f);
+        context.drawText(this.textRenderer, "GAME PAUSED",
+                panelX + PAD + 24, headY + 14, AClientStyle.MUTED, false);
+        context.fill(panelX + PAD, headY + 27, panelX + PANEL_W - PAD, headY + 28, 0x1AFFFFFF);
 
         int under = -1;
         for (int i = 0; i < items.size(); i++) {
@@ -217,11 +221,8 @@ public class AClientPauseScreen extends Screen {
         hovered = under;
 
         String version = "v" + AClientCompanion.VERSION;
-        int versionW = this.textRenderer.getWidth(version);
-        context.drawText(this.textRenderer, version,
-                panelX + PANEL_W - PAD - versionW, panelY + panelH - PAD - 8, AClientStyle.MUTED, false);
-        context.drawText(this.textRenderer, "Tab - move   Enter - choose",
-                panelX + PAD, panelY + panelH - PAD - 8, AClientStyle.MUTED, false);
+        AClientStyle.centred(context, this.textRenderer, version, panelX, PANEL_W,
+                panelY + panelH - PAD - 8, AClientStyle.MUTED);
     }
 
     private void drawItem(DrawContext context, Item item, boolean focused) {
@@ -231,42 +232,55 @@ public class AClientPauseScreen extends Screen {
         int h = item.h;
         boolean hot = item.hot || focused;
 
+        if (item.kind == KIND_TILE) {
+            AClientStyle.rounded(context, x, y, w, h, 6, hot ? 0x24FFFFFF : 0x12FFFFFF);
+            AClientStyle.border(context, x, y, w, h, 6, hot ? AClientStyle.ACCENT : 0x1FFFFFFF);
+            int iconColour = hot ? AClientStyle.ACCENT_BRIGHT : AClientStyle.SOFT;
+            AClientStyle.icon(context, item.icon, x + (w - 10) / 2, y + 7, iconColour);
+            AClientStyle.centred(context, this.textRenderer, item.label, x, w, y + 21,
+                    hot ? AClientStyle.TEXT : AClientStyle.SOFT);
+            return;
+        }
+
+        if (item.kind == KIND_RESUME) {
+            // The primary action: his accent gradient, white mark and word.
+            AClientStyle.gradientBar(context, x, y, w, h, 6,
+                    hot ? 0xFF3AD9EC : AClientStyle.ACCENT, hot ? 0xFF9A63E8 : AClientStyle.VIOLET);
+            int labelW = this.textRenderer.getWidth(item.label);
+            int groupX = x + (w - (labelW + 12)) / 2;
+            AClientStyle.icon(context, item.icon, groupX, y + (h - 10) / 2, 0xFFF4FAFF);
+            context.drawText(this.textRenderer, item.label, groupX + 12, y + (h - 8) / 2, 0xFFF4FAFF, false);
+            return;
+        }
+
         int fill;
         int border;
         int text;
+        int iconColour;
         switch (item.kind) {
-            case KIND_RESUME -> {
-                // The primary action: the launcher's accent gradient, at row height.
-                AClientStyle.gradientBar(context, x, y, w, h, 6,
-                        hot ? 0xFF3AD9EC : AClientStyle.ACCENT, hot ? 0xFF9A63E8 : AClientStyle.VIOLET);
-                AClientStyle.border(context, x, y, w, h, 6, hot ? AClientStyle.ACCENT_BRIGHT : 0x3329C9DF);
-                AClientStyle.icon(context, item.icon, x + 9, y + (h - 10) / 2, 0xFF04121A);
-                context.drawText(this.textRenderer, item.label, x + 26, y + (h - 8) / 2, 0xFF04121A, false);
-                return;
-            }
             case KIND_OPTIMIZER -> {
-                fill = hot ? 0x2E29C9DF : 0x1A29C9DF;
-                border = hot ? AClientStyle.ACCENT : 0x5529C9DF;
-                text = AClientStyle.ACCENT_BRIGHT;
+                fill = hot ? 0x2E3CE58B : 0x1A3CE58B;
+                border = hot ? AClientStyle.GREEN : 0x553CE58B;
+                text = AClientStyle.GREEN;
+                iconColour = AClientStyle.GREEN;
             }
             case KIND_DANGER -> {
                 fill = hot ? 0x33E0576B : 0x14E0576B;
                 border = hot ? 0xFFE0576B : 0x44E0576B;
                 text = 0xFFF2A5B0;
+                iconColour = 0xFFE0576B;
             }
             default -> {
                 fill = hot ? 0x24FFFFFF : 0x12FFFFFF;
                 border = hot ? AClientStyle.ACCENT : 0x1FFFFFFF;
                 text = AClientStyle.TEXT;
+                iconColour = hot ? AClientStyle.ACCENT_BRIGHT : 0xFF35E3F0;
             }
         }
 
         AClientStyle.rounded(context, x, y, w, h, 6, fill);
         AClientStyle.border(context, x, y, w, h, 6, border);
-        int iconColour = item.kind == KIND_DANGER ? 0xFFE0576B
-                : item.kind == KIND_OPTIMIZER ? AClientStyle.ACCENT
-                : hot ? AClientStyle.ACCENT_BRIGHT : AClientStyle.SOFT;
-        AClientStyle.icon(context, item.icon, x + 9, y + (h - 10) / 2, iconColour);
+        AClientStyle.icon(context, item.icon, x + 10, y + (h - 10) / 2, iconColour);
         context.drawText(this.textRenderer, item.label, x + 26, y + (h - 8) / 2, text, false);
     }
 
