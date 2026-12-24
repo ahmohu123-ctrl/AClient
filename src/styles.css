@@ -1822,3 +1822,6 @@ body:not(.selftest) .stage-status { max-width: 560px; }
 .set-card .character { min-height: 0; margin-left: auto; padding: 0; }
 .set-card .set-row > .set-value { white-space: nowrap; }
 .set-use { height: 30px; padding: 0 12px; font-size: 12px; flex: none; }
+
+/* the two card pages scale with the window instead of stretching */
+.page-settings, .page-profile { --page-scale: 1; }

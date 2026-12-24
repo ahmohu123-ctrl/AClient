@@ -2224,6 +2224,11 @@ function render() {
   // a hairline between them and a margin all the way round.
   const stage = el("div", "stage");
   const main = mainFor(state.screen);
+  // Settings and Profile are measured at 1280x720 like every other screen, so they
+  // scale with the window instead of leaving a hole at the bottom of a tall one.
+  if (state.screen === "Settings" || state.screen === "Profile") {
+    main.style.zoom = String(pageScale());
+  }
   main.appendChild(accountChip());
   stage.append(main, railPanel());
   body.append(stage);
@@ -2241,7 +2246,15 @@ function screenFromHash(): Screen {
 
 state.screen = screenFromHash();
 // The Mods grid is sized to the window, so it is re-fitted when the window changes.
+/// One factor from the smaller of width and height: the page grows with the window
+/// rather than the window growing a hole in it.
+function pageScale(): number {
+  return Math.min(1.6, Math.max(1, Math.min(window.innerWidth / 1280, window.innerHeight / 720)));
+}
+
 window.addEventListener("resize", () => {
+  const page = document.querySelector<HTMLElement>(".page-settings, .page-profile");
+  if (page) page.style.zoom = String(pageScale());
   const mods = document.querySelector<HTMLElement>(".mod-grid");
   if (mods) fitRows(mods, 9, 86, ".mod-card");
   const cosmetics = document.querySelector<HTMLElement>(".cosmetic-grid");
