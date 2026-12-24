@@ -262,11 +262,17 @@ public class AClientPauseScreen extends Screen {
         if (item.kind == KIND_TILE) {
             AClientStyle.rounded(context, x, y, w, h, AClientMetrics.ROW_RADIUS, hot ? 0x24FFFFFF : 0x12FFFFFF);
             AClientStyle.roundedBorder(context, x, y, w, h, AClientMetrics.ROW_RADIUS, hot ? AClientStyle.ACCENT : 0x1FFFFFFF);
-            int iconColour = hot ? AClientStyle.ACCENT_BRIGHT : AClientStyle.SOFT;
-            AClientStyle.icon(context, item.icon, x + (w - 10) / 2, y + 4, iconColour);
+            // His tiles are two-tone marks: the sliders run purple to blue and the puzzle
+            // carries a purple cog. They keep that at rest and go to one bright colour
+            // under the pointer, which is the interaction layer's own state.
+            if (hot) {
+                AClientStyle.icon(context, item.icon, x + (w - 14) / 2, y + 4, 14, AClientStyle.ACCENT_BRIGHT);
+            } else {
+                AClientStyle.icon(context, item.icon, x + (w - 14) / 2, y + 4, 14);
+            }
             // His dim rows are dim, not invisible: bright enough to read against the card,
             // still clearly below the rows that act.
-                AClientStyle.uiCentred(context, this.textRenderer, item.label, x, w, y + 19,
+                AClientStyle.uiCentred(context, this.textRenderer, item.label, x, w, y + 21,
                     hot ? AClientStyle.TEXT : AClientStyle.TILE_TEXT);
             return;
         }
@@ -276,9 +282,9 @@ public class AClientPauseScreen extends Screen {
             AClientStyle.gradientBar(context, x, y, w, h, AClientMetrics.ROW_RADIUS,
                     hot ? 0xFF3AD9EC : AClientStyle.ACCENT, hot ? 0xFF9A63E8 : AClientStyle.VIOLET);
             int labelW = AClientStyle.uiWidth(this.textRenderer, item.label);
-            int groupX = x + (w - (labelW + 14)) / 2;
-            AClientStyle.icon(context, item.icon, groupX, y + (h - 10) / 2, 0xFFF4FAFF);
-            AClientStyle.uiText(context, this.textRenderer, item.label, groupX + 14,
+            int groupX = x + (w - (labelW + 18)) / 2;
+            AClientStyle.icon(context, item.icon, groupX, y + (h - 13) / 2, 13, 0xFFFFFFFF);
+            AClientStyle.uiText(context, this.textRenderer, item.label, groupX + 18,
                     y + (h - 7) / 2, 0xFFF4FAFF);
             return;
         }
@@ -292,8 +298,8 @@ public class AClientPauseScreen extends Screen {
                     0xFF3CE58B, 0xFF2FAF72);
             AClientStyle.roundedBorder(context, x, y, w, h, AClientMetrics.ROW_RADIUS, 0xFF7CF3B4);
             // His hovered row carries white lettering on the green, not dark lettering.
-            AClientStyle.icon(context, item.icon, x + 11, y + (h - 10) / 2, 0xFFF4FAFF);
-            AClientStyle.uiText(context, this.textRenderer, item.label, x + 32, y + (h - 7) / 2, 0xFFF4FAFF);
+            AClientStyle.icon(context, item.icon, x + 16, y + (h - 14) / 2, 14, 0xFFF4FAFF);
+            AClientStyle.uiText(context, this.textRenderer, item.label, x + 37, y + (h - 7) / 2, 0xFFF4FAFF);
             return;
         }
 
@@ -324,8 +330,16 @@ public class AClientPauseScreen extends Screen {
 
         AClientStyle.rounded(context, x, y, w, h, AClientMetrics.ROW_RADIUS, fill);
         AClientStyle.roundedBorder(context, x, y, w, h, AClientMetrics.ROW_RADIUS, border);
-        AClientStyle.icon(context, item.icon, x + 11, y + (h - 10) / 2, iconColour);
-        AClientStyle.uiText(context, this.textRenderer, item.label, x + 32, y + (h - 7) / 2, text);
+        // Rows whose label is coloured by kind keep a one-colour mark; the rest carry
+        // his own two-tone glyph, and every row goes white under the pointer.
+        if (hot) {
+            AClientStyle.icon(context, item.icon, x + 16, y + (h - 14) / 2, 14, 0xFFF4FAFF);
+        } else if (item.kind == KIND_DANGER) {
+            AClientStyle.icon(context, item.icon, x + 16, y + (h - 14) / 2, 14, iconColour);
+        } else {
+            AClientStyle.icon(context, item.icon, x + 16, y + (h - 14) / 2, 14);
+        }
+        AClientStyle.uiText(context, this.textRenderer, item.label, x + 37, y + (h - 7) / 2, text);
     }
 
     @Override

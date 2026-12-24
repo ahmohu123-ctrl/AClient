@@ -366,7 +366,7 @@ public class AClientOptimizerScreen extends Screen {
         AClientStyle.gradientBorder(context, panelX, panelY, PANEL_W, panelH, 10);
 
         int headY = panelY + PAD;
-        AClientStyle.icon(context, AClientStyle.ICON_BOLT, panelX + PAD, headY + 3, AClientStyle.ACCENT);
+        AClientStyle.icon(context, AClientStyle.ICON_BOLT, panelX + PAD, headY + 1, 14, AClientStyle.ACCENT);
         AClientStyle.uiText(context, this.textRenderer, "ACLIENT OPTIMIZER", panelX + PAD + 16, headY + 1, AClientStyle.TEXT);
         AClientStyle.uiText(context, this.textRenderer, "One-click performance tuner & FPS booster",
                 panelX + PAD + 16, headY + 11, AClientStyle.MUTED);

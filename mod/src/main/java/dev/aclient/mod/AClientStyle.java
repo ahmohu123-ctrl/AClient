@@ -351,59 +351,235 @@ public final class AClientStyle {
         rounded(context, knob, y + 2, 8, 8, 4, on ? ACCENT_BRIGHT : 0xFF6C7A8A);
     }
 
-    /** The row icons, drawn small and flat: they sit on one axis in every panel. */
-    public static void icon(DrawContext context, int kind, int x, int y, int colour) {
+    /**
+     * The row icons: the seven marks in his drawing, drawn as outlined glyphs rather
+     * than blocks. Each one is laid out in a 20x20 design box and scaled to the size the
+     * caller asks for, so the same glyph serves a 14 unit row and a larger tile. The
+     * shapes follow his reference: a cog for Settings, a bolt for the optimizer, sliders
+     * for Options, a puzzle with a small cog for Mods, a globe with a server rack for
+     * Servers, a cup for Advancements, and a door with an arrow for Disconnect.
+     */
+    public static void icon(DrawContext context, int kind, int x, int y, int size) {
+        icon(context, kind, x, y, size, 0);
+    }
+
+    /** The same glyphs in one colour, for the rows whose state recolours them. */
+    public static void icon(DrawContext context, int kind, int x, int y, int size, int colour) {
+        Pen pen = new Pen(context, x, y, size / 20f, colour);
         switch (kind) {
-            case ICON_PLAY -> {
-                for (int row = 0; row < 8; row++) {
-                    int half = Math.abs(4 - row);
-                    context.fill(x + 2 + (4 - half), y + row, x + 4 + (4 - half), y + row + 1, colour);
-                }
-            }
-            case ICON_GEAR -> {
-                context.fill(x + 2, y, x + 8, y + 10, colour);
-                context.fill(x, y + 2, x + 10, y + 8, colour);
-                context.fill(x + 3, y + 3, x + 7, y + 7, CARD_SOLID);
-            }
-            case ICON_BOLT -> {
-                context.fill(x + 5, y, x + 8, y + 4, colour);
-                context.fill(x + 2, y + 3, x + 8, y + 6, colour);
-                context.fill(x, y + 5, x + 5, y + 10, colour);
-            }
-            case ICON_SLIDERS -> {
-                for (int i = 0; i < 3; i++) {
-                    int row = y + 1 + i * 4;
-                    context.fill(x, row, x + 10, row + 1, colour);
-                    context.fill(x + (i == 1 ? 6 : 2), row - 1, x + (i == 1 ? 8 : 4), row + 2, colour);
-                }
-            }
+            case ICON_PLAY -> play(pen);
+            case ICON_GEAR -> gear(pen, 10, 10, 6.0f, 2.5f, 7.6f, pen.ink(0xFF35C6F4));
+            case ICON_BOLT -> bolt(pen, pen.ink(0xFF3CE58B));
+            case ICON_SLIDERS -> sliders(pen, pen.ink(0xFF9A8BF8), pen.ink(0xFF6FA8FF));
             case ICON_MODS -> {
-                context.fill(x, y, x + 6, y + 6, colour);
-                context.fill(x + 4, y + 4, x + 10, y + 10, colour);
-                context.fill(x + 1, y + 1, x + 5, y + 5, CARD_SOLID);
+                puzzle(pen, pen.ink(0xFF6C9BF8));
+                gear(pen, 14.2f, 13.6f, 3.2f, 1.3f, 4.4f, pen.ink(0xFF9A6BF0));
             }
             case ICON_GLOBE -> {
-                context.fill(x + 1, y, x + 9, y + 1, colour);
-                context.fill(x + 1, y + 9, x + 9, y + 10, colour);
-                context.fill(x, y + 1, x + 1, y + 9, colour);
-                context.fill(x + 9, y + 1, x + 10, y + 9, colour);
-                context.fill(x + 1, y + 4, x + 9, y + 5, colour);
-                context.fill(x + 4, y + 1, x + 5, y + 9, colour);
+                globe(pen, pen.ink(0xFF3FD2F0), pen.ink(0xFF8B6BF5));
             }
-            case ICON_TROPHY -> {
-                context.fill(x + 2, y, x + 8, y + 5, colour);
-                context.fill(x + 4, y + 5, x + 6, y + 8, colour);
-                context.fill(x + 2, y + 8, x + 8, y + 10, colour);
-                context.fill(x, y + 1, x + 2, y + 3, colour);
-                context.fill(x + 8, y + 1, x + 10, y + 3, colour);
+            case ICON_TROPHY -> trophy(pen, pen.ink(0xFF9A6BF0), pen.ink(0xFF6F8BFA));
+            case ICON_POWER -> logout(pen, pen.ink(0xFFE0576B));
+            default -> pen.line(2, 10, 18, 10, 1.4f);
+        }
+    }
+
+    /** A filled triangle, for the resume bar. */
+    private static void play(Pen pen) {
+        pen.fill(new float[]{6.5f, 4.6f, 16f, 10f, 6.5f, 15.4f});
+    }
+
+    /** A cog: the ring, eight teeth and the hollow centre. */
+    private static void gear(Pen pen, float cx, float cy, float ring, float hole, float teeth, int colour) {
+        pen.circle(cx, cy, ring, 1.3f, colour);
+        pen.circle(cx, cy, hole, 1.3f, colour);
+        for (int i = 0; i < 8; i++) {
+            double a = Math.PI * 2 * i / 8 + Math.PI / 8;
+            pen.line(cx + (float) Math.cos(a) * (ring - 0.4f), cy + (float) Math.sin(a) * (ring - 0.4f),
+                    cx + (float) Math.cos(a) * teeth, cy + (float) Math.sin(a) * teeth, 1.8f, colour);
+        }
+    }
+
+    /** The optimizer's bolt, drawn as his outline. */
+    private static void bolt(Pen pen, int colour) {
+        pen.polygon(1.4f, colour, 11.8f, 2.6f, 5.2f, 11.4f, 9.4f, 11.4f, 8.4f, 17.6f, 14.8f, 8.6f, 10.6f, 8.6f);
+    }
+
+    /** Three sliders with their knobs, the top and bottom knobs right, the middle left. */
+    private static void sliders(Pen pen, int colA, int colB) {
+        for (int i = 0; i < 3; i++) {
+            float y = 5.4f + i * 4.6f;
+            pen.line(2.4f, y, 17.6f, y, 1.2f, i == 1 ? colB : colA);
+            float knobX = i == 1 ? 6.6f : (i == 0 ? 13.4f : 12.4f);
+            pen.circle(knobX, y, 2.0f, 1.3f, i == 1 ? colB : colA);
+        }
+    }
+
+    /** A puzzle piece with the bump on its right edge and the notch on its top. */
+    private static void puzzle(Pen pen, int colour) {
+        pen.line(3.4f, 6.2f, 3.4f, 15.6f, 1.4f, colour);
+        pen.line(3.4f, 15.6f, 12.6f, 15.6f, 1.4f, colour);
+        pen.line(12.6f, 11.9f, 12.6f, 15.6f, 1.4f, colour);
+        pen.line(3.4f, 6.2f, 6.7f, 6.2f, 1.4f, colour);
+        pen.line(9.9f, 6.2f, 12.6f, 6.2f, 1.4f, colour);
+        pen.arc(8.3f, 6.2f, 1.6f, 1.4f, 20, 160, colour);
+        pen.line(12.6f, 6.2f, 12.6f, 8.3f, 1.4f, colour);
+        pen.arc(12.6f, 10f, 1.7f, 1.4f, -90, 90, colour);
+        pen.line(12.6f, 11.7f, 12.6f, 11.9f, 1.4f, colour);
+    }
+
+    /** A globe with a server rack in its lower right corner, his two-tone mark. */
+    private static void globe(Pen pen, int colA, int colB) {
+        pen.circle(8.4f, 9.4f, 6.4f, 1.3f, colA);
+        pen.arc(8.4f, 9.4f, 6.4f, 1.2f, 20, 160, colA);
+        pen.arc(8.4f, 9.4f, 6.4f, 1.2f, 200, 340, colA);
+        pen.line(2.2f, 9.4f, 14.6f, 9.4f, 1.2f, colA);
+        pen.line(8.4f, 3.2f, 8.4f, 15.6f, 1.2f, colA);
+        // the rack: a rounded body with two drive bays
+        pen.rect(11.6f, 11.4f, 6.6f, 6.6f, 1.6f, 1.3f, colB);
+        pen.line(13.0f, 13.6f, 16.6f, 13.6f, 1.1f, colB);
+        pen.line(13.0f, 15.8f, 16.6f, 15.8f, 1.1f, colB);
+    }
+
+    /** The cup, its two handles, the stem and the base. */
+    private static void trophy(Pen pen, int colA, int colB) {
+        pen.line(5.4f, 7.4f, 14.6f, 7.4f, 1.3f, colA);
+        pen.arc(10f, 7.4f, 4.6f, 1.4f, 0, 180, colA);
+        pen.line(5.4f, 7.4f, 5.4f, 8.6f, 1.4f, colA);
+        pen.line(14.6f, 7.4f, 14.6f, 8.6f, 1.4f, colA);
+        pen.arc(10f, 8.6f, 4.6f, 1.4f, 20, 160, colA);
+        pen.line(10f, 13.2f, 10f, 15.6f, 1.4f, colB);
+        pen.line(7.2f, 16.8f, 12.8f, 16.8f, 1.6f, colB);
+        pen.line(8.6f, 15.6f, 11.4f, 15.6f, 1.2f, colB);
+        pen.arc(4.6f, 7.2f, 2.2f, 1.2f, 90, 270, colA);
+        pen.arc(15.4f, 7.2f, 2.2f, 1.2f, 270, 450, colA);
+    }
+
+    /** The door with the arrow leaving it: Disconnect. */
+    private static void logout(Pen pen, int colour) {
+        pen.line(8.4f, 4.2f, 5.2f, 4.2f, 1.4f, colour);
+        pen.line(5.2f, 4.2f, 5.2f, 15.8f, 1.4f, colour);
+        pen.line(5.2f, 15.8f, 8.4f, 15.8f, 1.4f, colour);
+        pen.line(9.6f, 10f, 16.4f, 10f, 1.4f, colour);
+        pen.line(13.2f, 6.8f, 16.4f, 10f, 1.4f, colour);
+        pen.line(16.4f, 10f, 13.2f, 13.2f, 1.4f, colour);
+    }
+
+    /** Draws in a 20x20 design box: every glyph above is written in those units. */
+    private static final class Pen {
+        private final DrawContext context;
+        private final float originX;
+        private final float originY;
+        private final float scale;
+        private final int mono;
+
+        Pen(DrawContext context, float originX, float originY, float scale, int mono) {
+            this.context = context;
+            this.originX = originX;
+            this.originY = originY;
+            this.scale = scale;
+            this.mono = mono;
+        }
+
+        /** The colour a glyph asks for, unless the caller has recoloured the whole mark. */
+        int ink(int colour) {
+            return mono == 0 ? colour : mono;
+        }
+
+        private void dot(float x, float y, float radius, int colour) {
+            float cx = originX + x * scale;
+            float cy = originY + y * scale;
+            float r = Math.max(0.7f, radius * scale);
+            int x0 = (int) Math.floor(cx - r);
+            int x1 = (int) Math.ceil(cx + r);
+            int y0 = (int) Math.floor(cy - r);
+            int y1 = (int) Math.ceil(cy + r);
+            for (int py = y0; py < y1; py++) {
+                for (int px = x0; px < x1; px++) {
+                    float dx = px + 0.5f - cx;
+                    float dy = py + 0.5f - cy;
+                    if (dx * dx + dy * dy <= r * r) {
+                        context.fill(px, py, px + 1, py + 1, colour);
+                    }
+                }
             }
-            case ICON_POWER -> {
-                context.fill(x + 4, y, x + 6, y + 5, colour);
-                context.fill(x + 1, y + 2, x + 2, y + 7, colour);
-                context.fill(x + 8, y + 2, x + 9, y + 7, colour);
-                context.fill(x + 1, y + 7, x + 9, y + 9, colour);
+        }
+
+        void line(float x0, float y0, float x1, float y1, float width, int colour) {
+            float len = (float) Math.hypot(x1 - x0, y1 - y0);
+            int steps = Math.max(1, (int) (len * 2 * Math.max(1f, scale)));
+            for (int i = 0; i <= steps; i++) {
+                float t = i / (float) steps;
+                dot(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, width / 2f, colour);
             }
-            default -> context.fill(x, y + 4, x + 10, y + 6, colour);
+        }
+
+        void circle(float cx, float cy, float radius, float width, int colour) {
+            arc(cx, cy, radius, width, 0, 360, colour);
+        }
+
+        void arc(float cx, float cy, float radius, float width, float from, float to, int colour) {
+            int steps = Math.max(8, (int) (radius * 6));
+            for (int i = 0; i <= steps; i++) {
+                double a = Math.toRadians(from + (to - from) * i / (float) steps);
+                dot(cx + (float) Math.cos(a) * radius, cy + (float) Math.sin(a) * radius, width / 2f, colour);
+            }
+        }
+
+        void rect(float x, float y, float w, float h, float radius, float width, int colour) {
+            line(x + radius, y, x + w - radius, y, width, colour);
+            line(x + radius, y + h, x + w - radius, y + h, width, colour);
+            line(x, y + radius, x, y + h - radius, width, colour);
+            line(x + w, y + radius, x + w, y + h - radius, width, colour);
+            arc(x + radius, y + radius, radius, width, 180, 270, colour);
+            arc(x + w - radius, y + radius, radius, width, 270, 360, colour);
+            arc(x + w - radius, y + h - radius, radius, width, 0, 90, colour);
+            arc(x + radius, y + h - radius, radius, width, 90, 180, colour);
+        }
+
+        /** A closed outline through the points, given x,y pairs. */
+        void polygon(float width, int colour, float... points) {
+            for (int i = 0; i < points.length; i += 2) {
+                int j = (i + 2) % points.length;
+                line(points[i], points[i + 1], points[j], points[j + 1], width, colour);
+            }
+        }
+
+        /** A filled shape through the points, given x,y pairs, on the design grid. */
+        void fill(float... points) {
+            float minY = Float.MAX_VALUE;
+            float maxY = -Float.MAX_VALUE;
+            for (int i = 1; i < points.length; i += 2) {
+                minY = Math.min(minY, points[i]);
+                maxY = Math.max(maxY, points[i]);
+            }
+            int y0 = (int) Math.floor(originY + minY * scale);
+            int y1 = (int) Math.ceil(originY + maxY * scale);
+            for (int py = y0; py < y1; py++) {
+                float local = (py + 0.5f - originY) / scale;
+                float left = Float.MAX_VALUE;
+                float right = -Float.MAX_VALUE;
+                for (int i = 0; i < points.length; i += 2) {
+                    int j = (i + 2) % points.length;
+                    float ax = points[i];
+                    float ay = points[i + 1];
+                    float bx = points[j];
+                    float by = points[j + 1];
+                    if ((local >= Math.min(ay, by)) && (local <= Math.max(ay, by)) && ay != by) {
+                        float t = (local - ay) / (by - ay);
+                        float x = ax + (bx - ax) * t;
+                        left = Math.min(left, x);
+                        right = Math.max(right, x);
+                    }
+                }
+                if (left <= right) {
+                    int px0 = (int) Math.floor(originX + left * scale);
+                    int px1 = (int) Math.ceil(originX + right * scale);
+                    for (int px = px0; px < px1; px++) {
+                        context.fill(px, py, px + 1, py + 1, mono == 0 ? 0xFFFFFFFF : mono);
+                    }
+                }
+            }
         }
     }
 
