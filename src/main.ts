@@ -1813,120 +1813,112 @@ function settings(): HTMLElement {
 // --------------------------------------------------------------- profile
 
 function profile(): HTMLElement {
+  // He drew no Profile screen, so this one is composed from the tokens of the screens
+  // he did draw: the same cards, section titles, labels and values as Settings, and
+  // nothing here that the launcher cannot actually do.
   const main = el("main", "page page-profile");
-  const head = el("div", "page-head");
-  head.append(el("h1", "page-title", "Profile"), el("p", "page-sub", "The account AClient launches with"));
+  const head = el("div", "page-head set-head");
+  const titles = el("div", "page-titles");
+  titles.append(el("h1", "page-title", "Profile"),
+    el("p", "page-sub", "The account AClient launches with, and what it is wearing"));
+  head.append(titles);
 
-  const card = el("div", "profile-card");
-  const head2 = el("div", "profile-head");
-  head2.append(el("div", "account-head big"), el("div", "profile-name", state.account.name));
-  const rows: [string, string][] = [
-    ["Account type", state.account.kind === "microsoft" ? "Microsoft" : "Offline"],
-    ["Skin", state.skin ? "Your own skin, rendered on Home" : "Default figure · no PNG chosen yet"],
-    ["Capes", "From your cosmetics collection"],
-  ];
-  const list = el("div", "settings-list");
-  rows.forEach(([k, v]) => {
-    const row = el("div", "settings-row");
-    row.append(el("div", "settings-title", k), el("div", "settings-value", v));
-    if (k === "Skin") row.appendChild(skinPicker());
-    list.appendChild(row);
-  });
-  card.append(head2, list);
-
-  // What is equipped, read from the wardrobe itself, so the two never disagree.
-  const wornList = el("div", "settings-list");
-  const equipped = COSMETICS.filter(isWorn);
-  if (equipped.length) {
-    equipped.forEach((item) => {
-      const row = el("div", "settings-row");
-      row.append(el("div", "settings-title", item.name),
-        el("div", "settings-value", `${item.slot} · ${item.tier}`));
-      wornList.appendChild(row);
-    });
-  } else {
-    const row = el("div", "settings-row");
-    row.append(el("div", "settings-title", "Nothing equipped yet"),
-      el("div", "settings-value", "Open Cosmetics to pick"));
-    wornList.appendChild(row);
-  }
-
-  const instances = el("div", "settings-list");
-  const instanceRows: [string, string][] = state.instances.length
-    ? state.instances.map((i) => [i.name, `${i.version} · ${i.loader}`] as [string, string])
-    : [["No instance yet", "Create one from Home"]];
-  instanceRows.forEach(([k, v]) => {
-    const row = el("div", "settings-row");
-    row.append(el("div", "settings-title", k), el("div", "settings-value", v));
-    instances.appendChild(row);
-  });
-
-  const left = el("div", "settings-col");
-  left.append(el("h2", "col-title", "Account"), card, el("h2", "col-title", "Instances"), instances);
-  // Honest states: what the build does and does not have, in the same place the
-  // player would look for it, so the column is facts rather than empty floor.
-  const signIn = el("div", "settings-list");
-  [
-    ["Microsoft sign-in", state.account.kind === "microsoft" ? "Signed in" : "Dormant in this build"],
-    ["Offline accounts", "Work end to end: name, skin, launch"],
-    ["Needs", "A client id registered in Azure"],
-  ].forEach(([k, v]) => {
-    const row = el("div", "settings-row");
-    row.append(el("div", "settings-title", k), el("div", "settings-value", v));
-    signIn.appendChild(row);
-  });
-
-  const data = el("div", "settings-list");
-  [
-    ["Instances, mods, worlds", "Not set yet"],
-    ["Crash reports", "Read locally, never uploaded"],
-    ["Cosmetics", "Drawn by AClient, no account needed"],
-  ].forEach(([k, v]) => {
-    const row = el("div", "settings-row");
-    row.append(el("div", "settings-title", k), el("div", "settings-value", v));
-    data.appendChild(row);
-  });
-
-  const backupList = el("div", "settings-list");
-  if (state.backups.length) {
-    state.backups.slice(0, 4).forEach((backup) => {
-      const row = el("div", "settings-row");
-      const size = `${(backup.bytes / (1024 * 1024)).toFixed(1)} MB`;
-      row.append(el("div", "settings-title", backup.world),
-        el("div", "settings-value", size));
-      const restore = el("button", "button", "Restore");
-      interactive(restore, {
-        kind: "secondary",
-        label: `Restore ${backup.world}`,
-        onActivate: () => {
-          const instance = state.instances[0];
-          if (!instance) return;
-          restore.textContent = "Restoring…";
-          api
-            .restoreBackup(instance.id, backup.id)
-            .then((message) => { restore.textContent = message; })
-            .catch((error) => { restore.textContent = String(error instanceof Error ? error.message : error); });
-        },
+  const account = settingCard("Account");
+  const nameRow = el("div", "set-row");
+  const nameInput = el("input", "set-input set-name") as HTMLInputElement;
+  nameInput.value = state.account.name;
+  nameInput.setAttribute("aria-label", "Account name");
+  const useName = el("button", "button set-use", "Use this name");
+  interactive(useName, {
+    kind: "secondary",
+    label: "Use this name",
+    onActivate: () => {
+      const name = nameInput.value.trim();
+      if (!name) return;
+      if (!inTauri()) {
+        state.account = { ...state.account, name };
+        render();
+        return;
+      }
+      api.offlineAccount(name).then((who) => {
+        if (who) state.account = { name: who.name, kind: who.kind as "offline" | "microsoft" };
+        render();
+      }).catch((error) => {
+        nameInput.value = String(error instanceof Error ? error.message : error);
       });
-      row.append(restore);
-      backupList.appendChild(row);
+    },
+  });
+  nameRow.append(el("span", "set-label", "Name"), nameInput, useName);
+  const typeRow = el("div", "set-row");
+  typeRow.append(el("span", "set-label", "Type"),
+    el("span", "set-value", state.account.kind === "microsoft" ? "Microsoft account" : "Offline account"));
+  account.append(nameRow, typeRow,
+    el("p", "set-hint", state.account.kind === "microsoft"
+      ? "Signed in with Microsoft. Launches use this account's own name and skin."
+      : "Offline accounts work end to end: name, skin and launch. Microsoft sign-in needs a client id registered in Azure, which this build does not ship."));
+
+  const skin = settingCard("Skin");
+  const skinRow = el("div", "set-row");
+  skinRow.append(el("span", "set-label", state.skin ? "Your own PNG, worn by the figure" : "No PNG chosen yet"),
+    skinPicker());
+  skin.append(skinRow);
+
+  const equipped = settingCard("Equipped");
+  const worn = COSMETICS.filter(isWorn);
+  if (worn.length) {
+    worn.forEach((item) => {
+      const row = el("div", "set-row");
+      row.append(el("span", "set-value", item.name), el("span", "set-note", `${item.slot} \u00b7 ${item.tier}`));
+      equipped.append(row);
     });
   } else {
-    const row = el("div", "settings-row");
-    row.append(el("div", "settings-title", "No backup yet"),
-      el("div", "settings-value", "AClient copies the world before each launch"));
-    backupList.appendChild(row);
+    const row = el("div", "set-row");
+    row.append(el("span", "set-label", "Nothing equipped yet"), el("span", "set-note", "Open Cosmetics to pick"));
+    equipped.append(row);
   }
 
-  const right = el("div", "settings-col");
-  right.append(el("h2", "col-title", "World backups"), backupList,
-    el("h2", "col-title", "Equipped"), wornList,
-    el("h2", "col-title", "Sign-in"), signIn,
-    el("h2", "col-title", "Your data"), data);
+  const instances = settingCard("Instances");
+  if (state.instances.length) {
+    state.instances.slice(0, 6).forEach((instance) => {
+      const row = el("div", "set-row");
+      row.append(el("span", "set-value", instance.name),
+        el("span", "set-note", `${instance.version} \u00b7 ${instance.loader || "vanilla"}`));
+      instances.append(row);
+    });
+  } else {
+    const row = el("div", "set-row");
+    row.append(el("span", "set-label", "No instance yet"), el("span", "set-note", "Create one from Home"));
+    instances.append(row);
+  }
 
-  const grid = el("div", "settings-grid");
+  const signIn = settingCard("Microsoft sign-in");
+  [
+    ["State", "Dormant in this build"],
+    ["What it needs", "A client id registered in Azure"],
+  ].forEach(([key, value]) => {
+    const row = el("div", "set-row");
+    row.append(el("span", "set-label", key), el("span", "set-value", value));
+    signIn.append(row);
+  });
+  signIn.append(el("p", "set-hint", "Until then an offline account works end to end: name, skin and launch."));
+
+  const backups = settingCard("World backups");
+  const backupRow = el("div", "set-row");
+  backupRow.append(
+    el("span", "set-value", state.backups.length
+      ? `${state.backups.length} backup${state.backups.length === 1 ? "" : "s"}`
+      : "None yet"),
+    el("span", "set-note", "AClient copies the world before every launch"));
+  backups.append(backupRow);
+
+  const left = el("div", "profile-col");
+  left.append(account, skin, instances);
+  const right = el("div", "profile-col");
+  right.append(equipped, backups, signIn);
+  const grid = el("div", "profile-grid");
   grid.append(left, right);
-  main.append(head, grid, foldFade(true));
+
+  main.append(head, grid);
   return main;
 }
 
