@@ -1837,8 +1837,8 @@ body:not(.selftest) .stage-status { max-width: 560px; }
 }
 
 /* profile: his tokens, no reference drawn for this screen */
-.profile-grid { display: grid; grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr); gap: 12px; align-items: start; }
-.profile-col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.profile-grid { display: grid; grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr); gap: 10px; align-items: start; }
+.profile-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .set-name { flex: 1; min-width: 0; }
 .set-card .character { min-height: 0; margin-left: auto; padding: 0; }
 .set-card .set-row > .set-value { white-space: normal; }
