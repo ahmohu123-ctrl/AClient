@@ -785,8 +785,8 @@ body {
   margin-top: 8px;
   position: sticky;
   bottom: 0;
-  background: linear-gradient(180deg, rgba(10, 17, 25, 0), rgba(10, 17, 25, 0.94) 42%);
-  padding-top: 8px;
+  background: linear-gradient(180deg, rgba(10, 17, 25, 0), rgba(10, 17, 25, 0.98) 34%);
+  padding-top: 10px;
 }
 
 .mod-card {
@@ -985,6 +985,11 @@ body {
 .page-head-fill .account { position: static; }
 
 .page-mods .toolbar { margin-bottom: 12px; gap: 14px; }
+.page-mods {
+  background-image:
+    linear-gradient(180deg, rgba(8, 14, 22, 0.70), rgba(6, 10, 16, 0.86)),
+    var(--stage-image, none);
+}
 .page-mods .search { flex: 0 1 340px; height: 36px; border-radius: 10px; }
 
 .add-mod {
@@ -1032,28 +1037,28 @@ body {
   /* rows are as tall as their cards: a fixed 1fr row let a card overflow above and
      below it, so the first and last rows were clipped by the scroll box */
   grid-auto-rows: auto;
-  gap: 14px;
+  gap: 9px;
   align-content: start;
   overflow-y: auto;
 }
 
 .mod-card {
   display: grid;
-  grid-template-columns: 42px 1fr auto;
+  grid-template-columns: 40px 1fr auto;
   align-items: center;
-  gap: 12px;
-  padding: 10px 12px;
+  gap: 11px;
+  padding: 8px 11px;
   border-radius: 12px;
   background: rgba(18, 25, 36, 0.82);
   border: 1px solid rgba(255, 255, 255, 0.07);
 }
 
-.mod-icon { width: 42px; height: 42px; border-radius: 9px; object-fit: cover; background: #16202c; }
-.mod-body { min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.mod-icon { width: 40px; height: 40px; border-radius: 9px; object-fit: cover; background: #16202c; }
+.mod-body { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .mod-title-row { display: flex; align-items: baseline; gap: 8px; }
 .mod-title { font-size: 14px; font-weight: 700; }
 .mod-version { font-size: 11.5px; color: #8d9bab; }
-.mod-desc { font-size: 12px; line-height: 1.4; color: #8b98a6;
+.mod-desc { font-size: 11.5px; line-height: 1.35; color: #8b98a6;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 
 .mod-controls { display: flex; align-items: center; gap: 10px; }
@@ -1097,6 +1102,33 @@ body {
   overflow: hidden;
 }
 .mod-chips { display: flex; gap: 6px; margin: 5px 0 4px; }
+
+/* His card line is plain text, not pills: "v0.5.8 • Performance" under the title */
+.mod-meta {
+  display: flex; align-items: baseline; gap: 0;
+  margin: 1px 0 3px;
+  font-size: 11.5px; color: #8d9bab; letter-spacing: 0.01em;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.mod-meta-cat { color: #9fb0c4; flex: none; }
+.mod-meta-version { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+/* his footer's check runs a real comparison; the answer sits beside it */
+.footer-check {
+  margin-left: auto;
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 26px; padding: 0 11px;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  background: rgba(255, 255, 255, 0.04);
+  color: #cfe6ee; font-size: 11.5px; font-weight: 600; cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+.footer-check:hover { background: rgba(87, 247, 249, 0.12); border-color: rgba(87, 247, 249, 0.38); color: #eafcff; }
+.footer-check:active { transform: translateY(1px); }
+.footer-check:focus-visible { outline: 2px solid #57f7f9; outline-offset: 2px; }
+.footer-answer { font-size: 11.5px; color: #7fd6c4; margin-left: 8px; }
+.footer-answer.bad { color: #ff9b9b; }
 .mod-chip {
   font-size: 10.5px; letter-spacing: 0.02em; padding: 2px 7px; border-radius: 6px;
   color: #9fb0c4; background: rgba(255, 255, 255, 0.06);
@@ -1104,7 +1136,12 @@ body {
 }
 
 /* a row that runs past the fold reads as "more below" rather than as a clipped card */
-.mod-grid { padding-right: 4px; scrollbar-width: thin; }
+.mod-grid {
+  padding-right: 4px;
+  scrollbar-width: thin;
+  /* a list longer than the window fades into the footer instead of slicing a card */
+  mask-image: linear-gradient(180deg, #000 calc(100% - 30px), transparent 100%);
+}
 
 /* Mods owns the whole window: no right rail, so the shell loses its third column */
 .shell-wide { grid-template-columns: var(--sidebar-width) 1fr; }

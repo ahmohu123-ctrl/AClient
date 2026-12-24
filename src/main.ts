@@ -463,13 +463,26 @@ function modCard(mod: ModHit): HTMLElement {
   icon.loading = "lazy";
 
   const body = el("div", "mod-body");
-  const chipLine = el("div", "mod-chips");
-  // His cards lead with the mod's own classification and then the version it is for:
-  // the category comes from Modrinth's answer for this project, the version from the
-  // pill. Nothing here is a label we made up.
-  const category = (mod.categories ?? []).find((name) => name !== "fabric" && name !== "forge" && name !== "neoforge");
-  if (category) chipLine.append(el("span", "mod-chip", category.replace(/^./, (c) => c.toUpperCase())));
-  chipLine.append(el("span", "mod-chip", state.selectedVersion));
+  const chipLine = el("div", "mod-meta");
+  // His chip line is the mod's own version and its category: "v0.5.8 • Performance".
+  // The version is Modrinth's newest release for the project, fetched for this card;
+  // until that answer is in, the chip shows the category alone rather than a guess.
+  const loaders = new Set(["fabric", "forge", "neoforge", "quilt", "liteloader", "rift", "modloader"]);
+  const category = (mod.categories ?? []).find((name) => !loaders.has(name));
+  const versionChip = el("span", "mod-meta-version", "");
+  chipLine.append(versionChip);
+  const categoryChip = el("span", "mod-meta-cat", category ? category.replace(/^./, (c) => c.toUpperCase()) : "Mod");
+  chipLine.append(categoryChip);
+  void modrinth(`https://api.modrinth.com/v2/project/${mod.project_id}/version?limit=1`).then((versions) => {
+    const newest = Array.isArray(versions) ? versions[0] : null;
+    if (newest?.version_number) {
+      // Modrinth's version string can carry build metadata after a "+" (the game
+      // version it was built for); his line shows the mod's own version, so that
+      // part goes, and the loader/version moves to the footer where it belongs.
+      const own = String(newest.version_number).split("+")[0];
+      versionChip.textContent = `${/^\d/.test(own) ? "v" : ""}${own} • `;
+    }
+  });
   body.append(el("div", "mod-title", mod.title), chipLine,
     el("div", "mod-desc", summarise(mod.description || "")));
 
@@ -591,7 +604,12 @@ function mods(): HTMLElement {
   // grid that fills the window - cards wide and short, no dead space at the sides or
   // the bottom.
   const main = el("main", "page page-fill page-mods");
-  if (state.screenshot) main.style.setProperty("--stage-image", `url(${state.screenshot})`);
+  // Same treatment as Home: the live game frame when there is one, and the capture
+  // from our own demo world behind the cards when there is not. Never flat black.
+  main.style.setProperty(
+    "--stage-image",
+    state.screenshot && state.screenshot !== stageArt ? `url(${state.screenshot})` : `url("./art/world-1.jpg")`,
+  );
 
   const head = el("div", "page-head page-head-fill");
   const titles = el("div", "page-titles");
@@ -626,6 +644,47 @@ function mods(): HTMLElement {
   const grid = el("div", "mod-grid");
   const footer = el("div", "page-footer");
 
+
+  // His footer: the number active, the loader and version, and a Check for Updates
+  // that runs the same comparison the rail uses, so the answer is a real one.
+  const paintFooter = (foot: HTMLElement, shown: number) => {
+    foot.innerHTML = "";
+    const check = el("button", "footer-check", "⟳  Check for Updates");
+    const answer = el("span", "footer-answer", "");
+    interactive(check, {
+      kind: "secondary",
+      label: "Check for updates",
+      onActivate: () => {
+        answer.textContent = "Checking…";
+        answer.classList.remove("bad");
+        void (async () => {
+          if (!inTauri()) {
+            answer.textContent = "the Rust side is not running in this window, so nothing can be checked here";
+            answer.classList.add("bad");
+            return;
+          }
+          try {
+            const updates = (await api.modUpdates()) ?? [];
+            answer.textContent = updates.length === 0
+              ? "everything is up to date"
+              : `${updates.length} update${updates.length === 1 ? "" : "s"} available`;
+          } catch (error) {
+            answer.textContent = error instanceof Error ? error.message : String(error);
+            answer.classList.add("bad");
+          }
+        })();
+      },
+    });
+    foot.append(
+      el("span", "", `${shown} Mod${shown === 1 ? "" : "s"} Active`),
+      el("span", "sep", "•"),
+      el("span", "", `${loaderName()} ${state.selectedVersion}`),
+      el("span", "sep", "•"),
+      check,
+      answer,
+    );
+  };
+
   const fillBrowse = (target: HTMLElement, foot: HTMLElement) => {
     const q = search.value.trim().toLowerCase();
     target.innerHTML = "";
@@ -640,8 +699,7 @@ function mods(): HTMLElement {
         el("span", "", "Clear the search box to see the list again."));
       target.append(box);
     }
-    foot.append(el("span", "", `${shown.length} mod${shown.length === 1 ? "" : "s"} listed`),
-      el("span", "sep", "•"), el("span", "", `${loaderName()} ${state.selectedVersion}`));
+    paintFooter(foot, shown.length);
   };
   fillBrowse(grid, footer);
 
@@ -662,8 +720,7 @@ function mods(): HTMLElement {
         el("span", "", "The list comes from Modrinth when a chip is chosen; with no answer the grid stays empty rather than showing a list that is not real."));
       grid.append(box);
       footer.innerHTML = "";
-      footer.append(el("span", "", "No answer from Modrinth"),
-        el("span", "sep", "•"), el("span", "", `${loaderName()} ${state.selectedVersion}`));
+      paintFooter(footer, 0);
       return;
     }
     state.mods = data.hits;
