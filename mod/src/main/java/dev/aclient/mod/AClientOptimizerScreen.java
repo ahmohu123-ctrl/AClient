@@ -200,7 +200,7 @@ public class AClientOptimizerScreen extends Screen {
             case TOGGLE_CLOUDS:
                 return o.getCloudRenderMode().getValue() == CloudRenderMode.OFF;
             case TOGGLE_LIGHTING:
-                return !o.getAo().getValue();
+                return AClientLightCache.enabled();
             default:
                 return false;
         }
@@ -224,7 +224,9 @@ public class AClientOptimizerScreen extends Screen {
                 o.getCloudRenderMode().setValue(on ? CloudRenderMode.OFF : CloudRenderMode.FANCY);
                 break;
             case TOGGLE_LIGHTING:
-                o.getAo().setValue(!on);
+                // The dynamic lighting cache: the lightmap texture is kept while the
+                // light inputs are unchanged, and the panel reports the skips it made.
+                AClientLightCache.setEnabled(on);
                 break;
             default:
                 break;
