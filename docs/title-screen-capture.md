@@ -48,4 +48,9 @@ capture in this process, and the game is already drawing frames. The one new ris
 that the client is still tearing the world down when the shot is taken, which the log
 line settles.
 
-Status: implemented in the workflow, first run pending.
+Status: implemented in the workflow; the first run did not reach the title. The frame was
+the world, first person, hotbar and hearts, because the walk down the card used the arrow
+keys and this screen steps its selection with Tab: the card reads GLFW key 258, which is
+Tab, so seven arrow presses did nothing and Enter activated Resume, closing the card and
+putting the player back in the world. The step now sends seven tabs and repeats the walk
+once if the game's log does not show the world shutting down.
