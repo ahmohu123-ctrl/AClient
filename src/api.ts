@@ -71,6 +71,15 @@ export type CrashReport = {
   summary: string;
 };
 
+export type LaunchSession = {
+  id: string;
+  instance: string;
+  version: string;
+  loader: string;
+  started_at: string;
+  ended_at: string | null;
+};
+
 export type Backup = {
   id: string;
   world: string;
@@ -118,6 +127,8 @@ export const api = {
     callStrict<string>("presence_set", { details, stateText }),
   presenceClear: () => callStrict<void>("presence_clear"),
   traySet: (on: boolean) => callStrict<void>("tray_set", { on }),
+  playtime: () => call<{ seconds: number; sessions: number; longest: number }>("playtime_stats"),
+  recentLaunches: (limit: number) => call<LaunchSession[]>("recent_launches", { limit }),
   updateCheck: () => call<{ version: string; url: string } | null>("update_check"),
   javaCheck: (path: string) => callStrict<string>("java_check", { path }),
 

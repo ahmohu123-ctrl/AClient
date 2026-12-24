@@ -67,6 +67,18 @@ fn migrate(connection: &Connection) -> Result<()> {
         );
         CREATE UNIQUE INDEX IF NOT EXISTS accounts_active ON accounts(active) WHERE active = 1;
 
+        CREATE TABLE IF NOT EXISTS sessions (
+            id            TEXT PRIMARY KEY,
+            instance_id   TEXT NOT NULL,
+            instance      TEXT NOT NULL,
+            version       TEXT NOT NULL,
+            loader        TEXT NOT NULL,
+            started_at    TEXT NOT NULL,
+            ended_at      TEXT,
+            started_epoch INTEGER NOT NULL,
+            ended_epoch   INTEGER
+        );
+
         CREATE TABLE IF NOT EXISTS settings (
             key   TEXT PRIMARY KEY,
             value TEXT NOT NULL
@@ -190,4 +202,81 @@ pub fn set_setting(connection: &Connection, key: &str, value: &str) -> Result<()
         params![key, value],
     )?;
     Ok(())
+}
+
+/// One launch: what was started, when, and when it ended. The launcher writes these
+/// itself, so playtime and recent activity are read from real records rather than
+/// guessed at from the instance's last-played stamp.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Session {
+    pub id: String,
+    pub instance: String,
+    pub version: String,
+    pub loader: String,
+    pub started_at: String,
+    pub ended_at: Option<String>,
+}
+
+pub fn start_session(
+    connection: &Connection,
+    instance_id: &str,
+    instance: &str,
+    version: &str,
+    loader: &str,
+    started_at: &str,
+    started_epoch: i64,
+) -> Result<String> {
+    let id = uuid::Uuid::new_v4().to_string();
+    connection.execute(
+        "INSERT INTO sessions (id, instance_id, instance, version, loader, started_at, started_epoch)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+        params![id, instance_id, instance, version, loader, started_at, started_epoch],
+    )?;
+    Ok(id)
+}
+
+pub fn end_session(connection: &Connection, id: &str, ended_at: &str, ended_epoch: i64) -> Result<()> {
+    connection.execute(
+        "UPDATE sessions SET ended_at = ?2, ended_epoch = ?3 WHERE id = ?1",
+        params![id, ended_at, ended_epoch],
+    )?;
+    Ok(())
+}
+
+pub fn sessions_recent(connection: &Connection, limit: usize) -> Result<Vec<Session>> {
+    let mut statement = connection.prepare(
+        "SELECT id, instance, version, loader, started_at, ended_at
+         FROM sessions ORDER BY started_epoch DESC LIMIT ?1",
+    )?;
+    let rows = statement.query_map(params![limit as i64], |row| {
+        Ok(Session {
+            id: row.get(0)?,
+            instance: row.get(1)?,
+            version: row.get(2)?,
+            loader: row.get(3)?,
+            started_at: row.get(4)?,
+            ended_at: row.get(5)?,
+        })
+    })?;
+    let mut sessions = Vec::new();
+    for row in rows {
+        sessions.push(row?);
+    }
+    Ok(sessions)
+}
+
+/// Total played, number of finished sessions, and the longest one, in seconds.
+pub fn playtime(connection: &Connection) -> Result<(i64, i64, i64)> {
+    let mut statement = connection.prepare(
+        "SELECT COUNT(*),
+                COALESCE(SUM(ended_epoch - started_epoch), 0),
+                COALESCE(MAX(ended_epoch - started_epoch), 0)
+         FROM sessions WHERE ended_epoch IS NOT NULL AND ended_epoch > started_epoch",
+    )?;
+    let mut rows = statement.query([])?;
+    if let Some(row) = rows.next()? {
+        Ok((row.get(1)?, row.get(0)?, row.get(2)?))
+    } else {
+        Ok((0, 0, 0))
+    }
 }

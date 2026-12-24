@@ -188,6 +188,23 @@ fn tray_set(app: tauri::AppHandle, state: State<AppState>, on: bool) -> Result<(
     Ok(())
 }
 
+/// Playtime from the launcher's own launch records: total, session count and the
+/// longest single session, in seconds.
+#[tauri::command]
+fn playtime_stats(state: State<AppState>) -> Result<serde_json::Value, String> {
+    let connection = connection(&state)?;
+    let (seconds, sessions, longest) = db::playtime(&connection).map_err(|error| error.to_string())?;
+    Ok(serde_json::json!({ "seconds": seconds, "sessions": sessions, "longest": longest }))
+}
+
+/// The last few launches, newest first.
+#[tauri::command]
+fn recent_launches(state: State<AppState>, limit: usize) -> Result<serde_json::Value, String> {
+    let connection = connection(&state)?;
+    let sessions = db::sessions_recent(&connection, limit.min(20)).map_err(|error| error.to_string())?;
+    serde_json::to_value(sessions).map_err(|error| error.to_string())
+}
+
 /// Post what the player is doing to Discord. The connection is kept in the app
 /// state: Discord clears the activity as soon as the socket closes.
 #[tauri::command]
@@ -379,42 +396,60 @@ fn instance_launch(
     db::mark_played(&connection, &instance.id, &Utc::now().to_rfc3339())
         .map_err(|error| error.to_string())?;
 
+    // The launch record: playtime and recent activity are read from these rows, so
+    // they are written when the game starts and closed when its process ends.
+    let started = Utc::now();
+    let session = db::start_session(
+        &connection,
+        &instance.id,
+        &instance.name,
+        &instance.version,
+        &instance.loader,
+        &started.to_rfc3339(),
+        started.timestamp(),
+    )
+    .map_err(|error| error.to_string())?;
+
     // "Close launcher when game starts" is a setting the player can turn on, so it
     // has to do what it says: the window goes away once Java is running.
     if db::get_setting(&connection, "close_on_launch").ok().flatten().as_deref() == Some("1") {
         let _ = window.hide();
     }
 
-    // Discord presence, only when the player turned it on, and taken down the moment
-    // the game's process ends.
+    // Discord presence, only when the player turned it on.
     if db::get_setting(&connection, "discord_rpc").ok().flatten().as_deref() == Some("1")
         && !DISCORD_CLIENT_ID.is_empty()
     {
         let details = format!("{} {}", instance.name, instance.version);
         let state_text = format!("{} · {}", instance.loader, instance.version);
-        let started = {
-            let mut slot = state.presence.lock().map_err(|error| error.to_string())?;
+        if let Ok(mut slot) = state.presence.lock() {
             if slot.is_none() {
                 *slot = presence::connect(DISCORD_CLIENT_ID).ok();
             }
-            match slot.as_mut() {
-                Some(client) => client.set_activity(&details, &state_text).is_ok(),
-                None => false,
+            if let Some(client) = slot.as_mut() {
+                let _ = client.set_activity(&details, &state_text);
             }
-        };
-        if started {
-            let handle = app.clone();
-            std::thread::spawn(move || {
-                let _ = child.wait();
-                if let Some(state) = handle.try_state::<AppState>() {
-                    if let Ok(mut slot) = state.presence.lock() {
-                        if let Some(mut client) = slot.take() {
-                            let _ = client.clear();
-                        }
+        }
+    }
+
+    // One watcher for the life of the game: it closes the launch record and takes
+    // the presence down when the process ends.
+    {
+        let handle = app.clone();
+        std::thread::spawn(move || {
+            let _ = child.wait();
+            if let Some(state) = handle.try_state::<AppState>() {
+                if let Ok(connection) = state.connection.lock() {
+                    let ended = Utc::now();
+                    let _ = db::end_session(&connection, &session, &ended.to_rfc3339(), ended.timestamp());
+                }
+                if let Ok(mut slot) = state.presence.lock() {
+                    if let Some(mut client) = slot.take() {
+                        let _ = client.clear();
                     }
                 }
-            });
-        }
+            }
+        });
     }
 
     Ok(serde_json::json!({
@@ -541,6 +576,8 @@ pub fn run() {
             presence_set,
             presence_clear,
             tray_set,
+            playtime_stats,
+            recent_launches,
             update_check,
             java_check,
             crash_latest,

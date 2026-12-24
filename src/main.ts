@@ -55,6 +55,9 @@ const state = {
   screen: "Home" as Screen,
   // A newer AClient release, when the check is on and one exists. Null otherwise.
   update: null as { version: string; url: string } | null,
+  // Playtime and the last launches, read from the launcher's own launch records.
+  playtime: { seconds: 0, sessions: 0, longest: 0 },
+  recent: [] as import("./api").LaunchSession[],
   account: { name: "Player", kind: "offline" as "offline" | "microsoft" },
   // The hero artwork. This is AClient's own drawing, bundled with the app so the
   // packaged build never opens on a flat gradient. When the player has screenshots
@@ -166,6 +169,15 @@ async function load() {
 
   // "Automatic client updates" means the launcher asks GitHub for its own newest
   // release on start; when the switch is off, nothing is asked.
+  if (inTauri()) {
+    const [stats, recent] = await Promise.all([
+      api.playtime().catch(() => null),
+      api.recentLaunches(4).catch(() => null),
+    ]);
+    if (stats) state.playtime = stats;
+    if (recent) state.recent = recent;
+  }
+
   if (inTauri() && state.settings.auto_update === "1") {
     void api.updateCheck().then((release) => {
       state.update = release ?? null;
@@ -1812,6 +1824,23 @@ function settings(): HTMLElement {
 
 // --------------------------------------------------------------- profile
 
+/// A moment as a person would say it: "Today 14:20", "Dec 23 09:14".
+function when(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  const time = date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  const today = new Date();
+  if (date.toDateString() === today.toDateString()) return `Today ${time}`;
+  return `${date.toLocaleDateString([], { month: "short", day: "numeric" })} ${time}`;
+}
+
+function sizeOf(bytes: number): string {
+  if (bytes >= 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024 * 1024)).toFixed(1)} GB`;
+  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  if (bytes >= 1024) return `${Math.round(bytes / 1024)} KB`;
+  return `${bytes} B`;
+}
+
 function profile(): HTMLElement {
   // He drew no Profile screen, so this one is composed from the tokens of the screens
   // he did draw: the same cards, section titles, labels and values as Settings, and
@@ -1902,19 +1931,63 @@ function profile(): HTMLElement {
   });
   signIn.append(el("p", "set-hint", "Until then an offline account works end to end: name, skin and launch."));
 
+  // Playtime, the last launches and the newest backups all come from records the
+  // launcher wrote itself: no estimate, no filler.
+  const playtime = settingCard("Playtime");
+  const hours = state.playtime.seconds / 3600;
+  const total = state.playtime.seconds > 0
+    ? (hours >= 1 ? `${hours.toFixed(1)} hours` : `${Math.round(state.playtime.seconds / 60)} minutes`)
+    : "No time recorded yet";
+  const played = el("div", "set-row");
+  played.append(el("span", "set-label", "Total played"), el("span", "set-value", total));
+  const sessions = el("div", "set-row");
+  sessions.append(el("span", "set-label", "Sessions"),
+    el("span", "set-value", state.playtime.sessions ? String(state.playtime.sessions) : "None yet"));
+  const longest = el("div", "set-row");
+  longest.append(el("span", "set-label", "Longest session"),
+    el("span", "set-value", state.playtime.longest > 0
+      ? `${Math.round(state.playtime.longest / 60)} minutes`
+      : "None yet"));
+  playtime.append(played, sessions, longest);
+
+  const recentCard = settingCard("Recent activity");
+  if (state.recent.length) {
+    state.recent.slice(0, 3).forEach((entry) => {
+      const row = el("div", "set-row set-row-tall");
+      const text = el("div", "set-stack");
+      text.append(
+        el("span", "set-value", entry.instance),
+        el("span", "set-note", `${entry.version} \u00b7 ${entry.loader || "vanilla"} \u00b7 ${when(entry.started_at)}`),
+      );
+      row.append(text);
+      recentCard.append(row);
+    });
+  } else {
+    const row = el("div", "set-row");
+    row.append(el("span", "set-label", "No launches recorded yet"),
+      el("span", "set-note", "Play records the first one"));
+    recentCard.append(row);
+  }
+
   const backups = settingCard("World backups");
-  const backupRow = el("div", "set-row");
-  backupRow.append(
-    el("span", "set-value", state.backups.length
-      ? `${state.backups.length} backup${state.backups.length === 1 ? "" : "s"}`
-      : "None yet"),
-    el("span", "set-note", "AClient copies the world before every launch"));
-  backups.append(backupRow);
+  if (state.backups.length) {
+    state.backups.slice(0, 3).forEach((backup) => {
+      const row = el("div", "set-row");
+      row.append(el("span", "set-value", backup.world),
+        el("span", "set-note", `${when(backup.created)} \u00b7 ${sizeOf(backup.bytes)}`));
+      backups.append(row);
+    });
+  } else {
+    const row = el("div", "set-row");
+    row.append(el("span", "set-label", "None yet"),
+      el("span", "set-note", "AClient copies the world before every launch"));
+    backups.append(row);
+  }
 
   const left = el("div", "profile-col");
-  left.append(account, skin, instances);
+  left.append(account, playtime, recentCard, instances);
   const right = el("div", "profile-col");
-  right.append(equipped, backups, signIn);
+  right.append(skin, backups, equipped, signIn);
   const grid = el("div", "profile-grid");
   grid.append(left, right);
 
