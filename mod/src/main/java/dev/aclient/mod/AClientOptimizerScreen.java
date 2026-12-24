@@ -450,31 +450,36 @@ public class AClientOptimizerScreen extends Screen {
         sampleFps();
         int shown = fpsAfter > 0 ? fpsAfter : MinecraftClient.getInstance().getCurrentFps();
 
-        // The gauge: a quarter arc whose sweep is the frame rate against 60, the number
-        // beside it drawn at the wordmark's size because on his card it is the loudest
-        // thing in the panel.
-        AClientStyle.gauge(context, x + 12, y + 8, 18, Math.min(1f, shown / 60f));
+        // His card: the gauge on the left with its needle, the boost line to the right of
+        // it, and the current frame rate under that. There is no number inside the gauge
+        // in his drawing - the numbers live in the line, the after figure in his green.
+        AClientStyle.speedo(context, x + 9, y + 7, 24, Math.min(1f, shown / 60f));
 
-        AClientStyle.uiBigText(context, this.textRenderer, String.valueOf(shown), x + 38, y + 6,
-                AClientStyle.ACCENT_BRIGHT);
-        AClientStyle.uiText(context, this.textRenderer, "FPS", x + 38 + AClientStyle.uiBigWidth(this.textRenderer, String.valueOf(shown)) + 4,
-                y + 16, AClientStyle.MUTED);
-
-        String line;
-        if (fpsAfter > 0 && fpsBefore > 0) {
+        int textX = x + 42;
+        int textW = w - 42 - 8;
+        boolean measured = fpsAfter > 0 && fpsBefore > 0;
+        if (measured) {
             int delta = fpsAfter - fpsBefore;
-            String percent = (delta >= 0 ? "  +" : "  ") + Math.round(100.0F * delta / fpsBefore) + "%";
-            line = "FPS BOOST: " + fpsBefore + " \u2192 " + fpsAfter + " (" + percent.trim() + ")";
-        } else if (appliedAt > 0L) {
-            line = "measuring the new frame rate\u2026";
+            String percent = (delta >= 0 ? "+" : "") + Math.round(100.0F * delta / fpsBefore) + "%";
+            String head = "FPS BOOST: " + fpsBefore + " \u2192 ";
+            String tail = fpsAfter + " FPS (" + percent + ")";
+            AClientStyle.uiText(context, this.textRenderer, head, textX, y + 9, AClientStyle.TEXT);
+            int headW = AClientStyle.uiWidth(this.textRenderer, head);
+            AClientStyle.uiText(context, this.textRenderer, tail, textX + headW, y + 9, AClientStyle.GREEN);
         } else {
-            line = "apply a preset to compare before and after";
+            AClientStyle.uiText(context, this.textRenderer,
+                    appliedAt > 0L ? "measuring the new frame rate\u2026" : "apply a preset to compare before and after",
+                    textX, y + 9, AClientStyle.TEXT);
         }
-        AClientStyle.uiText(context, this.textRenderer, line, x + 84, y + 10, AClientStyle.TEXT);
         int spread = variation();
+        String note = "Current: " + shown + " FPS";
+        if (spread >= 0) {
+            note += " \u00b7 varied " + spread + "% over the last samples";
+        }
         AClientStyle.uiText(context, this.textRenderer,
-                spread < 0 ? "frame rate variation: measuring" : "frame rate varied " + spread + "% over the last samples",
-                x + 84, y + 20, AClientStyle.MUTED);
+                AClientStyle.uiWidth(this.textRenderer, note) > textW
+                        ? "Current: " + shown + " FPS" : note,
+                textX, y + 21, AClientStyle.MUTED);
     }
 
     private void drawSegmented(DrawContext context) {
@@ -502,14 +507,15 @@ public class AClientOptimizerScreen extends Screen {
             boolean chosen = item.index == preset;
             boolean focused = i == focus;
             if (chosen) {
-                AClientStyle.rounded(context, item.x, item.y, item.w, item.h, 6, 0x3329C9DF);
-                AClientStyle.border(context, item.x, item.y, item.w, item.h, 6, AClientStyle.ACCENT);
+                // His chosen preset is his green with white lettering, not an accent tint.
+                AClientStyle.rounded(context, item.x, item.y, item.w, item.h, 6, 0xFF0F4A31);
+                AClientStyle.border(context, item.x, item.y, item.w, item.h, 6, 0xFF3CE58B);
             } else if (focused) {
                 AClientStyle.border(context, item.x, item.y, item.w, item.h, 6, 0x8829C9DF);
             }
             AClientStyle.centred(context, this.textRenderer, PRESET_NAMES[item.index],
                     item.x, item.w, item.y + (item.h - 8) / 2,
-                    chosen ? AClientStyle.ACCENT_BRIGHT : AClientStyle.SOFT);
+                    chosen ? 0xFFFFFFFF : AClientStyle.SOFT);
         }
     }
 

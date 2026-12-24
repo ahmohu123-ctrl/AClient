@@ -216,6 +216,34 @@ public final class AClientStyle {
     }
 
     /** A gauge: an arc filled to `share`, drawn in the accent gradient. */
+    /**
+     * His frame-rate gauge: an upper half arc with a needle, the swept part bright and
+     * the rest dim. Drawn from the same numbers at any size, so it holds up small.
+     */
+    public static void speedo(DrawContext context, int x, int y, int size, float share) {
+        int cx = x + size / 2;
+        int cy = y + size / 2 + 1;
+        int radius = size / 2;
+        float clamped = Math.max(0f, Math.min(1f, share));
+        for (int degrees = 180; degrees >= 0; degrees--) {
+            double radians = Math.toRadians(degrees);
+            boolean swept = (180 - degrees) / 180f <= clamped;
+            for (int thickness = 0; thickness < 2; thickness++) {
+                int r = radius - thickness;
+                int px = cx + (int) Math.round(r * Math.cos(radians));
+                int py = cy - (int) Math.round(r * Math.sin(radians));
+                context.fill(px, py, px + 1, py + 1, swept ? ACCENT_BRIGHT : 0x33FFFFFF);
+            }
+        }
+        double needle = Math.toRadians(180 - 180 * clamped);
+        for (int step = 0; step <= radius - 2; step++) {
+            int px = cx + (int) Math.round(step * Math.cos(needle));
+            int py = cy - (int) Math.round(step * Math.sin(needle));
+            context.fill(px, py, px + 1, py + 1, ACCENT);
+        }
+        context.fill(cx - 1, cy - 1, cx + 1, cy + 1, ACCENT_BRIGHT);
+    }
+
     public static void gauge(DrawContext context, int x, int y, int size, float share) {
         int cx = x + size / 2;
         int cy = y + size / 2;
@@ -368,12 +396,12 @@ public final class AClientStyle {
         Pen pen = new Pen(context, x, y, size / 20f, colour);
         switch (kind) {
             case ICON_PLAY -> play(pen);
-            case ICON_GEAR -> gear(pen, 10, 10, 6.0f, 2.5f, 7.6f, pen.ink(0xFF35C6F4));
+            case ICON_GEAR -> gear(pen, 10, 10, 7.6f, 5.7f, 8, 2.4f, 1.6f, pen.ink(0xFF35C6F4));
             case ICON_BOLT -> bolt(pen, pen.ink(0xFF3CE58B));
             case ICON_SLIDERS -> sliders(pen, pen.ink(0xFF9A8BF8), pen.ink(0xFF6FA8FF));
             case ICON_MODS -> {
                 puzzle(pen, pen.ink(0xFF6C9BF8));
-                gear(pen, 14.2f, 13.6f, 3.2f, 1.3f, 4.4f, pen.ink(0xFF9A6BF0));
+                gear(pen, 15.4f, 15f, 2.9f, 1.9f, 6, 1f, 1.4f, pen.ink(0xFF9A6BF0));
             }
             case ICON_GLOBE -> {
                 globe(pen, pen.ink(0xFF3FD2F0), pen.ink(0xFF8B6BF5));
@@ -389,15 +417,21 @@ public final class AClientStyle {
         pen.fill(new float[]{6.5f, 4.6f, 16f, 10f, 6.5f, 15.4f});
     }
 
-    /** A cog: the ring, eight teeth and the hollow centre. */
-    private static void gear(Pen pen, float cx, float cy, float ring, float hole, float teeth, int colour) {
-        pen.circle(cx, cy, ring, 1.3f, colour);
-        pen.circle(cx, cy, hole, 1.3f, colour);
-        for (int i = 0; i < 8; i++) {
-            double a = Math.PI * 2 * i / 8 + Math.PI / 8;
-            pen.line(cx + (float) Math.cos(a) * (ring - 0.4f), cy + (float) Math.sin(a) * (ring - 0.4f),
-                    cx + (float) Math.cos(a) * teeth, cy + (float) Math.sin(a) * teeth, 1.8f, colour);
+    /**
+     * A cog drawn as one toothed silhouette rather than a ring with spokes: at twenty
+     * pixels the spokes close up into a block, and a silhouette still reads as a cog.
+     */
+    private static void gear(Pen pen, float cx, float cy, float outer, float inner, int teeth, float hole, float width, int colour) {
+        int steps = teeth * 4;
+        float[] points = new float[steps * 2];
+        for (int i = 0; i < steps; i++) {
+            double angle = Math.PI * 2 * i / steps;
+            float radius = (i % 4) < 2 ? outer : inner;
+            points[i * 2] = cx + (float) Math.cos(angle) * radius;
+            points[i * 2 + 1] = cy + (float) Math.sin(angle) * radius;
         }
+        pen.polygon(width, colour, points);
+        pen.circle(cx, cy, hole, width, colour);
     }
 
     /** The optimizer's bolt, drawn as his outline. */
@@ -417,15 +451,13 @@ public final class AClientStyle {
 
     /** A puzzle piece with the bump on its right edge and the notch on its top. */
     private static void puzzle(Pen pen, int colour) {
-        pen.line(3.4f, 6.2f, 3.4f, 15.6f, 1.4f, colour);
-        pen.line(3.4f, 15.6f, 12.6f, 15.6f, 1.4f, colour);
-        pen.line(12.6f, 11.9f, 12.6f, 15.6f, 1.4f, colour);
-        pen.line(3.4f, 6.2f, 6.7f, 6.2f, 1.4f, colour);
-        pen.line(9.9f, 6.2f, 12.6f, 6.2f, 1.4f, colour);
-        pen.arc(8.3f, 6.2f, 1.6f, 1.4f, 20, 160, colour);
-        pen.line(12.6f, 6.2f, 12.6f, 8.3f, 1.4f, colour);
-        pen.arc(12.6f, 10f, 1.7f, 1.4f, -90, 90, colour);
-        pen.line(12.6f, 11.7f, 12.6f, 11.9f, 1.4f, colour);
+        float w = 1.8f;
+        pen.line(3.5f, 7f, 3.5f, 15.5f, w, colour);
+        pen.line(3.5f, 15.5f, 12f, 15.5f, w, colour);
+        pen.line(12f, 15.5f, 12f, 7f, w, colour);
+        pen.line(12f, 7f, 9.9f, 7f, w, colour);
+        pen.arc(7.6f, 7f, 2.2f, w, 180, 360, colour);
+        pen.line(5.4f, 7f, 3.5f, 7f, w, colour);
     }
 
     /** A globe with a server rack in its lower right corner, his two-tone mark. */
