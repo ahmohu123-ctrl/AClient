@@ -673,6 +673,11 @@ jobs:
           path: |
             aclient-window*.png
             aclient-selftest.png
+            aclient-pause-menu.png
+            aclient-pause-rest.png
+            aclient-optimizer.png
+            aclient-optimizer-on.png
+            companion-latest.log
             aclient-crash.png
             aclient-profile-state.png
             aclient-launch.png

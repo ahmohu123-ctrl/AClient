@@ -291,8 +291,9 @@ public class AClientPauseScreen extends Screen {
             AClientStyle.gradientBar(context, x, y, w, h, AClientMetrics.ROW_RADIUS,
                     0xFF3CE58B, 0xFF2FAF72);
             AClientStyle.roundedBorder(context, x, y, w, h, AClientMetrics.ROW_RADIUS, 0xFF7CF3B4);
-            AClientStyle.icon(context, item.icon, x + 11, y + (h - 10) / 2, 0xFF06231A);
-            AClientStyle.uiText(context, this.textRenderer, item.label, x + 32, y + (h - 7) / 2, 0xFF06231A);
+            // His hovered row carries white lettering on the green, not dark lettering.
+            AClientStyle.icon(context, item.icon, x + 11, y + (h - 10) / 2, 0xFFF4FAFF);
+            AClientStyle.uiText(context, this.textRenderer, item.label, x + 32, y + (h - 7) / 2, 0xFFF4FAFF);
             return;
         }
 
