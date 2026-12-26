@@ -713,7 +713,9 @@ body {
     linear-gradient(180deg, #0b1420 0%, #0a1119 60%, #070c12 100%);
 }
 
-.page-head { display: flex; align-items: baseline; gap: 14px; margin-bottom: 16px; }
+/* The account chip is drawn as an overlay on the page, so every head keeps its lane
+   clear: without this the subtitle runs underneath the chip and is cut mid-word. */
+.page-head { display: flex; align-items: baseline; gap: 14px; margin-bottom: 16px; padding-right: 156px; }
 
 .page-title {
   margin: 0;

@@ -686,6 +686,17 @@ function fitRows(grid: HTMLElement, gap: number, minRow: number, card: string) {
   grid.style.gridAutoRows = `${(height - (rows - 1) * gap) / rows}px`;
 }
 
+/// The fit is only as good as the height it measured: a window that is maximised after
+/// the screen was drawn, or a font that lands a moment later, leaves the grid sized for
+/// the old box and the last row cut in half. So each grid is re-fitted whenever its own
+/// box changes, which covers both without a timer.
+function fitRowsOnResize(grid: HTMLElement, gap: number, minRow: number, card: string) {
+  fitRows(grid, gap, minRow, card);
+  if ((grid as HTMLElement & { aclientObserved?: boolean }).aclientObserved) return;
+  (grid as HTMLElement & { aclientObserved?: boolean }).aclientObserved = true;
+  new ResizeObserver(() => fitRows(grid, gap, minRow, card)).observe(grid);
+}
+
 function mods(): HTMLElement {
   // His Mods Manager (37727): the artwork runs edge to edge behind everything, the
   // title and account chip sit on it, then the search row, the filter chips, and a
@@ -807,7 +818,7 @@ function mods(): HTMLElement {
       target.append(box);
     }
     paintFooter(foot, shown.length);
-    requestAnimationFrame(() => fitRows(target, 9, 86, ".mod-card"));
+    requestAnimationFrame(() => fitRowsOnResize(target, 9, 86, ".mod-card"));
   };
   fillBrowse(grid, footer);
 
@@ -955,8 +966,14 @@ const FEATURED = [
 
 function servers(): HTMLElement {
   const main = el("main", "page");
-  const head = el("div", "page-head");
-  head.append(el("h1", "page-title", "Servers"), el("p", "page-sub", "AClient checks a server before you join: ping, version and loader"));
+  // The same head the Mods screen uses: the titles take the width they need and the
+  // account chip sits beside them. With the plain head the chip overlays the subtitle,
+  // which cut it off mid-word at "versi...".
+  const head = el("div", "page-head page-head-fill");
+  const titles = el("div", "page-titles");
+  titles.append(el("h1", "page-title", "Servers"),
+    el("p", "page-sub", "AClient checks a server before you join: ping, version and loader"));
+  head.append(titles);
 
   const toolbar = el("div", "toolbar");
   const input = el("input", "search") as HTMLInputElement;
@@ -1299,7 +1316,7 @@ function cosmetics(): HTMLElement {
     }
 
     if (equippedChip) equippedChip.textContent = `Equipped (${equipped.length})`;
-    requestAnimationFrame(() => fitRows(grid, 12, 214, ".cosmetic-card"));
+    requestAnimationFrame(() => fitRowsOnResize(grid, 12, 214, ".cosmetic-card"));
     footer.innerHTML = "";
     footer.append(
       el("span", "", `${equipped.length} / ${COSMETICS.length} Cosmetics Equipped`),
@@ -2385,9 +2402,9 @@ window.addEventListener("resize", () => {
   const page = document.querySelector<HTMLElement>(".page-settings, .page-profile");
   if (page) page.style.zoom = String(pageScale());
   const mods = document.querySelector<HTMLElement>(".mod-grid");
-  if (mods) fitRows(mods, 9, 86, ".mod-card");
+  if (mods) fitRowsOnResize(mods, 9, 86, ".mod-card");
   const cosmetics = document.querySelector<HTMLElement>(".cosmetic-grid");
-  if (cosmetics) fitRows(cosmetics, 12, 214, ".cosmetic-card");
+  if (cosmetics) fitRowsOnResize(cosmetics, 12, 214, ".cosmetic-card");
 });
 window.addEventListener("hashchange", () => {
   const next = screenFromHash();
