@@ -10,6 +10,7 @@
 // there is no real content there is an honest empty state.
 
 import stageArt from "./art/stage-default.svg?url";
+import worldArt from "./art/world-1.jpg?url";
 import { interactive, rovingGroup } from "./interaction";
 import { screenChange } from "./vfx";
 import { api, inTauri, type Instance } from "./api";
@@ -693,7 +694,10 @@ function mods(): HTMLElement {
   // from our own demo world behind the cards when there is not. Never flat black.
   main.style.setProperty(
     "--stage-image",
-    state.screenshot && state.screenshot !== stageArt ? `url(${state.screenshot})` : `url("./art/world-1.jpg")`,
+    // The artwork is imported, not written as a path: the bundler hashes the file into
+    // assets/, so a literal "./art/world-1.jpg" is a 404 in the packaged app and the
+    // stage fell back to a flat gradient while the dev preview looked right.
+    state.screenshot && state.screenshot !== stageArt ? `url(${state.screenshot})` : `url(${worldArt})`,
   );
 
   const head = el("div", "page-head page-head-fill");
@@ -773,8 +777,11 @@ function mods(): HTMLElement {
         })();
       },
     });
+    // "Active" is only true of the folder. This list is what Modrinth returned for the
+    // chosen chip, so it says how many are listed; the Installed view is the one that
+    // counts jars on disk and says how many are on.
     foot.append(
-      el("span", "", `${shown} Mod${shown === 1 ? "" : "s"} Active`),
+      el("span", "", `${shown} mod${shown === 1 ? "" : "s"} listed`),
       el("span", "sep", "•"),
       el("span", "", `${loaderName()} ${state.selectedVersion}`),
       el("span", "sep", "•"),
