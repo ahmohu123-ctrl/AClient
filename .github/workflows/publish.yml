@@ -1,0 +1,64 @@
+name: Publish installer
+
+# The installer is built by the Windows build job. This job only takes the newest one that
+# build produced and puts it on a release, so a download link can exist without waiting
+# for the screenshot steps of a full build. It runs when release.txt changes.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'release.txt'
+      - 'release-notes.md'
+      - '.github/workflows/publish.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Find the newest Windows build that succeeded
+        id: find
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          run_id=$(gh run list --workflow windows-build.yml --status success --limit 1 \
+                     --json databaseId,headSha --jq '.[0].databaseId')
+          sha=$(gh run view "$run_id" --json headSha --jq '.headSha')
+          echo "Using the installer from run $run_id (commit $sha)"
+          echo "run=$run_id" >> "$GITHUB_OUTPUT"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: aclient-installer
+          path: inst
+          run-id: ${{ steps.find.outputs.run }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publish it as a release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SHA: ${{ steps.find.outputs.sha }}
+        run: |
+          set -euo pipefail
+          tag=$(head -n 1 release.txt | tr -d '[:space:]')
+          ls -la inst
+          exe=$(find inst -name '*.exe' | head -n 1)
+          size=$(stat -c %s "$exe")
+          echo "Publishing $exe ($size bytes) as $tag from commit $SHA"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" "$exe" --clobber
+          else
+            gh release create "$tag" "$exe" \
+              --title "AClient 0.1.0 - Windows installer" \
+              --notes-file release-notes.md
+          fi
+          gh release view "$tag" --json url,assets \
+            --jq '"Release: " + .url + "  assets: " + ([.assets[] | .name + " " + (.size|tostring)] | join(", "))'
