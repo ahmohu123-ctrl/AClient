@@ -1,41 +1,58 @@
 package dev.aclient.mod;
 
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.Screen;
 
-import java.util.List;
-
-/** AClient's own two switches, and nothing that belongs to the game. */
-public class AClientSettingsScreen extends AClientPanelScreen {
+/**
+ * AClient's own switches, and the way through to what it has installed - in the pause
+ * card's style rather than the game's. Nothing here belongs to Minecraft itself: the
+ * game's own settings stay behind the Options row.
+ */
+public class AClientSettingsScreen extends AClientListScreen {
     public AClientSettingsScreen(Screen parent) {
         super(parent, "AClient Settings");
     }
 
     @Override
+    protected String title() {
+        return "ACLIENT SETTINGS";
+    }
+
+    @Override
     protected String subtitle() {
-        return "What AClient draws inside the game";
+        return "what AClient draws inside the game";
     }
 
     @Override
-    protected List<String> labels() {
-        return List.of(
-                "AClient title screen: " + (AClientConfig.titleScreen() ? "on" : "off"),
-                "AClient pause menu: " + (AClientConfig.pauseMenu() ? "on" : "off"),
-                "FPS and ping readout: " + (AClientConfig.readout() ? "on" : "off"));
+    protected void refresh() {
+        rows.clear();
+        rows.add(toggle("AClient title screen", AClientConfig::titleScreen, AClientConfig::setTitleScreen));
+        rows.add(toggle("AClient pause menu", AClientConfig::pauseMenu, AClientConfig::setPauseMenu));
+        rows.add(toggle("FPS and ping readout", AClientConfig::readout, AClientConfig::setReadout));
+        rows.add(new Row("Installed versions", "", AClientStyle.ICON_STACK, AClientStyle.SOFT,
+                () -> MinecraftClient.getInstance().setScreen(new AClientVersionsScreen(this))));
     }
 
-    @Override
-    protected void activate(int index) {
-        if (index == 0) {
-            AClientConfig.setTitleScreen(!AClientConfig.titleScreen());
-        } else if (index == 1) {
-            AClientConfig.setPauseMenu(!AClientConfig.pauseMenu());
-        } else if (index == 2) {
-            AClientConfig.setReadout(!AClientConfig.readout());
-        }
+    private interface Read {
+        boolean get();
+    }
+
+    private interface Write {
+        void set(boolean value);
+    }
+
+    private Row toggle(String label, Read read, Write write) {
+        boolean on = read.get();
+        return new Row(label, on ? "on" : "off", AClientStyle.ICON_GEAR,
+                on ? AClientStyle.GREEN : AClientStyle.MUTED, () -> {
+                    write.set(!read.get());
+                    refresh();
+                    note = label + " is " + (read.get() ? "on" : "off") + ".";
+                });
     }
 
     @Override
     protected String footer() {
-        return "Saved in config/aclient-companion.properties";
+        return "Saved in config/aclient-companion.properties.";
     }
 }

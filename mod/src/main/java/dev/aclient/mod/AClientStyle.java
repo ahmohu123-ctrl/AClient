@@ -412,11 +412,19 @@ public final class AClientStyle {
             }
             case ICON_TROPHY -> trophy(pen, pen.ink(0xFF9A6BF0), pen.ink(0xFF6F8BFA));
             case ICON_POWER -> logout(pen, pen.ink(0xFFE0576B));
+            case ICON_STACK -> stack(pen);
             default -> pen.line(2f, 10f, 18f, 10f, 1.4f, pen.ink(0xFF7D8B9C));
         }
     }
 
     /** A filled triangle, for the resume bar. */
+    /** The launcher's Versions mark: a plate over two chevrons. */
+    private static void stack(Pen pen) {
+        pen.fill(new float[]{10f, 2.6f, 18f, 7.2f, 10f, 11.8f, 2f, 7.2f});
+        pen.fill(new float[]{2.6f, 10.8f, 4.6f, 9.7f, 10f, 12.9f, 15.4f, 9.7f, 17.4f, 10.8f, 10f, 15.2f});
+        pen.fill(new float[]{2.6f, 15.2f, 4.6f, 14.1f, 10f, 17.3f, 15.4f, 14.1f, 17.4f, 15.2f, 10f, 19.6f});
+    }
+
     private static void play(Pen pen) {
         pen.fill(new float[]{5f, 2f, 17f, 10f, 5f, 18f});
     }
@@ -708,4 +716,6 @@ public final class AClientStyle {
     public static final int ICON_GLOBE = 5;
     public static final int ICON_TROPHY = 6;
     public static final int ICON_POWER = 7;
+    /** Three plates, the launcher's own Versions mark. */
+    public static final int ICON_STACK = 8;
 }

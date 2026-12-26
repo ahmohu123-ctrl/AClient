@@ -1,42 +1,109 @@
 package dev.aclient.mod;
 
-import net.fabricmc.loader.api.FabricLoader;
-import net.fabricmc.loader.api.ModContainer;
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.Screen;
 
+import java.awt.Desktop;
+import java.io.File;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 
-/** The mods that are really loaded in this game, by name and version. */
-public class AClientModsScreen extends AClientPanelScreen {
-    private final List<String> rows = new ArrayList<>();
+/**
+ * The jars that are really in this instance's mods folder, in the pause card's style.
+ *
+ * Each row is one jar. Enter or a click switches it off or back on, which is the
+ * launcher's own rule as well: a jar named .jar.disabled is skipped at start. The list
+ * is read from the folder every time it changes, so it can never show a mod that is not
+ * on the disk, and the row says which state it is in rather than implying one.
+ */
+public class AClientModsScreen extends AClientListScreen {
+    private File folder;
+    private int on;
 
     public AClientModsScreen(Screen parent) {
         super(parent, "Mods");
-        for (ModContainer mod : FabricLoader.getInstance().getAllMods()) {
-            String name = mod.getMetadata().getName();
-            String version = mod.getMetadata().getVersion().getFriendlyString();
-            rows.add(name + "  " + version);
-        }
+    }
+
+    @Override
+    protected String title() {
+        return "MOD LIBRARY";
     }
 
     @Override
     protected String subtitle() {
-        return rows.size() + " loaded";
+        return rows.isEmpty() ? "this instance's mods folder"
+                : on + " of " + (rows.size() - 1) + " switched on";
     }
 
     @Override
-    protected List<String> labels() {
-        return rows;
+    protected void refresh() {
+        rows.clear();
+        on = 0;
+        MinecraftClient client = MinecraftClient.getInstance();
+        folder = client == null || client.runDirectory == null ? null : new File(client.runDirectory, "mods");
+        File[] jars = folder == null ? null : folder.listFiles((dir, name) ->
+                name.endsWith(".jar") || name.endsWith(".jar.disabled"));
+        if (jars != null) {
+            Arrays.sort(jars, Comparator.comparing(File::getName, String.CASE_INSENSITIVE_ORDER));
+        }
+        if (jars != null) {
+            for (File jar : jars) {
+                boolean enabled = jar.getName().endsWith(".jar");
+                if (enabled) {
+                    on++;
+                }
+                String label = jar.getName().replace(".jar.disabled", "").replace(".jar", "");
+                rows.add(new Row(label, enabled ? "on" : "off", AClientStyle.ICON_MODS,
+                        enabled ? AClientStyle.GREEN : AClientStyle.MUTED, () -> switchJar(jar)));
+            }
+        }
+        if (jars == null || jars.length == 0) {
+            rows.add(new Row("No jars in this instance's mods folder", "", AClientStyle.ICON_MODS,
+                    AClientStyle.MUTED, null));
+        }
+        rows.add(new Row("Open the mods folder", "", AClientStyle.ICON_GEAR,
+                AClientStyle.SOFT, this::openFolder));
     }
 
-    @Override
-    protected void activate(int index) {
-        // The list is a list: there is nothing to do to a mod from here.
+    /** The launcher's own switch: the jar keeps its name and gains .disabled, or loses it. */
+    private void switchJar(File jar) {
+        boolean enabled = jar.getName().endsWith(".jar");
+        String name = jar.getName();
+        File target = new File(jar.getParentFile(), enabled ? name + ".disabled"
+                : name.substring(0, name.length() - ".disabled".length()));
+        if (!jar.renameTo(target)) {
+            note = "Could not rename " + name + ": the file is in use.";
+            return;
+        }
+        note = (enabled ? "Switched off " : "Switched on ") + name.replace(".jar", "")
+                + " - the game reads this at its next start.";
+        refresh();
+        if (selected >= rows.size()) {
+            selected = Math.max(0, rows.size() - 1);
+        }
+    }
+
+    private void openFolder() {
+        if (folder == null || !folder.isDirectory()) {
+            note = "This instance has no mods folder yet.";
+            return;
+        }
+        try {
+            if (!Desktop.isDesktopSupported()) {
+                note = "This machine cannot open a folder from the game.";
+                return;
+            }
+            Desktop.getDesktop().open(folder);
+            note = "Opened " + folder.getAbsolutePath();
+        } catch (Exception error) {
+            note = "Could not open the folder: " + error.getMessage();
+        }
     }
 
     @Override
     protected String footer() {
-        return "";
+        return "Enter switches a jar off or on; a .disabled jar is skipped at start.";
     }
 }

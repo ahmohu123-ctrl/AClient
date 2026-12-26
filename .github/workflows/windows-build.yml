@@ -656,6 +656,22 @@ jobs:
           [System.Windows.Forms.SendKeys]::SendWait("{ESC}")
           Start-Sleep -Seconds 3
 
+          # The in-game screens, driven by keyboard from the pause card: Tab reaches
+          # AClient Settings from Resume, and inside that card three more tabs reach
+          # Installed versions. Both are photographed where they open, in the world,
+          # without touching the world.
+          [System.Windows.Forms.SendKeys]::SendWait("{TAB}{ENTER}")
+          Start-Sleep -Seconds 3
+          & $shot "$PWD\aclient-ingame-settings.png"
+          for ($i = 0; $i -lt 3; $i++) { [System.Windows.Forms.SendKeys]::SendWait("{TAB}") }
+          [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
+          Start-Sleep -Seconds 3
+          & $shot "$PWD\aclient-ingame-versions.png"
+          [System.Windows.Forms.SendKeys]::SendWait("{ESC}")
+          Start-Sleep -Seconds 1
+          [System.Windows.Forms.SendKeys]::SendWait("{ESC}")
+          Start-Sleep -Seconds 2
+
           # The pause card is the whole point of this step: the world is running, Escape
           # opens the card, and every frame is taken in place. Nothing here saves the
           # world or leaves it. The title screen has its own step that starts from a fresh
@@ -777,6 +793,16 @@ jobs:
             Move-Item $frame "$PWD\aclient-title-screen-unconfirmed.png" -Force
             Write-Host "The window never drew anything: the frame is named unconfirmed"
           }
+          # The mod library sits four tabs down the title card, and it is photographed
+          # from the title screen the frame above shows.
+          if ($bright -ge 12) {
+            for ($i = 0; $i -lt 4; $i++) { [System.Windows.Forms.SendKeys]::SendWait("{TAB}") }
+            [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
+            Start-Sleep -Seconds 3
+            & $shot "$PWD\aclient-ingame-mods.png"
+            [System.Windows.Forms.SendKeys]::SendWait("{ESC}")
+            Start-Sleep -Seconds 2
+          }
           if (Test-Path $log) {
             Write-Host "Log around the title screen:"
             Get-Content $log -Tail 40 | Write-Host
@@ -798,6 +824,9 @@ jobs:
             aclient-title-check.png
             aclient-title-screen.png
             aclient-title-screen-unconfirmed.png
+            aclient-ingame-mods.png
+            aclient-ingame-settings.png
+            aclient-ingame-versions.png
             title-screen.log
             companion-latest.log
             aclient-crash.png
