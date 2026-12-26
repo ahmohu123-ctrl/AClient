@@ -14,6 +14,10 @@ on:
 jobs:
   build:
     runs-on: windows-latest
+    # Publishing the installer to a release needs to write the repository's contents;
+    # reading them is what the checkout and the rest of the job already do.
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -991,6 +995,31 @@ jobs:
             Copy-Item $log "$PWD\title-screen.log" -Force
           }
           Get-Process AClient, java, javaw -ErrorAction SilentlyContinue | Stop-Process -Force
+
+      # The installer this job built is the one people download, so it is published from
+      # here rather than from a laptop: the same file the job installed and launched a
+      # moment ago. release.txt holds the tag, and a tag that already exists gets its
+      # asset replaced instead of a second release.
+      - name: Publish the release
+        if: hashFiles('release.txt') != ''
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = (Get-Content release.txt -First 1).Trim()
+          if (-not $tag) { throw "release.txt has no tag" }
+          $installer = Get-ChildItem "src-tauri/target/release/bundle/nsis/*.exe" | Select-Object -First 1
+          if (-not $installer) { throw "no installer to publish" }
+          Write-Host "Publishing $($installer.Name) ($($installer.Length) bytes) as $tag"
+          gh release view $tag 2>$null | Out-Null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag $installer.FullName --clobber
+            Write-Host "Replaced the asset on the existing release $tag"
+          } else {
+            gh release create $tag $installer.FullName --title "AClient 0.1.0 - Windows installer" --notes-file release-notes.md
+            Write-Host "Created the release $tag"
+          }
+          gh release view $tag --json url,assets --jq '"Release: " + .url + "  assets: " + ([.assets[] | .name + " " + (.size|tostring)] | join(", "))'
 
       - name: Upload the screenshot
         uses: actions/upload-artifact@v4
