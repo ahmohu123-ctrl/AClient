@@ -409,6 +409,11 @@ jobs:
         run: |
           Add-Type -AssemblyName System.Windows.Forms
           Add-Type -AssemblyName System.Drawing
+          # The screen's bounds are read once, here, before anything uses them: the
+          # Installed-list frame below was added after the other shots and reached for
+          # $screen before it had been set, which failed the whole step and left the
+          # pause card unphotographed.
+          $screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
 
           $jar = Get-ChildItem "mod/build/libs/*.jar" |
                  Where-Object { $_.Name -notlike "*sources*" } | Select-Object -First 1
