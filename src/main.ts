@@ -1079,7 +1079,12 @@ function installedOn(value?: string | null): string {
   if (!value) return "";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "";
-  return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  // The time matters here: a launcher names every instance of a version the same, so
+  // two installs of 26.4.1 read as one duplicated row until the minute they were made
+  // tells them apart.
+  const day = date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  const time = date.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  return `${day}, ${time}`;
 }
 
 // His Versions Manager (37718-*.jpg): the title and breadcrumb, the install and refresh
