@@ -1,0 +1,41 @@
+name: AClient Windows build
+
+on:
+  push:
+    branches: [fork-base]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      # Freya draws through Skia, and skia-bindings compiles Skia itself: that needs
+      # LLVM and a long first build. This step is the one that decides whether the fork
+      # builds on Windows at all, so its log is what to read if the job stops here.
+      - name: Install LLVM for skia-bindings
+        shell: pwsh
+        run: |
+          choco install llvm --no-progress -y
+          echo "LIBCLANG_PATH=C:\Program Files\LLVM\bin" >> $env:GITHUB_ENV
+
+      - name: Build the launcher
+        run: cargo build --release -p oneclient_app
+
+      - name: Collect the binary
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path out | Out-Null
+          Copy-Item target\release\oneclient_app.exe out\AClient.exe -ErrorAction SilentlyContinue
+          Get-ChildItem out | Format-Table Name,Length
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aclient-windows
+          path: out
+          if-no-files-found: error
