@@ -2578,3 +2578,13 @@ body { font-size: 12px; }
   border-color: transparent;
 }
 .add-mod:hover { background: color-mix(in srgb, var(--color-accent) 87%, #000); }
+
+/* The empty-library message is text on the page, not a bordered panel with a bar
+   across the bottom of the screen. */
+.mod-grid-empty,
+.mod-grid-empty .panel-empty {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+.mod-grid-empty .panel-empty { padding: 6px 0 0; }
