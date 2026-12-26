@@ -2584,8 +2584,10 @@ function accountPanel(): HTMLElement {
     el("div", "acct-kind", "Microsoft account"),
     el("p", "acct-copy", "Microsoft gives you a short code. Paste it on their page, approve, and AClient finishes the sign-in on its own."),
   );
+  const msState = el("div", "acct-input acct-static",
+    state.account.kind === "microsoft" ? state.account.name : "Not signed in");
   const msGo = el("button", "acct-go acct-ghost", "Get a sign-in code");
-  ms.append(msGo, status);
+  ms.append(msState, msGo, status);
 
   // The code panel stays hidden until Microsoft hands over a code. Then it shows the
   // code large, a copy button and the address to paste it on, which is what he asked for.
@@ -2730,10 +2732,20 @@ function profile(): HTMLElement {
     backups.append(row);
   }
 
-  // Short cards sit two-up across the content area rather than stacked full width,
-  // which is what his other screens do and what takes the height out of the page.
+  // A card that only says "none yet" is a placeholder, not information. On a fresh
+  // install the four empty ones collapse into a single line that says when they fill.
+  const empty = state.playtime.seconds === 0
+    && state.recent.length === 0
+    && state.backups.length === 0
+    && state.instances.length === 0;
+  const activity = settingCard("Your activity");
+  activity.append(el("p", "set-hint",
+    "Playtime, backups, launches and instances appear here once you have played once. Nothing has been recorded yet."));
+
   const grid = el("div", "profile-grid");
-  grid.append(account, playtime, skin, backups, recentCard, instances);
+  grid.append(account, skin);
+  if (empty) grid.append(activity);
+  else grid.append(playtime, backups, recentCard, instances);
 
   main.append(head, grid);
   return main;

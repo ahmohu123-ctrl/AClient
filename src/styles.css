@@ -2526,3 +2526,12 @@ body { font-size: 12px; }
 .acct-code[hidden] { display: none; }
 .acct-go { align-self: stretch; }
 .acct-card { justify-content: flex-start; }
+
+/* The Microsoft card's state row is the same object as the offline name field, so the
+   two choices weigh the same instead of one filled and one hollow. */
+.acct-static {
+  display: flex;
+  align-items: center;
+  color: var(--text-2);
+}
+.acct-card .acct-go { width: 100%; }
