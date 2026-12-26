@@ -92,10 +92,12 @@ public class AClientHudScreen extends AClientListScreen {
 
     @Override
     protected String footer() {
-        return "Drag an element to move it. Tab moves, Enter switches, Esc closes.";
+        return "Drag to move, Tab to step, Esc to close.";
     }
 
     /** An element's place on this screen, with the drag in progress taken into account. */
+    private boolean reported = false;
+
     private int[] place(int element) {
         int[] size = AClientHud.size(element, this.textRenderer);
         int x = element == dragElement && liveX >= 0 ? liveX : AClientConfig.hudX(element);
@@ -110,11 +112,22 @@ public class AClientHudScreen extends AClientListScreen {
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         // The overlay first, where it really sits, so dragging moves the thing itself
         // rather than a picture of it.
+        boolean report = !reported;
+        reported = true;
         for (int element : ELEMENTS) {
             if (!AClientConfig.hudOn(element)) {
+                if (report) {
+                    AClientHud.log("HUD editor: " + AClientHud.name(element) + " is off");
+                }
                 continue;
             }
             int[] at = place(element);
+            int[] size = AClientHud.size(element, this.textRenderer);
+            if (report) {
+                AClientHud.log("HUD editor: " + AClientHud.name(element) + " at " + at[0] + "," + at[1]
+                        + " size " + size[0] + "x" + size[1] + " on canvas " + this.width + "x" + this.height
+                        + " gui scale " + this.client.getWindow().getScaleFactor());
+            }
             AClientHud.draw(context, this.textRenderer, element, at[0], at[1], true);
         }
         super.render(context, mouseX, mouseY, delta);

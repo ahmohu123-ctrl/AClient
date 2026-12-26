@@ -92,6 +92,13 @@ public final class AClientHud {
         return entry == null ? -1 : entry.getLatency();
     }
 
+    /** Whether this stay in the world has already written its layout to the log. */
+    private static boolean reported = false;
+
+    public static String name(int element) {
+        return element == FPS ? "FPS" : element == PING ? "PING" : "KEYS";
+    }
+
     /** The boxes drawn by the last frame, in GUI pixels. */
     public static List<Box> boxes() {
         return drawn;
@@ -109,9 +116,12 @@ public final class AClientHud {
         }
         if (client.currentScreen != null) {
             attackWasDown = false;
+            reported = false;
             return;
         }
         int width = client.getWindow().getScaledWidth();
+        boolean report = !reported;
+        reported = true;
         for (int element = 0; element < 3; element++) {
             if (!AClientConfig.hudOn(element)) {
                 continue;
@@ -124,6 +134,11 @@ public final class AClientHud {
             int y = AClientConfig.hudY(element);
             draw(context, client.textRenderer, element, x, y, false);
             drawn.add(new Box(element, x, y, size[0], size[1]));
+            if (report) {
+                log("HUD " + name(element) + " at " + x + "," + y + " size " + size[0] + "x" + size[1]
+                        + " scale " + AClientConfig.hudScale(element) + " on canvas " + width + "x"
+                        + client.getWindow().getScaledHeight() + " gui scale " + client.getWindow().getScaleFactor());
+            }
         }
         // A click on any part of the overlay opens its own settings, which is how the
         // player reaches them from inside the game rather than from a menu.

@@ -689,13 +689,24 @@ jobs:
           [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
           Start-Sleep -Seconds 3
           & $shot "$PWD\aclient-ingame-versions.png"
+          # Versions, then the settings card, then the pause card: three Escapes reach the
+          # world again. Two was one short, and the frame caught the pause card with the
+          # overlay hidden, which is not the picture this step is for.
           [System.Windows.Forms.SendKeys]::SendWait("{ESC}")
           Start-Sleep -Seconds 1
           [System.Windows.Forms.SendKeys]::SendWait("{ESC}")
-          Start-Sleep -Seconds 3
-          # Every screen is closed and the world has the keyboard again: this is the
-          # overlay's own frame, the frame rate and the ping at the top left and the key
-          # hints at the top right with nothing in front of them.
+          Start-Sleep -Seconds 1
+          [System.Windows.Forms.SendKeys]::SendWait("{ESC}")
+          # The overlay draws only in the world and writes its layout to the log once, so
+          # the log line is what says every screen is really closed.
+          for ($i = 0; $i -lt 8; $i++) {
+            Start-Sleep -Seconds 2
+            if ((Test-Path $log) -and ((Get-Content $log -Tail 40) -match "HUD FPS at")) { break }
+          }
+          Start-Sleep -Seconds 2
+          # The world has the keyboard again: this is the overlay's own frame, the frame
+          # rate and the ping at the top left and the key hints at the top right with
+          # nothing in front of them.
           & $shot "$PWD\aclient-hud.png"
 
           # The pause card is the whole point of this step: the world is running, Escape
