@@ -646,11 +646,22 @@ jobs:
           # interrupt it. If the line never comes the frame is saved under a name that says
           # so, and aclient-title-screen.png is not written at all.
           $leftWorld = $false
-          for ($i = 0; $i -lt 60; $i++) {
+          for ($i = 0; $i -lt 200; $i++) {
             Start-Sleep -Seconds 3
             if ((Test-Path $log) -and ((Get-Content $log -Tail 200) -match "Stopping worker threads|Stopping singleplayer server")) {
               $leftWorld = $true
               break
+            }
+            # Three minutes was not long enough: two runs were still on the game's own
+            # Saving world box when the frame was taken, and neither the log nor the
+            # picture said whether the save was slow or stuck. A probe every three
+            # minutes carries both answers: the frame shows which screen the game is on
+            # and the byte count shows whether its log is still being written.
+            if ($i % 60 -eq 59) {
+              $minutes = [int](($i + 1) * 3 / 60)
+              $bytes = if (Test-Path $log) { (Get-Item $log).Length } else { 0 }
+              Write-Host "still in the world after $minutes minutes; log is $bytes bytes"
+              & $shot "$PWD\aclient-title-probe-$minutes.png"
             }
           }
           Write-Host "Left the world: $leftWorld"
@@ -735,6 +746,7 @@ jobs:
             aclient-selftest.png
             aclient-pause-menu.png
             aclient-pause-rest.png
+            aclient-title-probe-*.png
             aclient-optimizer.png
             aclient-optimizer-on.png
             companion-latest.log
