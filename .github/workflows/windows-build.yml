@@ -547,7 +547,10 @@ jobs:
             }
           }
           Write-Host "Demo world loaded: $world"
-          Start-Sleep -Seconds 20
+          # The game's own "Move with W, A, S and D" tutorial toast sits over the top of
+          # the pause card if Escape is pressed while it is still up, so the world is
+          # given time to fade it before anything is pressed.
+          Start-Sleep -Seconds 45
           & $shot "$PWD\aclient-title-check.png"
           # One Escape: the world has the keyboard and nothing else is open, so this
           # opens AClient's pause menu. The mod writes a line to the same log when it
