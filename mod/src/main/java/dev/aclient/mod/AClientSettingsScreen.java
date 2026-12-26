@@ -55,6 +55,6 @@ public class AClientSettingsScreen extends AClientListScreen {
 
     @Override
     protected String footer() {
-        return "Saved in the instance's config file.";
+        return "Saved in the instance's config.";
     }
 }

@@ -107,6 +107,6 @@ public class AClientModsScreen extends AClientListScreen {
 
     @Override
     protected String footer() {
-        return "Enter switches a jar off or on; a .disabled jar is skipped at start.";
+        return "Enter switches a jar on or off.";
     }
 }

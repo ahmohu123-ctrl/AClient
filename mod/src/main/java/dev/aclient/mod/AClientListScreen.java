@@ -315,6 +315,8 @@ public abstract class AClientListScreen extends Screen {
         if (room <= 0 || AClientStyle.uiWidth(this.textRenderer, text) <= room) {
             return text;
         }
+        AClientHud.log("footer cut to fit the card: \"" + text + "\" needs "
+                + AClientStyle.uiWidth(this.textRenderer, text) + ", the card leaves " + room);
         String cut = text;
         while (cut.length() > 1 && AClientStyle.uiWidth(this.textRenderer, cut + "\u2026") > room) {
             cut = cut.substring(0, cut.length() - 1);

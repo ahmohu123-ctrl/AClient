@@ -109,6 +109,6 @@ public class AClientVersionsScreen extends AClientListScreen {
 
     @Override
     protected String footer() {
-        return "Enter opens its folder. Install in AClient.";
+        return "Enter opens its folder.";
     }
 }

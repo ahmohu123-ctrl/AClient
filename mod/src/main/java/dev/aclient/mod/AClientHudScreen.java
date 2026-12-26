@@ -92,7 +92,7 @@ public class AClientHudScreen extends AClientListScreen {
 
     @Override
     protected String footer() {
-        return "Drag to move, Tab to step, Esc to close.";
+        return "Drag to move, Tab to step.";
     }
 
     /** An element's place on this screen, with the drag in progress taken into account. */
