@@ -89,6 +89,22 @@ fn instances_list(state: State<AppState>) -> Result<Vec<InstanceView>, String> {
 
 /// Where the installed versions live on this machine, so the Versions screen can name
 /// the real folder instead of a path out of a mockup.
+/// A line of front-end timing, appended to <data>/AClient/perf.log. The Windows job reads
+/// that file so "the app feels heavy" can be answered with numbers.
+#[tauri::command]
+fn perf_note(line: String) {
+    use std::io::Write;
+    let dir = aclient_core::paths::root();
+    let _ = std::fs::create_dir_all(&dir);
+    if let Ok(mut file) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(dir.join("perf.log"))
+    {
+        let _ = writeln!(file, "{line}");
+    }
+}
+
 #[tauri::command]
 fn instances_root() -> String {
     aclient_core::paths::instances().to_string_lossy().to_string()
@@ -894,6 +910,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             instances_list,
+            perf_note,
             instances_root,
             instance_create,
             instance_delete,

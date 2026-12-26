@@ -7,6 +7,7 @@
 // same either way, and nothing pretends a command succeeded when it did not.
 
 import { invoke } from "@tauri-apps/api/core";
+import { note } from "./perf";
 
 export type Instance = {
   id: string;
@@ -38,8 +39,11 @@ export function inTauri(): boolean {
 
 async function call<T>(command: string, args?: Record<string, unknown>): Promise<T | null> {
   if (!inTauri()) return null;
+  const started = performance.now();
   try {
-    return await invoke<T>(command, args);
+    const result = await invoke<T>(command, args);
+    note(`call ${command}`, performance.now() - started);
+    return result;
   } catch (error) {
     // The command exists and refused; the reason belongs on screen, not in a console.
     console.warn(`AClient: ${command} failed`, error);
@@ -50,7 +54,12 @@ async function call<T>(command: string, args?: Record<string, unknown>): Promise
 /** Same as call, but keeps the error message so the UI can show what went wrong. */
 export async function callStrict<T>(command: string, args?: Record<string, unknown>): Promise<T> {
   if (!inTauri()) throw new Error("The Rust side is not running (dev server).");
-  return invoke<T>(command, args);
+  const started = performance.now();
+  try {
+    return await invoke<T>(command, args);
+  } finally {
+    note(`call ${command}`, performance.now() - started);
+  }
 }
 
 /** A jar in an instance whose project has a newer version on Modrinth. */

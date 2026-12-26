@@ -2813,13 +2813,24 @@ window.addEventListener("resize", () => {
 window.addEventListener("hashchange", () => {
   const next = screenFromHash();
   if (next !== state.screen) {
+    const started = performance.now();
     state.screen = next;
     render();
     screenChange(1);
+    note(`screen ${next}`, performance.now() - started);
   }
 });
 
-load().then(render).catch(render);
+const bootStart = performance.now();
+load()
+  .then(() => {
+    render();
+    note("first paint", performance.now() - bootStart);
+    // What the app costs while it is sitting still: this is the figure that makes a
+    // launcher feel heavy without anything obviously happening.
+    watchFrames("home idle", 3);
+  })
+  .catch(render);
 
 // Diagnostic the Windows workflow runs to prove the packaged front end can reach the
 // Rust side: it calls the real commands in order and writes what each one returned

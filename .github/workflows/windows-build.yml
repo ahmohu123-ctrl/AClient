@@ -1021,6 +1021,47 @@ jobs:
           }
           gh release view $tag --json url,assets --jq '"Release: " + .url + "  assets: " + ([.assets[] | .name + " " + (.size|tostring)] | join(", "))'
 
+      # The front end writes its own timings into <data>/AClient/perf.log: every call
+      # into Rust, every screen switch, and how many frames the page drew while it sat
+      # still. Printed here so "it feels heavy" can be answered with numbers.
+      - name: Measure the app's own speed
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem "$env:LOCALAPPDATA\AClient\*.exe" -ErrorAction SilentlyContinue |
+                 Where-Object { $_.Name -notlike "uninstall*" } | Select-Object -First 1
+          if (-not $exe) { throw "AClient executable was not installed" }
+          $log = Join-Path $env:APPDATA "AClient\perf.log"
+          Remove-Item $log -ErrorAction SilentlyContinue
+          Get-Process AClient -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Sleep -Seconds 2
+          $app = Start-Process -FilePath $exe.FullName -PassThru -Environment @{ ACLIENT_SCREEN = "Home" }
+          Start-Sleep -Seconds 12
+          if ($app.HasExited) { throw "AClient exited with code $($app.ExitCode)" }
+          # What the app costs while nothing is happening: CPU seconds over ten seconds of
+          # sitting on the home screen, which is where a rendering loop shows up.
+          $proc = Get-Process -Id $app.Id
+          $cpuBefore = $proc.TotalProcessorTime.TotalSeconds
+          Start-Sleep -Seconds 10
+          $proc.Refresh()
+          $cpuAfter = $proc.TotalProcessorTime.TotalSeconds
+          Write-Host ("Idle CPU on the home screen: {0:N2}s of CPU over 10s wall ({1:N0}%)" -f ($cpuAfter - $cpuBefore), (($cpuAfter - $cpuBefore) * 10))
+          $proc.Refresh()
+          Write-Host ("Working set: {0:N0} MB" -f ($proc.WorkingSet64 / 1MB))
+          # A click: the Mods screen is opened the way a person opens it, and the screen's
+          # own timing line says how long the switch took.
+          Get-Process AClient -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Sleep -Seconds 2
+          $app = Start-Process -FilePath $exe.FullName -PassThru -Environment @{ ACLIENT_SCREEN = "Mods" }
+          Start-Sleep -Seconds 14
+          Get-Process AClient -ErrorAction SilentlyContinue | Stop-Process -Force
+          if (Test-Path $log) {
+            Write-Host "perf.log:"
+            Get-Content $log | Write-Host
+          } else {
+            Write-Host "no perf.log was written"
+          }
+
       - name: Upload the screenshot
         uses: actions/upload-artifact@v4
         with:

@@ -10,6 +10,7 @@ pub mod features;
 pub mod install;
 pub mod java;
 pub mod launch;
+pub mod mods;
 pub mod paths;
 pub mod presence;
 pub mod update;

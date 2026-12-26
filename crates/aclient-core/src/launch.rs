@@ -144,6 +144,17 @@ pub fn plan(
     let instance_dir = db::instance_dir(&instance.id);
     paths::touch(&instance_dir, |p| std::fs::create_dir_all(p))?;
 
+    // The switches the in-game library could not perform while the game held its jars
+    // open are applied here, where nothing is holding them.
+    match crate::mods::apply_pending(&instance_dir) {
+        Ok(changed) => {
+            if let Some(line) = crate::mods::describe(&changed) {
+                note(&instance_dir, &line);
+            }
+        }
+        Err(error) => note(&instance_dir, &format!("mods: the switches could not be applied: {error}")),
+    }
+
     let classpath = classpath_string(prepared);
 
     let version_dir = paths::versions().join(&prepared.version_id);
