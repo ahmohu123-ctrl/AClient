@@ -458,9 +458,11 @@ function homeCards(): HTMLElement {
 
   row.append(
     card(0, "Latest news",
-      // three lines at 12.5px in a card this wide is about 120 characters, so the
-      // summary ends at a word boundary on its own instead of being clipped twice
-      news ? summarise(news.description, 120) : "No Modrinth project loaded yet.",
+      // Two lines at 11.5px in a card this wide is about sixty characters; a longer
+      // budget made the clamp cut the last word in half ("providin..."), which is the
+      // one thing the caption may never do. The clamp stays as a safety, the summary
+      // ends on a word.
+      news ? summarise(news.description, 58) : "No Modrinth project loaded yet.",
       news ? `${news.title} · ${compact(news.downloads)} downloads` : "Modrinth"),
     card(1, `Patch notes ${state.selectedVersion}`,
       released,
