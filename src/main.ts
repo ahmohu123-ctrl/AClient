@@ -1128,11 +1128,14 @@ function versions(): HTMLElement {
   panel.append(panelHead, grid);
 
   const bottom = el("div", "versions-bottom");
+  // The label stays whole and only the path is ever elided: a chip that read
+  // "Local Folde..." hid the one word that said what the chip was.
+  const folderLabel = el("span", "versions-folder-label", "Local Folder:");
   const folder = el("span", "versions-folder-text", "");
   const folderBox = el("span", "versions-folder");
   folderBox.innerHTML = `<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
     <path d="M1.8 4.2h4l1.2 1.4h7.2v6.6a1 1 0 0 1-1 1H2.8a1 1 0 0 1-1-1z" fill="currentColor" opacity="0.85"/></svg>`;
-  folderBox.append(folder);
+  folderBox.append(folderLabel, folder);
   const selectedText = el("span", "versions-selected", "");
   const playSelected = el("button", "play-selected", "▶  PLAY SELECTED");
   bottom.append(folderBox, selectedText, playSelected);
@@ -1418,7 +1421,7 @@ function versions(): HTMLElement {
   // not a path out of a drawing.
   void (async () => {
     const root = await api.instancesRoot();
-    folder.textContent = root ? `Local Folder: ${root}` : "Local Folder: shown in the packaged app";
+    folder.textContent = root || "shown in the packaged app";
     if (!inTauri()) {
       // The dev server has no Rust process, so nothing can be listed here; say so
       // instead of drawing an empty manager that looks broken.
