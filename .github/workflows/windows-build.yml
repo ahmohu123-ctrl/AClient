@@ -824,7 +824,9 @@ jobs:
           if ($bright -ge 12) {
             [Microsoft.VisualBasic.Interaction]::AppActivate($game.Id) | Out-Null
             Start-Sleep -Seconds 2
-            for ($i = 0; $i -lt 4; $i++) {
+            # Three tabs: row 0 is SINGLEPLAYER, row 3 is MOD LIBRARY & MANAGER. Four
+            # landed on AClient Settings and photographed the wrong card.
+            for ($i = 0; $i -lt 3; $i++) {
               [System.Windows.Forms.SendKeys]::SendWait("{TAB}")
               Start-Sleep -Milliseconds 250
             }

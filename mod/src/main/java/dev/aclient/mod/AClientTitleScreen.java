@@ -85,7 +85,10 @@ public class AClientTitleScreen extends TitleScreen {
         // an invisible vanilla button under ours would still answer the mouse.
         items.clear();
         panelH = PAD * 2 + HEADER + PLAYER_H + GAP + ROW_H * 7 + GAP * 6;
-        uiScale = Math.min(1f, Math.min((this.height * 0.86f) / panelH, (this.width * 0.58f) / PANEL_W));
+        // 0.80 rather than 0.86: the two foot lines are drawn under the card, and at 0.86
+        // the card pushed them past the window's bottom edge, where the taskbar covered
+        // them and the frame showed a line cut in half.
+        uiScale = Math.min(1f, Math.min((this.height * 0.80f) / panelH, (this.width * 0.58f) / PANEL_W));
         originX = Math.round((this.width - PANEL_W * uiScale) / 2f);
         originY = Math.round((this.height - panelH * uiScale) / 2f);
 

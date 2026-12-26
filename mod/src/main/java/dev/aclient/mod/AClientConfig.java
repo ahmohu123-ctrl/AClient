@@ -30,7 +30,7 @@ public final class AClientConfig {
     private static final boolean[] elementOn = {true, true, true};
     private static final float[] elementScale = {1f, 1f, 1f};
     private static final int[] elementX = {6, 74, 6};
-    private static final int[] elementY = {6, 6, 40};
+    private static final int[] elementY = {6, 6, 6};
     private static final boolean[] elementRight = {false, false, true};
 
     private AClientConfig() {
@@ -168,7 +168,7 @@ public final class AClientConfig {
     public static void resetHudPositions() {
         load();
         int[] x = {6, 74, 6};
-        int[] y = {6, 6, 40};
+        int[] y = {6, 6, 6};
         boolean[] right = {false, false, true};
         for (int i = 0; i < ELEMENTS.length; i++) {
             elementX[i] = x[i];
