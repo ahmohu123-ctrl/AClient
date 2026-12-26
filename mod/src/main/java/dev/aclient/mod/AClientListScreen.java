@@ -29,11 +29,11 @@ import java.util.List;
 public abstract class AClientListScreen extends Screen {
     protected static final int PANEL_W = 296;
     protected static final int PAD = 15;
-    protected static final int HEADER = 62;
-    protected static final int ROW_H = 34;
-    protected static final int GAP = 6;
-    protected static final int SECTION_H = 24;
-    protected static final int FOOT = 32;
+    protected static final int HEADER = 58;
+    protected static final int ROW_H = 30;
+    protected static final int GAP = 5;
+    protected static final int SECTION_H = 20;
+    protected static final int FOOT = 30;
     private static final int BAR_W = 3;
 
     private static final float LABEL_SCALE = 1.3f;
