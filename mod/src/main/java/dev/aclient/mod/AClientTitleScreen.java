@@ -271,15 +271,15 @@ public class AClientTitleScreen extends TitleScreen {
     private static int activeMods() {
         int count = 0;
         for (var mod : FabricLoader.getInstance().getAllMods()) {
-            if (mod.getMetadata().getType() != net.fabricmc.loader.api.metadata.ModMetadata.Type.MOD) {
+            String id = mod.getMetadata().getId();
+            // The game's own containers and the loader are not mods, and Fabric API ships
+            // as one mod made of many modules: counting any of those would tell a player
+            // with one mod that they have forty-nine.
+            if (id.equals("minecraft") || id.equals("java") || id.equals("fabricloader")
+                    || id.startsWith("fabric-")) {
                 continue;
             }
-            String id = mod.getMetadata().getId();
-            if (id.equals("fabric-api")) {
-                count++;
-            } else if (!id.startsWith("fabric-")) {
-                count++;
-            }
+            count++;
         }
         return count;
     }
