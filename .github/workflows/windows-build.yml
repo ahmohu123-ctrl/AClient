@@ -95,7 +95,7 @@ jobs:
                                  : "ChangeDisplaySettings returned " + result;
             }
           }
-"@
+          "@
           $result = [AClientDisplay]::Set(1920, 1080)
           Write-Host "Display change: $result"
           Start-Sleep -Seconds 3
