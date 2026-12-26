@@ -702,7 +702,7 @@ async function showInstalled(grid: HTMLElement, footer: HTMLElement) {
   setModsNote(`What is really in ${instance.name}'s mods folder.`);
   if (mods.length === 0) {
     grid.append(empty("No mods in this instance yet",
-      `Add one from the All Mods tab and its jar lands in ${instance.name}'s mods folder.`));
+      `Add one from the Browse Modrinth tab and its jar lands in ${instance.name}'s mods folder.`));
   }
   mods.forEach((mod) => {
     const card = el("article", "mod-card mod-card-file");

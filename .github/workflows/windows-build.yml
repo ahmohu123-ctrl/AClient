@@ -344,6 +344,7 @@ jobs:
             [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
             [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT rect);
             [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+            [DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr h, int attribute, out RECT value, int size);
           }
           "@
 
@@ -369,8 +370,12 @@ jobs:
             $handle = (Get-Process -Id $app.Id).MainWindowHandle
             [NativeWindow]::SetForegroundWindow($handle) | Out-Null
             Start-Sleep -Seconds 3
+            # The visible bounds, not the outer rectangle: the outer one includes the
+            # window's frame, where the window behind shows as a sliver down the edge.
             $rect = New-Object NativeWindow+RECT
-            [NativeWindow]::GetWindowRect($handle, [ref]$rect) | Out-Null
+            if ([NativeWindow]::DwmGetWindowAttribute($handle, 9, [ref]$rect, 16) -ne 0) {
+              [NativeWindow]::GetWindowRect($handle, [ref]$rect) | Out-Null
+            }
             $winW = $rect.Right - $rect.Left
             $winH = $rect.Bottom - $rect.Top
             if ($winW -lt 400 -or $winH -lt 300) { $winW = $screen.Width; $winH = $screen.Height; $rect.Left = $screen.X; $rect.Top = $screen.Y }
