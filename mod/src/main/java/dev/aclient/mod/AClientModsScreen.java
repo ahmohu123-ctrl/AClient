@@ -58,15 +58,15 @@ public class AClientModsScreen extends AClientListScreen {
                     on++;
                 }
                 String label = jar.getName().replace(".jar.disabled", "").replace(".jar", "");
-                rows.add(new Row(label, enabled ? "on" : "off", AClientStyle.ICON_MODS,
+                rows.add(new Row("IN THIS INSTANCE", label, enabled ? "on" : "off", AClientStyle.ICON_MODS,
                         enabled ? AClientStyle.GREEN : AClientStyle.MUTED, () -> switchJar(jar)));
             }
         }
         if (jars == null || jars.length == 0) {
-            rows.add(new Row("No jars in this instance's mods folder", "", AClientStyle.ICON_MODS,
+            rows.add(new Row("IN THIS INSTANCE", "No jars in this instance's mods folder", "", AClientStyle.ICON_MODS,
                     AClientStyle.MUTED, null));
         }
-        rows.add(new Row("Open the mods folder", "", AClientStyle.ICON_GEAR,
+        rows.add(new Row("FOLDER", "Open the mods folder", "", AClientStyle.ICON_GEAR,
                 AClientStyle.SOFT, this::openFolder));
     }
 

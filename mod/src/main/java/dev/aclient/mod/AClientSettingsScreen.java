@@ -26,10 +26,12 @@ public class AClientSettingsScreen extends AClientListScreen {
     @Override
     protected void refresh() {
         rows.clear();
-        rows.add(toggle("AClient title screen", AClientConfig::titleScreen, AClientConfig::setTitleScreen));
-        rows.add(toggle("AClient pause menu", AClientConfig::pauseMenu, AClientConfig::setPauseMenu));
-        rows.add(toggle("FPS and ping readout", AClientConfig::readout, AClientConfig::setReadout));
-        rows.add(new Row("Installed versions", "", AClientStyle.ICON_STACK, AClientStyle.SOFT,
+        rows.add(toggle("INSIDE THE GAME", "AClient title screen", AClientConfig::titleScreen, AClientConfig::setTitleScreen));
+        rows.add(toggle("INSIDE THE GAME", "AClient pause menu", AClientConfig::pauseMenu, AClientConfig::setPauseMenu));
+        rows.add(toggle("INSIDE THE GAME", "FPS and ping readout", AClientConfig::readout, AClientConfig::setReadout));
+        rows.add(new Row("ACLIENT", "HUD overlays", "what shows, how big, where", AClientStyle.ICON_BOLT,
+                AClientStyle.SOFT, () -> MinecraftClient.getInstance().setScreen(new AClientHudScreen(this))));
+        rows.add(new Row("ACLIENT", "Installed versions", "", AClientStyle.ICON_STACK, AClientStyle.SOFT,
                 () -> MinecraftClient.getInstance().setScreen(new AClientVersionsScreen(this))));
     }
 
@@ -41,9 +43,9 @@ public class AClientSettingsScreen extends AClientListScreen {
         void set(boolean value);
     }
 
-    private Row toggle(String label, Read read, Write write) {
+    private Row toggle(String section, String label, Read read, Write write) {
         boolean on = read.get();
-        return new Row(label, on ? "on" : "off", AClientStyle.ICON_GEAR,
+        return new Row(section, label, on ? "on" : "off", AClientStyle.ICON_GEAR,
                 on ? AClientStyle.GREEN : AClientStyle.MUTED, () -> {
                     write.set(!read.get());
                     refresh();

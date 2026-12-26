@@ -68,15 +68,15 @@ public class AClientVersionsScreen extends AClientListScreen {
                 boolean here = running != null && running.getAbsoluteFile().equals(version.getAbsoluteFile());
                 int jars = countJars(new File(version, "mods"));
                 String note = here ? "playing now" : jars + (jars == 1 ? " mod" : " mods");
-                rows.add(new Row(version.getName(), note, AClientStyle.ICON_STACK,
+                rows.add(new Row("INSTALLED", version.getName(), note, AClientStyle.ICON_STACK,
                         here ? AClientStyle.GREEN : AClientStyle.MUTED, () -> openFolder(version)));
             }
         }
         if (found == null || found.length == 0) {
-            rows.add(new Row("No versions in " + instances.getPath(), "", AClientStyle.ICON_STACK,
+            rows.add(new Row("INSTALLED", "No versions in " + instances.getPath(), "", AClientStyle.ICON_STACK,
                     AClientStyle.MUTED, null));
         }
-        rows.add(new Row("Open the versions folder", "", AClientStyle.ICON_GEAR,
+        rows.add(new Row("FOLDER", "Open the versions folder", "", AClientStyle.ICON_GEAR,
                 AClientStyle.SOFT, this::openInstances));
     }
 

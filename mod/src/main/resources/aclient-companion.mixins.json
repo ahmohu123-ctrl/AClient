@@ -6,7 +6,8 @@
     "PauseSwapMixin",
     "LightmapCacheMixin",
     "EntityCullMixin",
-    "WeatherLimitMixin"
+    "WeatherLimitMixin",
+    "HudOverlayMixin"
   ],
   "injectors": {
     "defaultRequire": 1

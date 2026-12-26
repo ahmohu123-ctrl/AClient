@@ -13,37 +13,53 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * A card of rows in the pause card's own style: the mark and the screen's name at the
- * top, one row per thing with an icon on the left and a note on the right, a foot line,
- * and a scrollbar when the list is taller than the card.
+ * AClient's in-game card, in the launcher's own settings language: the mark and the
+ * screen's name at the top, uppercase section labels over groups of rows, one row per
+ * thing with an icon on the left, its name, and its state on the right, a foot line, and
+ * a scrollbar when the list is taller than the card.
+ *
+ * It is sized to be read: the card is nearly as wide as the game window allows and the
+ * type is drawn above the pixel font's own size, so a row can be read at a glance rather
+ * than squinted at.
  *
  * The keys are the title screen's, so anything that can drive that screen can drive
  * these: Tab and Shift+Tab move, Enter or Space acts, Escape goes back. The wheel
  * scrolls, and the selection always stays inside the part of the list that is showing.
  */
 public abstract class AClientListScreen extends Screen {
-    protected static final int PANEL_W = 268;
-    protected static final int PAD = AClientMetrics.INSET;
-    protected static final int HEADER = 50;
-    protected static final int ROW_H = AClientMetrics.ROW_H;
-    protected static final int GAP = AClientMetrics.GAP;
-    protected static final int FOOT = 26;
+    protected static final int PANEL_W = 296;
+    protected static final int PAD = 15;
+    protected static final int HEADER = 62;
+    protected static final int ROW_H = 34;
+    protected static final int GAP = 6;
+    protected static final int SECTION_H = 24;
+    protected static final int FOOT = 32;
     private static final int BAR_W = 3;
 
-    /** One row: what it says, what its note says, and what it does. */
+    private static final float LABEL_SCALE = 1.3f;
+    private static final float NOTE_SCALE = 1.1f;
+    private static final float TITLE_SCALE = 1.45f;
+
+    /** One row: what it says, what its state says, and what it does. */
     protected static final class Row {
+        final String section;
         final String label;
         final String note;
         final int icon;
         final int noteColour;
         final Runnable action;
 
-        protected Row(String label, String note, int icon, int noteColour, Runnable action) {
+        protected Row(String section, String label, String note, int icon, int noteColour, Runnable action) {
+            this.section = section;
             this.label = label;
             this.note = note;
             this.icon = icon;
             this.noteColour = noteColour;
             this.action = action;
+        }
+
+        protected Row(String label, String note, int icon, int noteColour, Runnable action) {
+            this("", label, note, icon, noteColour, action);
         }
     }
 
@@ -54,10 +70,13 @@ public abstract class AClientListScreen extends Screen {
     protected int scroll;
     protected int hovered = -1;
 
-    private int originX;
-    private int originY;
-    private int panelH;
-    private float uiScale = 1f;
+    protected int originX;
+    protected int originY;
+    protected int panelH;
+    protected float uiScale = 1f;
+
+    private int[] tops = new int[0];
+    private boolean[] headed = new boolean[0];
 
     protected AClientListScreen(Screen parent, String title) {
         super(Text.literal(title));
@@ -74,34 +93,79 @@ public abstract class AClientListScreen extends Screen {
     /** The line under the list: what the keys do, or what just happened. */
     protected abstract String footer();
 
-    /** The first row's top edge, in the card's own units. */
-    private int listTop() {
-        return HEADER + 2;
+    /** Where the card sits: centred, or along the bottom so the world above it is free. */
+    protected boolean cardAtBottom() {
+        return false;
     }
 
+    protected int listTop() {
+        return HEADER + 4;
+    }
+
+    /**
+     * Lays the rows out from the header down, putting a section label above the first row
+     * of each group. The card's height follows from this, so a longer list makes a taller
+     * card rather than a squeezed one.
+     */
+    protected void layout() {
+        tops = new int[rows.size()];
+        headed = new boolean[rows.size()];
+        int y = listTop();
+        String last = null;
+        for (int i = 0; i < rows.size(); i++) {
+            Row row = rows.get(i);
+            if (row.section != null && !row.section.isEmpty() && !row.section.equals(last)) {
+                headed[i] = true;
+                y += SECTION_H;
+                last = row.section;
+            }
+            tops[i] = y;
+            y += ROW_H + GAP;
+        }
+    }
+
+    private int contentBottom() {
+        if (tops.length == 0) {
+            return listTop() + ROW_H;
+        }
+        return tops[tops.length - 1] + ROW_H;
+    }
+
+    /** How many rows fit between the header and the foot from the current scroll. */
     protected int visibleRows() {
-        int room = panelH - listTop() - FOOT;
-        return Math.max(1, (room + GAP) / (ROW_H + GAP));
+        if (tops.length == 0) {
+            return 0;
+        }
+        int limit = panelH - FOOT;
+        int count = 0;
+        for (int i = scroll; i < tops.length; i++) {
+            int y = tops[i] - tops[scroll] + listTop();
+            if (y + ROW_H > limit) {
+                break;
+            }
+            count++;
+        }
+        return Math.max(1, count);
     }
 
     @Override
     protected void init() {
         refresh();
-        if (selected >= rows.size()) {
-            selected = Math.max(0, rows.size() - 1);
-        }
-        // The card is exactly as tall as the rows it shows, and no taller than the
-        // window: a long list scrolls inside the card rather than running off the screen.
-        int shown = Math.max(1, Math.min(rows.size(), 12));
-        int wanted = listTop() + shown * (ROW_H + GAP) - GAP + FOOT;
-        panelH = Math.min(wanted, Math.max(listTop() + ROW_H + FOOT, Math.round(this.height * 0.92f)));
-        // A fresh screen starts at the top with the first row chosen: the selection and
-        // the scroll are never carried in from whatever opened it.
+        layout();
+        // A fresh screen starts at the top with the first row chosen: neither the
+        // selection nor the scroll is carried in from whatever opened it.
         selected = 0;
         scroll = 0;
-        uiScale = Math.min(1f, Math.min((this.height * 0.92f) / panelH, (this.width * 0.62f) / PANEL_W));
+        int natural = contentBottom() + FOOT - listTop() + listTop();
+        int tallest = Math.max(listTop() + ROW_H + FOOT, Math.round(this.height * 0.94f));
+        panelH = Math.min(natural, tallest);
+        // Nearly the whole window's width, never more: his settings screen is a wide
+        // two-column sheet and the in-game card reads like it rather than like a strip.
+        uiScale = Math.min(1f, Math.min((this.height * 0.94f) / panelH, (this.width * 0.86f) / PANEL_W));
         originX = Math.round((this.width - PANEL_W * uiScale) / 2f);
-        originY = Math.round((this.height - panelH * uiScale) / 2f);
+        originY = cardAtBottom()
+                ? Math.round(this.height - panelH * uiScale - 8)
+                : Math.round((this.height - panelH * uiScale) / 2f);
         clampScroll();
         AClientHud.log(title() + " opened with " + rows.size() + " rows, "
                 + visibleRows() + " visible, card " + PANEL_W + "x" + panelH
@@ -117,25 +181,19 @@ public abstract class AClientListScreen extends Screen {
             scroll = selected - visible + 1;
         }
         int most = Math.max(0, rows.size() - visible);
-        if (scroll > most) {
-            scroll = most;
-        }
-        if (scroll < 0) {
-            scroll = 0;
-        }
+        scroll = Math.max(0, Math.min(scroll, most));
     }
 
-    /** The row's top edge in card units. */
+    /** A row's top edge in card units at the current scroll. */
     private int rowY(int index) {
-        return listTop() + (index - scroll) * (ROW_H + GAP);
+        if (tops.length == 0) {
+            return listTop();
+        }
+        return tops[index] - tops[scroll] + listTop();
     }
 
-    /** A row is drawn only when the whole of it fits between the header and the foot. */
     private boolean inList(int index) {
-        if (index < scroll) {
-            return false;
-        }
-        return rowY(index) + ROW_H <= panelH - FOOT;
+        return index >= scroll && rowY(index) + ROW_H <= panelH - FOOT + 1;
     }
 
     private void click() {
@@ -184,16 +242,18 @@ public abstract class AClientListScreen extends Screen {
         drawHeader(context);
 
         int under = -1;
-        for (int i = 0; i < rows.size(); i++) {
-            if (!inList(i)) {
-                continue;
-            }
+        for (int i = scroll; i < rows.size() && inList(i); i++) {
+            Row row = rows.get(i);
             int y = rowY(i);
+            if (headed[i]) {
+                AClientStyle.uiTracked(context, this.textRenderer, row.section, PAD + 2, y - SECTION_H + 8,
+                        1, AClientStyle.MUTED);
+            }
             boolean hot = mx >= PAD && mx < PANEL_W - PAD && my >= y && my < y + ROW_H;
             if (hot) {
                 under = i;
             }
-            drawRow(context, rows.get(i), y, i == selected, hot);
+            drawRow(context, row, y, i == selected, hot);
         }
 
         if (under >= 0 && under != hovered) {
@@ -201,20 +261,20 @@ public abstract class AClientListScreen extends Screen {
         }
         hovered = under;
 
-        drawBar(context, listTop(), panelH - listTop() - FOOT);
+        drawBar(context);
         drawFoot(context);
 
         matrices.popMatrix();
     }
 
     private void drawHeader(DrawContext context) {
-        AClientStyle.mark(context, PAD, PAD - 2, 15);
-        AClientStyle.uiText(context, this.textRenderer, title(), PAD + 21, PAD - 3, AClientStyle.TEXT);
+        AClientStyle.mark(context, PAD, PAD - 3, 18);
+        AClientStyle.uiTextScaled(context, this.textRenderer, title(), PAD + 26, PAD - 5, TITLE_SCALE, AClientStyle.TEXT);
         String sub = subtitle();
         if (!sub.isEmpty()) {
-            AClientStyle.uiText(context, this.textRenderer, sub, PAD + 21, PAD + 8, AClientStyle.MUTED);
+            AClientStyle.uiTextScaled(context, this.textRenderer, sub, PAD + 26, PAD + 16, 1.05f, AClientStyle.MUTED);
         }
-        context.fill(PAD, HEADER - 4, PANEL_W - PAD, HEADER - 3, 0x33FFFFFF);
+        context.fill(PAD, HEADER - 6, PANEL_W - PAD, HEADER - 5, 0x33FFFFFF);
     }
 
     private void drawRow(DrawContext context, Row row, int y, boolean focused, boolean hot) {
@@ -226,19 +286,19 @@ public abstract class AClientListScreen extends Screen {
         AClientStyle.roundedBorder(context, x, y, w, ROW_H, AClientMetrics.ROW_RADIUS,
                 lit ? AClientStyle.ACCENT : AClientStyle.EDGE);
 
-        // The row's own state: a lit row lights its mark, a plain one keeps the accent.
-        AClientStyle.icon(context, row.icon, x + 8, y + (ROW_H - 13) / 2, 13,
+        AClientStyle.icon(context, row.icon, x + 11, y + (ROW_H - 16) / 2, 16,
                 lit ? 0xFFF4FAFF : 0xFF35E3F0);
 
-        int labelX = x + 27;
-        int noteW = row.note.isEmpty() ? 0 : AClientStyle.uiWidth(this.textRenderer, row.note);
-        int noteX = x + w - 8 - noteW;
-        int room = noteX - 6 - labelX;
-        String label = fit(row.label, room);
-        AClientStyle.uiText(context, this.textRenderer, label, labelX, y + (ROW_H - 7) / 2,
+        int labelX = x + 36;
+        int noteW = row.note.isEmpty() ? 0 : Math.round(AClientStyle.uiWidth(this.textRenderer, row.note) * NOTE_SCALE);
+        int noteX = x + w - 13 - noteW;
+        int room = Math.round((noteX - 10 - labelX) / LABEL_SCALE);
+        AClientStyle.uiTextScaled(context, this.textRenderer, fit(row.label, room), labelX,
+                Math.round(y + (ROW_H - 8 * LABEL_SCALE) / 2f), LABEL_SCALE,
                 lit ? AClientStyle.TEXT : 0xFFC9D8EC);
         if (!row.note.isEmpty()) {
-            AClientStyle.uiText(context, this.textRenderer, row.note, noteX, y + (ROW_H - 7) / 2, row.noteColour);
+            AClientStyle.uiTextScaled(context, this.textRenderer, row.note, noteX,
+                    Math.round(y + (ROW_H - 8 * NOTE_SCALE) / 2f), NOTE_SCALE, row.noteColour);
         }
     }
 
@@ -254,27 +314,31 @@ public abstract class AClientListScreen extends Screen {
         return cut + "\u2026";
     }
 
-    private void drawBar(DrawContext context, int listTop, int listH) {
+    private void drawBar(DrawContext context) {
         int visible = visibleRows();
         if (rows.size() <= visible) {
             return;
         }
+        int top = listTop();
+        int height = panelH - top - FOOT;
         int x = PANEL_W - PAD - BAR_W;
-        AClientStyle.rounded(context, x, listTop + 2, BAR_W, listH - 6, BAR_W / 2, 0x24FFFFFF);
-        int thumb = Math.max(10, Math.round((listH - 6) * (visible / (float) rows.size())));
-        int travel = listH - 6 - thumb;
+        AClientStyle.rounded(context, x, top + 2, BAR_W, height - 4, BAR_W / 2, 0x24FFFFFF);
+        int thumb = Math.max(12, Math.round((height - 4) * (visible / (float) rows.size())));
+        int travel = height - 4 - thumb;
         int offset = Math.round(travel * (scroll / (float) Math.max(1, rows.size() - visible)));
-        AClientStyle.rounded(context, x, listTop + 2 + offset, BAR_W, thumb, BAR_W / 2, 0xFF35E3F0);
+        AClientStyle.rounded(context, x, top + 2 + offset, BAR_W, thumb, BAR_W / 2, 0xFF35E3F0);
     }
 
     private void drawFoot(DrawContext context) {
-        int y = panelH - FOOT + 4;
+        int y = panelH - FOOT + 10;
         String line = note.isEmpty() ? footer() : note;
         String back = "Esc - back";
-        int backW = AClientStyle.uiWidth(this.textRenderer, back);
-        AClientStyle.uiText(context, this.textRenderer, fit(line, PANEL_W - PAD * 2 - backW - 10),
-                PAD, y + 8, AClientStyle.MUTED);
-        AClientStyle.uiText(context, this.textRenderer, back, PANEL_W - PAD - backW, y + 8, AClientStyle.MUTED);
+        int backW = Math.round(AClientStyle.uiWidth(this.textRenderer, back) * 1.05f);
+        AClientStyle.uiTextScaled(context, this.textRenderer,
+                fit(line, Math.round((PANEL_W - PAD * 2 - backW - 12) / 1.05f)),
+                PAD, y, 1.05f, AClientStyle.MUTED);
+        AClientStyle.uiTextScaled(context, this.textRenderer, back,
+                PANEL_W - PAD - backW, y, 1.05f, AClientStyle.MUTED);
     }
 
     private int rowAt(double mouseX, double mouseY) {
@@ -283,10 +347,7 @@ public abstract class AClientListScreen extends Screen {
         if (mx < PAD || mx >= PANEL_W - PAD) {
             return -1;
         }
-        for (int i = 0; i < rows.size(); i++) {
-            if (!inList(i)) {
-                continue;
-            }
+        for (int i = scroll; i < rows.size() && inList(i); i++) {
             int y = rowY(i);
             if (my >= y && my < y + ROW_H) {
                 return i;
@@ -312,13 +373,7 @@ public abstract class AClientListScreen extends Screen {
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontal, double vertical) {
         if (rows.size() > visibleRows()) {
             scroll -= (int) Math.signum(vertical);
-            if (scroll < 0) {
-                scroll = 0;
-            }
-            int most = Math.max(0, rows.size() - visibleRows());
-            if (scroll > most) {
-                scroll = most;
-            }
+            scroll = Math.max(0, Math.min(scroll, rows.size() - visibleRows()));
             return true;
         }
         return super.mouseScrolled(mouseX, mouseY, horizontal, vertical);
@@ -331,6 +386,8 @@ public abstract class AClientListScreen extends Screen {
         if (row.action != null) {
             row.action.run();
         }
+        layout();
+        clampScroll();
     }
 
     @Override
@@ -341,16 +398,9 @@ public abstract class AClientListScreen extends Screen {
             return true;
         }
         if (!rows.isEmpty()) {
-            if (key == 258) {
-                boolean back = (input.modifiers() & 1) != 0;
+            if (key == 258 || key == 264 || key == 265) {
+                boolean back = key == 265 || (key == 258 && (input.modifiers() & 1) != 0);
                 selected = back ? (selected <= 0 ? rows.size() - 1 : selected - 1)
-                        : (selected + 1) % rows.size();
-                hover();
-                clampScroll();
-                return true;
-            }
-            if (key == 264 || key == 265) {
-                selected = key == 265 ? (selected <= 0 ? rows.size() - 1 : selected - 1)
                         : (selected + 1) % rows.size();
                 hover();
                 clampScroll();
