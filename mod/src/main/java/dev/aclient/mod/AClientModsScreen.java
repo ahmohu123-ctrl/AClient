@@ -22,6 +22,8 @@ public class AClientModsScreen extends AClientListScreen {
     private File folder;
     private int on;
     private int jars;
+    /** Jars whose switch was flipped while the game is running, by name. */
+    private final java.util.Set<String> changed = new java.util.HashSet<>();
 
     public AClientModsScreen(Screen parent) {
         super(parent, "Mods");
@@ -58,8 +60,11 @@ public class AClientModsScreen extends AClientListScreen {
                     on++;
                 }
                 String label = jar.getName().replace(".jar.disabled", "").replace(".jar", "");
-                rows.add(new Row("IN THIS INSTANCE", label, enabled ? "on" : "off", AClientStyle.ICON_MODS,
-                        enabled ? AClientStyle.GREEN : AClientStyle.MUTED, () -> switchJar(jar)));
+                // A jar switched while the game runs is not off in this game: it is off at
+                // the next start. The row says that plainly rather than implying otherwise.
+                String when = changed.contains(label) ? "next launch" : "";
+                rows.add(new Row("IN THIS INSTANCE", label, when, AClientStyle.ICON_MODS,
+                        AClientStyle.MUTED, enabled, () -> switchJar(jar)));
             }
         }
         if (jars == null || jars.length == 0) {
@@ -80,6 +85,7 @@ public class AClientModsScreen extends AClientListScreen {
             note = "Could not rename " + name + ": the file is in use.";
             return;
         }
+        changed.add(name.replace(".jar.disabled", "").replace(".jar", ""));
         note = (enabled ? "Switched off " : "Switched on ") + name.replace(".jar", "")
                 + " - the game reads this at its next start.";
         refresh();
@@ -107,6 +113,6 @@ public class AClientModsScreen extends AClientListScreen {
 
     @Override
     protected String footer() {
-        return "Enter switches a jar on or off.";
+        return "Enter flips a jar on or off.";
     }
 }

@@ -35,6 +35,9 @@ public abstract class AClientListScreen extends Screen {
     protected static final int SECTION_H = 20;
     protected static final int FOOT = 30;
     private static final int BAR_W = 3;
+    /** The switch at the right end of a row: the size of the thing a finger presses. */
+    static final int SWITCH_W = 30;
+    static final int SWITCH_H = 14;
 
     private static final float LABEL_SCALE = 1.3f;
     private static final float NOTE_SCALE = 1.1f;
@@ -48,13 +51,21 @@ public abstract class AClientListScreen extends Screen {
         final int icon;
         final int noteColour;
         final Runnable action;
+        /** Null for a row with a word on its right; true or false for one with a switch. */
+        final Boolean toggle;
 
         protected Row(String section, String label, String note, int icon, int noteColour, Runnable action) {
+            this(section, label, note, icon, noteColour, null, action);
+        }
+
+        protected Row(String section, String label, String note, int icon, int noteColour, Boolean toggle,
+                      Runnable action) {
             this.section = section;
             this.label = label;
             this.note = note;
             this.icon = icon;
             this.noteColour = noteColour;
+            this.toggle = toggle;
             this.action = action;
         }
 
@@ -298,8 +309,12 @@ public abstract class AClientListScreen extends Screen {
                 lit ? 0xFFF4FAFF : 0xFF35E3F0);
 
         int labelX = x + 36;
+        int right = x + w - 13;
+        if (row.toggle != null) {
+            right -= SWITCH_W + 8;
+        }
         int noteW = row.note.isEmpty() ? 0 : Math.round(AClientStyle.uiWidth(this.textRenderer, row.note) * NOTE_SCALE);
-        int noteX = x + w - 13 - noteW;
+        int noteX = right - noteW;
         int room = Math.round((noteX - 10 - labelX) / LABEL_SCALE);
         AClientStyle.uiTextScaled(context, this.textRenderer, fit(row.label, room), labelX,
                 Math.round(y + (ROW_H - 8 * LABEL_SCALE) / 2f), LABEL_SCALE,
@@ -307,6 +322,10 @@ public abstract class AClientListScreen extends Screen {
         if (!row.note.isEmpty()) {
             AClientStyle.uiTextScaled(context, this.textRenderer, row.note, noteX,
                     Math.round(y + (ROW_H - 8 * NOTE_SCALE) / 2f), NOTE_SCALE, row.noteColour);
+        }
+        if (row.toggle != null) {
+            AClientStyle.switchControl(context, x + w - 13 - SWITCH_W, y + (ROW_H - SWITCH_H) / 2,
+                    SWITCH_W, SWITCH_H, row.toggle);
         }
     }
 

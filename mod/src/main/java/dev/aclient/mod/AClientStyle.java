@@ -51,6 +51,19 @@ public final class AClientStyle {
     }
 
     /**
+     * A switch: the track lit green when it is on and red when it is off, with the knob
+     * at the end the state puts it. The same shape the launcher draws, at the size a row
+     * in a game card can hold.
+     */
+    public static void switchControl(DrawContext context, int x, int y, int w, int h, boolean on) {
+        int radius = h / 2;
+        rounded(context, x, y, w, h, radius, on ? GREEN : RED);
+        int knob = h - 4;
+        int knobX = on ? x + w - knob - 2 : x + 2;
+        rounded(context, knobX, y + 2, knob, knob, knob / 2, 0xFFF4FAFF);
+    }
+
+    /**
      * A one pixel outline that follows the corner arcs, so a rounded row reads as one
      * shape. The straight-edge version left the four corners open, which is what made a
      * row look like a rectangle drawn inside its own fill.
