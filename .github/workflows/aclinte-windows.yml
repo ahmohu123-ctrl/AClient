@@ -5,11 +5,11 @@ on:
     branches: [fork-base]
   workflow_dispatch:
 
-# One build at a time: a new push cancels the one still compiling, instead of queueing
-# four Skia builds behind each other.
+# One build at a time, and a new push waits rather than cancelling: the Skia compile is
+# the long pole, so cancelling it throws away the only thing that was costing time.
 concurrency:
   group: aclinte-windows
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
