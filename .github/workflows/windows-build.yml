@@ -631,42 +631,31 @@ jobs:
             [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
           }
           Step-To-Disconnect
-          # The world's shutdown is what the game itself logs, so the title screen is
-          # given its time from that line instead of from a guess. If the world is still
-          # running, the card is opened again and the walk to Disconnect is repeated once,
-          # because a key that arrives while the card is still opening goes nowhere.
+          # Leaving the world is proved by the game's own line that it stopped its worker
+          # threads. "Saving chunks" is not proof: the game writes that whenever the card
+          # pauses the world. The demo world's save on the runner is slow - one run was
+          # still saving ninety seconds later - so this waits up to three minutes and does
+          # not press anything else meanwhile, because a key during a save is a way to
+          # interrupt it. If the line never comes the frame is saved under a name that says
+          # so, and aclient-title-screen.png is not written at all.
           $leftWorld = $false
-          for ($attempt = 0; $attempt -lt 2 -and -not $leftWorld; $attempt++) {
-            for ($i = 0; $i -lt 12; $i++) {
-              Start-Sleep -Seconds 3
-              # Leaving the world is proved two ways, because "Saving chunks" is written
-              # when the card merely pauses the game and is not evidence of leaving: the
-              # game logs that it stopped its worker threads, and the window's own title
-              # loses the "Singleplayer" or "Multiplayer" suffix once the title screen is up.
-              $stopped = (Test-Path $log) -and ((Get-Content $log -Tail 200) -match "Stopping worker threads|Stopping singleplayer server")
-              $gameNow = Get-Process javaw, java -ErrorAction SilentlyContinue |
-                         Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1
-              $titleGone = $gameNow -and ($gameNow.MainWindowTitle -notmatch "Singleplayer|Multiplayer|LAN")
-              if ($stopped -and $titleGone) {
-                Write-Host "Window title at the title screen: $($gameNow.MainWindowTitle)"
-                $leftWorld = $true
-                break
-              }
-            }
-            if (-not $leftWorld) {
-              Write-Host "Still in the world after the walk to Disconnect (attempt $attempt); opening the card again"
-              [System.Windows.Forms.SendKeys]::SendWait("{ESC}")
-              Start-Sleep -Seconds 4
-              [System.Windows.Forms.SendKeys]::SendWait("{ESC}")
-              Start-Sleep -Seconds 4
-              Step-To-Disconnect
+          for ($i = 0; $i -lt 60; $i++) {
+            Start-Sleep -Seconds 3
+            if ((Test-Path $log) -and ((Get-Content $log -Tail 200) -match "Stopping worker threads|Stopping singleplayer server")) {
+              $leftWorld = $true
+              break
             }
           }
           Write-Host "Left the world: $leftWorld"
           # The title screen draws its panorama after the world is gone, so it is given
           # time to settle before the frame is taken.
           Start-Sleep -Seconds 18
-          & $shot "$PWD\aclient-title-screen.png"
+          if ($leftWorld) {
+            & $shot "$PWD\aclient-title-screen.png"
+          } else {
+            & $shot "$PWD\aclient-title-screen-unconfirmed.png"
+            Write-Host "The save never finished: the frame is named unconfirmed and is not the title screen"
+          }
           if (Test-Path $log) {
             Write-Host "Log around the title screen:"
             Get-Content $log -Tail 40 | Write-Host
@@ -751,6 +740,7 @@ jobs:
             aclient-optimizer.png
             aclient-title-check.png
             aclient-title-screen.png
+            aclient-title-screen-unconfirmed.png
             title-screen.log
             companion-latest.log
             launch-neoforge.log
