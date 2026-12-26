@@ -842,7 +842,7 @@ function mods(): HTMLElement {
       target.append(box);
     }
     paintFooter(foot, shown.length);
-    requestAnimationFrame(() => fitRowsOnResize(target, 9, 86, ".mod-card"));
+    requestAnimationFrame(() => fitRowsOnResize(target, 9, 112, ".mod-card"));
   };
   fillBrowse(grid, footer);
 
@@ -2845,7 +2845,7 @@ window.addEventListener("resize", () => {
   const page = document.querySelector<HTMLElement>(".page-settings, .page-profile");
   if (page) page.style.zoom = String(pageScale());
   const mods = document.querySelector<HTMLElement>(".mod-grid");
-  if (mods) fitRowsOnResize(mods, 9, 86, ".mod-card");
+  if (mods) fitRowsOnResize(mods, 9, 112, ".mod-card");
   const cosmetics = document.querySelector<HTMLElement>(".cosmetic-grid");
   if (cosmetics) fitRowsOnResize(cosmetics, 12, 214, ".cosmetic-card");
 });
