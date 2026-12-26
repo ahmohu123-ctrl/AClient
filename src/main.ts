@@ -2912,6 +2912,29 @@ function railUpdates(): HTMLElement {
   return block;
 }
 
+/// The rail's last block when there is one: the Java runtimes this machine actually
+/// has, which is what decides whether a version can start. No runtimes, no block.
+function javaBlock(): HTMLElement | null {
+  if (state.java.length === 0) return null;
+  const block = el("div", "rail-block");
+  const head = el("div", "rail-head");
+  head.append(el("span", "rail-title", "Java on this machine"),
+    el("span", "rail-count", String(state.java.length)));
+  const rows = el("div", "rail-rows");
+  state.java.slice(0, 4).forEach((runtime) => {
+    const row = el("div", "rail-row");
+    const text = el("div", "rail-row-text");
+    text.append(
+      el("div", "rail-row-name", `Java ${runtime.major}`),
+      el("div", "rail-row-meta", runtime.vendor || runtime.path),
+    );
+    row.append(text);
+    rows.append(row);
+  });
+  block.append(head, rows);
+  return block;
+}
+
 function railPanel(): HTMLElement {
   // Every one of his screens carries the same rail down the right of the stage, so
   // every screen here does too.
@@ -2921,6 +2944,8 @@ function railPanel(): HTMLElement {
   // No friends block: there is no friend list behind it, and a rail block that says a
   // feature is missing is a defect, not an empty state. The rail carries what is real.
   panel.append(railUpdates());
+  const java = javaBlock();
+  if (java) panel.append(java);
   return panel;
 }
 

@@ -2588,3 +2588,6 @@ body { font-size: 12px; }
   box-shadow: none;
 }
 .mod-grid-empty .panel-empty { padding: 6px 0 0; }
+
+/* The Java block's count sits at the end of its head, the way their rail heads do. */
+.rail-count { margin-left: auto; font-size: 11px; color: var(--text-2); }
