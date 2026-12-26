@@ -9,7 +9,7 @@ whole launcher can be read, audited and rebuilt by anyone.
 
 ## What it does
 
-- Home, Mods, Servers, Cosmetics, Settings and Profile screens, drawn to the design
+- Home, Versions, Mods, Servers, Downloads, Settings and Profile screens, drawn to the design
   in `docs/SPEC.md`.
 - Instances per Minecraft version, Fabric first, with NeoForge and Forge to follow.
 - Real data throughout: versions from Mojang's own manifest, mods and icons from

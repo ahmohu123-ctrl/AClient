@@ -851,31 +851,6 @@ body {
 .server-host { font-size: 13.5px; font-weight: 600; }
 .server-meta { font-size: 11.5px; color: #8d9bab; margin-top: 2px; }
 
-/* cosmetics */
-
-.notice {
-  margin-bottom: 14px; padding: 10px 12px; border-radius: 10px; font-size: 11.5px; line-height: 1.5;
-  color: #9fb0c4; background: rgba(41, 201, 223, 0.07); border: 1px solid rgba(41, 201, 223, 0.18);
-}
-
-.cosmetic-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
-
-.cosmetic-card {
-  display: grid; grid-template-columns: 78px 1fr; grid-template-rows: auto auto;
-  align-items: center; gap: 4px 12px; padding: 12px; border-radius: 12px;
-  background: rgba(17, 24, 34, 0.82); border: 1px solid rgba(255, 255, 255, 0.06);
-}
-
-.cosmetic-art {
-  grid-row: span 2; width: 78px; height: 62px; border-radius: 10px;
-  background: radial-gradient(closest-side, rgba(87, 247, 249, 0.14), rgba(131, 65, 220, 0.1) 60%, transparent);
-  display: grid; place-items: center;
-}
-
-.cosmetic-art svg { width: 66px; height: 50px; }
-.cosmetic-name { font-size: 13px; font-weight: 650; }
-.cosmetic-slot { font-size: 11.5px; color: #8d9bab; }
-.cosmetic-card .mod-install { grid-column: 2; justify-self: start; margin-top: 6px; }
 
 /* settings + profile */
 
@@ -930,7 +905,7 @@ body {
 
 .play.is-hover { filter: brightness(1.08); box-shadow: 0 10px 30px rgba(41, 201, 223, 0.42), 0 0 0 1px rgba(255, 255, 255, 0.12) inset; }
 
-.mod-card.is-hover, .cosmetic-card.is-hover {
+.mod-card.is-hover {
   background: rgba(23, 32, 45, 0.92);
   border-color: rgba(87, 247, 249, 0.22);
 }
@@ -1312,207 +1287,6 @@ body {
 
 .server-join { align-self: flex-start; margin-top: 2px; }
 
-/* Cosmetics wardrobe (37729): chips and search on one line, a grid of cards with
-   the art on top, the character in the rail wearing what is equipped, and a footer
-   that says what is on. The grid scrolls; the page itself never does. */
-.page-cosmetics {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-height: 0;
-  overflow: hidden;
-}
-
-/* At the packaged 1024 width the content column is 494px wide. Seven chips plus a
-   search field do not fit on one line there, so the search gets the row above the
-   chips - the same stack the Mods screen uses - and the chips keep one line by
-   tightening their padding. Chips wrap instead of being clipped if a label grows. */
-.cosmetics-tools { margin: 4px 0 10px; }
-.cosmetics-search { flex: 1; min-width: 0; }
-.cosmetics-chips { margin-bottom: 12px; }
-.cosmetics-chips .filter-chip { padding: 0 10px; font-size: 11.5px; }
-
-.cosmetic-grid {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(184px, 1fr));
-  align-content: start;
-  gap: 12px;
-  padding-right: 4px;
-  scrollbar-width: thin;
-}
-
-/* The wardrobe holds ten pieces. At a wide window seven narrow columns left the last
-   row short and the bottom of the panel empty, so above this width the grid settles on
-   five wider columns: two full rows, cards that keep their proportions. */
-@media (min-width: 1400px) {
-  .cosmetic-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-}
-
-.cosmetic-card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 0;
-  padding: 0;
-  overflow: hidden;
-  border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  background: linear-gradient(180deg, rgba(23, 34, 46, 0.9), rgba(15, 22, 31, 0.9));
-  transition: border-color 140ms ease, transform 140ms ease;
-}
-
-.cosmetic-card.is-hover { border-color: rgba(87, 247, 249, 0.4); transform: translateY(-1px); }
-
-/* his cards carry their rarity on the border, and the worn one glows */
-.cosmetic-card.tier-common { border-color: rgba(148, 163, 184, 0.30); }
-.cosmetic-card.tier-rare { border-color: rgba(90, 160, 255, 0.42); }
-.cosmetic-card.tier-epic { border-color: rgba(168, 116, 255, 0.45); }
-.cosmetic-card.tier-legendary { border-color: rgba(255, 196, 84, 0.50); }
-.cosmetic-card.worn {
-  box-shadow: 0 0 0 1px rgba(87, 247, 249, 0.55), 0 10px 26px -14px rgba(87, 247, 249, 0.55);
-  border-color: rgba(87, 247, 249, 0.55);
-}
-
-.cosmetic-name { font-size: 14.5px; font-weight: 650; color: #eaf1f8; letter-spacing: 0.005em; }
-
-.cosmetic-foot {
-  display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  margin-top: 7px;
-}
-.cosmetic-card .cosmetic-name { margin-top: 0; }
-
-.cosmetic-tier {
-  font-size: 10px; font-weight: 700; letter-spacing: 0.06em;
-  padding: 3px 8px; border-radius: 5px;
-  border: 1px solid currentColor;
-  background: rgba(255, 255, 255, 0.03);
-}
-.cosmetic-tier.tier-common { color: #93a3b5; }
-.cosmetic-tier.tier-rare { color: #6fa8ff; }
-.cosmetic-tier.tier-epic { color: #b483ff; }
-.cosmetic-tier.tier-legendary { color: #ffc454; }
-
-.cosmetic-equip {
-  height: 26px; padding: 0 12px; border-radius: 6px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(255, 255, 255, 0.05);
-  color: #d7e2ee; font-size: 11px; font-weight: 650; letter-spacing: 0.04em;
-  cursor: pointer;
-  transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
-}
-.cosmetic-equip:hover { background: rgba(87, 247, 249, 0.12); border-color: rgba(87, 247, 249, 0.45); color: #eafcff; }
-.cosmetic-card .cosmetic-equip.on {
-  background: linear-gradient(180deg, #6ef6f8, #29c9df);
-  border-color: rgba(87, 247, 249, 0.9);
-  color: #06202a;
-}
-.cosmetic-equip:focus-visible { outline: 2px solid #57f7f9; outline-offset: 2px; }
-
-/* his art runs edge to edge across the top of the card, about two thirds of it */
-.cosmetic-art {
-  position: relative;
-  flex: 1 1 auto;
-  min-height: 0;
-  display: grid;
-  place-items: center;
-  border-radius: 0;
-  background: radial-gradient(120% 100% at 50% 30%, rgba(87, 247, 249, 0.09), rgba(9, 14, 21, 0.55));
-}
-.cosmetic-art svg { width: 122%; height: 122%; }
-.cosmetic-art img { width: 122%; height: 122%; object-fit: contain; }
-
-.cosmetic-info { flex: none; padding: 8px 12px 10px; display: flex; flex-direction: column; gap: 0; }
-
-.cosmetic-gear {
-  position: absolute; right: 8px; bottom: 8px;
-  width: 24px; height: 24px; border-radius: 6px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(10, 16, 24, 0.62); color: #b8c6d4;
-  font-size: 12px; line-height: 1; cursor: pointer;
-  transition: color 140ms ease, border-color 140ms ease, background 140ms ease;
-}
-.cosmetic-gear:hover { color: #eafcff; border-color: rgba(87, 247, 249, 0.5); background: rgba(20, 34, 46, 0.85); }
-.cosmetic-gear:focus-visible { outline: 2px solid #57f7f9; outline-offset: 2px; }
-
-/* the per-item panel the gear opens: what applies to this cosmetic, nothing else */
-.cosmetic-sheet {
-  position: absolute; inset: 0;
-  display: flex; flex-direction: column; gap: 6px;
-  padding: 12px 12px 11px;
-  background: rgba(9, 14, 21, 0.995);
-  border-radius: 11px;
-  box-shadow: 0 12px 30px -18px rgba(0, 0, 0, 0.9);
-}
-.cosmetic-sheet[hidden] { display: none; }
-.sheet-title { font-size: 13.5px; font-weight: 650; color: #eaf1f8; padding-right: 22px; }
-.sheet-meta { font-size: 11px; color: #8d9bab; }
-.sheet-actions { display: flex; gap: 6px; margin-top: auto; }
-.sheet-btn {
-  height: 24px; padding: 0 10px; border-radius: 6px; font: inherit; font-size: 11px;
-  border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.05);
-  color: #d7e2ee; cursor: pointer;
-}
-.sheet-btn:hover { border-color: rgba(87, 247, 249, 0.45); color: #eafcff; }
-.sheet-btn.primary { border-color: rgba(87, 247, 249, 0.6); color: #8ffcff; background: rgba(41, 201, 223, 0.14); }
-.sheet-close {
-  position: absolute; top: 8px; right: 8px;
-  width: 20px; height: 20px; border-radius: 5px; border: 0;
-  background: transparent; color: #93a2b1; cursor: pointer; font-size: 11px;
-}
-.sheet-close:hover { color: #eafcff; }
-
-/* an emote previews itself: the mark moves for the length of the play */
-.cosmetic-art.playing .emote-art { animation: emote-play 700ms ease-in-out 3; }
-@keyframes emote-play {
-  0% { transform: rotate(0deg) scale(1); }
-  25% { transform: rotate(-12deg) scale(1.06); }
-  55% { transform: rotate(10deg) scale(1.09); }
-  100% { transform: rotate(0deg) scale(1); }
-}
-.cosmetic-art svg { width: 118px; height: 92px; }
-.cosmetic-art img { width: 118px; height: 92px; object-fit: contain; }
-
-.cosmetic-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.cosmetic-info { min-width: 0; display: flex; flex-direction: column; gap: 5px; }
-.cosmetic-name { font-size: 13px; font-weight: 650; overflow-wrap: anywhere; }
-.cosmetic-tier {
-  font-size: 9.5px; letter-spacing: 0.08em; text-transform: uppercase;
-  padding: 2px 6px; border-radius: 5px; border: 1px solid currentColor; width: fit-content;
-  color: #9fb0c4;
-}
-.tier-rare { color: #57f7f9; }
-.tier-epic { color: #a06bff; }
-.tier-legendary { color: #ffcf6b; }
-
-.cosmetic-equip {
-  height: 28px; padding: 0 12px; border-radius: 8px; font: inherit; font-size: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.12); background: rgba(255, 255, 255, 0.06);
-  color: #e6eef6; cursor: pointer; white-space: nowrap;
-  transition: border-color 140ms ease, color 140ms ease, background 140ms ease;
-}
-.cosmetic-equip:hover { border-color: rgba(255, 255, 255, 0.22); }
-.cosmetic-equip.on { border-color: rgba(87, 247, 249, 0.55); color: #8ffcff; background: rgba(41, 201, 223, 0.12); }
-
-.cosmetics-foot { margin-top: 12px; }
-.cosmetics-empty { grid-column: 1 / -1; font-size: 12px; color: #8d9bab; padding: 18px 0; }
-
-/* the rail's figure wears the equipped cosmetics */
-.worn-layer { position: absolute; inset: 0; pointer-events: none; }
-.worn-piece { position: absolute; left: 50%; transform: translateX(-50%); display: grid; place-items: center; }
-.worn-piece svg { width: 104px; height: 78px; }
-/* behind the figure: wings spread from the shoulders, the cape hangs from them */
-.worn-piece.slot-back, .worn-piece.slot-cape { top: 16px; z-index: 0; }
-/* wider than the figure, so the spread shows either side of the shoulders */
-.worn-piece.slot-back svg { width: 210px; height: 158px; }
-.worn-piece.slot-cape { top: 58px; }
-.worn-piece.slot-cape svg { width: 150px; height: 112px; }
-/* on the head: the crown sits just above the hairline */
-.worn-piece.slot-head { top: -40px; z-index: 3; }
-.worn-piece.slot-head svg { width: 86px; height: 64px; }
 
 /* Settings and Profile: two columns that fill the window instead of one panel
    with half the page left empty underneath it. */
@@ -2072,3 +1846,72 @@ body:not(.selftest) .stage-status { max-width: 560px; }
 .install-text { flex: 1; min-width: 0; }
 .install-name { font-size: 12.5px; font-weight: 700; color: #eaf4fa; }
 .install-meta { font-size: 11px; color: #8d9bab; }
+
+/* Downloads: what the launcher fetched onto this machine, newest first. The list
+   scrolls and the page does not, so the footer keeps the place his footer has on
+   every other screen. A row opens the folder the file is in. */
+.page-downloads { display: flex; flex-direction: column; }
+/* the account chip is an overlay on the page, so the subtitle keeps clear of it */
+.page-downloads .page-titles { margin-bottom: 14px; padding-right: 152px; }
+.downloads-chips { margin-bottom: 12px; }
+.downloads-chips .filter-chip { padding: 0 10px; font-size: 11.5px; }
+
+.download-list {
+  flex: 1; min-height: 0; overflow-y: auto;
+  display: flex; flex-direction: column; gap: 7px; padding-right: 4px;
+}
+
+.download-row {
+  display: flex; align-items: center; gap: 12px;
+  padding: 9px 12px; border-radius: 10px;
+  background: linear-gradient(180deg, rgba(20, 32, 45, 0.92), rgba(13, 21, 30, 0.92));
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  transition: border-color 140ms ease, transform 140ms ease, background 140ms ease;
+  cursor: pointer;
+}
+.download-row.is-hover { border-color: rgba(87, 247, 249, 0.4); transform: translateY(-1px); }
+.download-row:focus-visible { outline: 2px solid #57f7f9; outline-offset: 2px; }
+
+.download-mark {
+  flex: none; width: 28px; height: 28px; border-radius: 8px;
+  display: grid; place-items: center;
+  color: #8ffcff; background: rgba(41, 201, 223, 0.10); border: 1px solid rgba(87, 247, 249, 0.18);
+}
+.download-mark.kind-mod { color: #b483ff; background: rgba(168, 116, 255, 0.10); border-color: rgba(168, 116, 255, 0.22); }
+.download-mark.kind-java { color: #ffcf6b; background: rgba(255, 207, 107, 0.10); border-color: rgba(255, 207, 107, 0.22); }
+.download-mark.kind-libraries, .download-mark.kind-assets {
+  color: #9fb0c4; background: rgba(159, 176, 196, 0.09); border-color: rgba(159, 176, 196, 0.18);
+}
+
+.download-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.download-name { font-size: 12.5px; font-weight: 650; color: #eaf1f8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.download-what { font-size: 11px; color: #8d9bab; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* the path keeps its end: the tail says where the file is, the drive letter does not */
+.download-path {
+  font-size: 10.5px; color: #5f6d7d; white-space: nowrap; overflow: hidden;
+  text-overflow: ellipsis; direction: rtl; unicode-bidi: plaintext; text-align: left;
+}
+.download-size { flex: none; min-width: 64px; text-align: right; font-size: 12px; color: #cfdcea; font-variant-numeric: tabular-nums; }
+.download-date { flex: none; min-width: 92px; text-align: right; font-size: 11px; color: #7d8b9b; font-variant-numeric: tabular-nums; }
+
+.download-totals { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.download-totals.empty { display: none; }
+.download-total {
+  display: flex; align-items: center; gap: 9px;
+  padding: 9px 11px; border-radius: 10px;
+  background: rgba(15, 24, 34, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+.download-total .download-mark { width: 24px; height: 24px; border-radius: 7px; }
+.download-total-body { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.download-total-name { font-size: 11.5px; font-weight: 650; color: #dbe6f2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.download-total-note { font-size: 10.5px; color: #7d8b9b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.download-total-value { font-size: 12px; color: #cfdcea; font-variant-numeric: tabular-nums; }
+
+.download-empty { display: flex; flex-direction: column; gap: 4px; padding: 18px 2px; }
+.download-empty strong { color: #cfdcea; font-size: 12.5px; font-weight: 650; }
+.downloads-foot { margin-top: 10px; }
+.download-root {
+  color: #6f7d8d; max-width: 46%; white-space: nowrap; overflow: hidden;
+  text-overflow: ellipsis; direction: rtl; unicode-bidi: plaintext; text-align: left;
+}

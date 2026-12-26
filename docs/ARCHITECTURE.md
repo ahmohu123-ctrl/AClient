@@ -174,10 +174,10 @@ src/                      the front end (TypeScript, no launcher logic)
   CI before it is offered.
 - **Instances**: a profile per version+loader, with mods, configs, worlds and
   screenshots inside it; repair fixes only what is missing.
-- **Cosmetics**: our own designs (wings, crowns, halos, capes), rendered client-side
-  by our own mod from data the launcher writes; visible to other players only when
-  they also run AClient, which is the same limit every client-side cosmetic system
-  has and must be said plainly in the UI rather than implied otherwise.
+- **Downloads**: what the launcher has really fetched onto the machine - versions,
+  Java runtimes, the shared libraries and assets, and the mod jars in instances - read
+  from its own folder, newest first, with each row opening the folder it sits in. (The
+  cosmetics wardrobe was withdrawn on 26 Dec: it is not a screen any more.)
 - **HUD**: a Fabric mod with a module registry, drag-to-place editor, and the live
   key indicator and CPS counter the design asks for.
 - **Crash reader**: parse the crash report and the mod list, name the mod, offer a
@@ -190,5 +190,5 @@ src/                      the front end (TypeScript, no launcher logic)
 1. Home real, in the dev server and in the packaged app.
 2. Instances, Java and Fabric install, launch, with the real Mojang chain.
 3. The other screens.
-4. Cosmetics, HUD and the client mod.
+4. Downloads, HUD and the client mod.
 5. NeoForge, then Forge, across the version range.

@@ -110,6 +110,17 @@ export type RepairReport = {
   message: string;
 };
 
+/** One thing the launcher has fetched: a version, a Java runtime, the shared libraries
+ *  and assets, or a mod jar in an instance. Read from the disk, never remembered. */
+export type DownloadRow = {
+  kind: "version" | "java" | "libraries" | "assets" | "mod";
+  name: string;
+  detail: string;
+  path: string;
+  bytes: number;
+  modified_ms: number;
+};
+
 export const api = {
   instances: () => call<Instance[]>("instances_list"),
   createInstance: (name: string, version: string, loader: string) =>
@@ -165,4 +176,9 @@ export const api = {
     callStrict<ServerCheck>("server_check", { host, version }),
   repair: (version: string) => callStrict<RepairReport>("instance_repair", { version }),
   log: (id: string, lines: number) => callStrict<string>("instance_log", { id, lines }),
+
+  // What the launcher has fetched onto this machine, and where: the Downloads screen's
+  // only source. Rows are files that are really there, newest first.
+  downloads: () => call<{ root: string; rows: DownloadRow[] }>("downloads_list"),
+  openDownload: (path: string) => callStrict<void>("downloads_open", { path }),
 };

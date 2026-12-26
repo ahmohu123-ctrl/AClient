@@ -13,9 +13,8 @@ import stageArt from "./art/stage-default.svg?url";
 import worldArt from "./art/world-1.jpg?url";
 import { interactive, rovingGroup } from "./interaction";
 import { screenChange } from "./vfx";
-import { api, inTauri, type Instance } from "./api";
+import { api, inTauri, type DownloadRow, type Instance } from "./api";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { cosmeticRender } from "./player3d";
 
 type McVersion = { id: string; type: string; releaseTime: string };
 type ModHit = {
@@ -27,7 +26,7 @@ type ServerStatus = {
   version?: string; motd?: string; latency?: number; icon?: string;
 };
 
-type Screen = "Home" | "Versions" | "Mods" | "Servers" | "Cosmetics" | "Settings" | "Profile";
+type Screen = "Home" | "Versions" | "Mods" | "Servers" | "Downloads" | "Settings" | "Profile";
 
 const state = {
   versions: [] as McVersion[],
@@ -66,9 +65,6 @@ const state = {
   screenshot: stageArt as string | null,
   // The player's own skin texture, as a data URL. Read from a PNG the player
   // picks, so the figure on the pedestal is their real skin and never stock art.
-  // What the player has equipped, by slot. Persisted, because the figure in the
-  // rail wears it on every screen, not only while the wardrobe is open.
-  worn: (JSON.parse(localStorage.getItem("aclient.worn") || "{}") as Record<string, string>),
   skin: (localStorage.getItem("aclient.skin")
     // Dev preview only, like the stage photograph: ?skin shows the figure with a
     // sample texture so the slicing can be checked. The shipped build reads the
@@ -221,7 +217,8 @@ const NAV: [Screen, string][] = [
   ["Versions", "M12 3.2 21.4 8.6 12 14 2.6 8.6zM4.4 12.1l7.6 4.4 7.6-4.4 1.8 1-9.4 5.4-9.4-5.4zM4.4 16l7.6 4.4 7.6-4.4 1.8 1-9.4 5.4-9.4-5.4z"],
   ["Mods", "M9.5 3.5a2 2 0 0 1 4 0V5H17a1 1 0 0 1 1 1v3.2h1.4a2 2 0 0 1 0 4H18V18a1 1 0 0 1-1 1h-3.4v1.4a2 2 0 0 1-4 0V19H6a1 1 0 0 1-1-1v-3.6H3.6a2 2 0 0 1 0-4H5V6a1 1 0 0 1 1-1h3.5z"],
   ["Servers", "M3.5 5.5h17a1 1 0 0 1 1 1v4h-19v-4a1 1 0 0 1 1-1zm0 8h17a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-17a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1z"],
-  ["Cosmetics", "M7.5 8h9a4 4 0 0 1 4 4v1a4 4 0 0 1-4 4h-.6a3 3 0 0 1-2.4-1.2h-3A3 3 0 0 1 8.1 17H7.5a4 4 0 0 1-4-4v-1a4 4 0 0 1 4-4zm.5 3v2.5H5.5V13H8v2.5h1.5V13H12v-1.5H9.5V11z"],
+  // Downloads: an arrow coming down into a tray, the mark his older window gave it.
+  ["Downloads", "M12 3v9.2l3.1-3.1 1.4 1.4-5.5 5.5-5.5-5.5 1.4-1.4L10 12.2V3zM4 16.5h16V21H4zm2 2.2v.5h12v-.5z"],
   ["Settings", "M12 9.2a2.8 2.8 0 1 0 0 5.6 2.8 2.8 0 0 0 0-5.6zM10.2 3.5h3.6l.5 2.2c.6.2 1.1.5 1.6.9l2.1-.8 1.8 3.1-1.7 1.5c.1.5.1 1.1 0 1.6l1.7 1.5-1.8 3.1-2.1-.8c-.5.4-1 .7-1.6.9l-.5 2.2h-3.6l-.5-2.2c-.6-.2-1.1-.5-1.6-.9l-2.1.8-1.8-3.1 1.7-1.5a5.6 5.6 0 0 1 0-1.6L3.2 8.9l1.8-3.1 2.1.8c.5-.4 1-.7 1.6-.9z"],
   ["Profile", "M12 12.4a4.2 4.2 0 1 0 0-8.4 4.2 4.2 0 0 0 0 8.4zM4.4 20.6c.6-3.6 3.8-5.6 7.6-5.6s7 2 7.6 5.6z"],
 ];
@@ -532,6 +529,18 @@ function updateBar(release: { version: string; url: string }): HTMLElement {
 }
 
 // ----------------------------------------------------------------- mods
+/// Modrinth's version_number arrives decorated for the game and loader it was built
+/// for ("mc26.4.0-9.4-fabric"). The decoration comes off and what is left is the mod's
+/// own version; if nothing numeric survives, the raw string stays.
+function cleanVersion(raw: unknown): string {
+  let text = String(raw ?? "").split("+")[0].trim();
+  text = text.replace(/^mc[\d.]*[-_.]?/i, "");
+  text = text.replace(/[-_.](fabric|forge|neoforge|quilt|liteloader)$/i, "");
+  text = text.replace(/^v(?=\d)/i, "");
+  const numeric = text.match(/\d+(?:\.\d+)*(?:[-_.][0-9A-Za-z.]+)?/);
+  return numeric ? numeric[0] : text || "1.0";
+}
+
 
 function modCard(mod: ModHit): HTMLElement {
   const card = el("article", "mod-card");
@@ -1560,297 +1569,188 @@ function servers(): HTMLElement {
   return main;
 }
 
-// ------------------------------------------------------------- cosmetics
+// ------------------------------------------------------------- downloads
 
-type Cosmetic = {
-  id: string; name: string; slot: string; art: string;
-  // Our own catalogue, so the tier is our own label, not a marketplace claim.
-  tier: "Common" | "Rare" | "Epic" | "Legendary";
-  group: "Wings" | "Head" | "Capes" | "Bandanas" | "Emotes";
-};
+// His wardrobe screen is gone: he asked for Cosmetics out of the launcher on 26 Dec,
+// and Downloads - which his older window carried in that slot - is what replaced it.
+// Everything below reads the launcher's own folder, so the screen lists files that are
+// really on the machine: no row for a download that never happened.
 
-// Our own designs, drawn here as SVG so the licence is ours: AClient originals
-// under GPL-3.0. Nothing is traced from another client's store.
-const COSMETICS: Cosmetic[] = [
-  { id: "aurora-wings", name: "Aurora wings", slot: "Back", art: "wings", tier: "Legendary", group: "Wings" },
-  { id: "circuit-halo", name: "Circuit halo", slot: "Head", art: "halo", tier: "Rare", group: "Head" },
-  { id: "violet-crown", name: "Violet crown", slot: "Head", art: "crown", tier: "Epic", group: "Head" },
-  { id: "lantern-wisp", name: "Lantern wisp", slot: "Head", art: "lantern", tier: "Common", group: "Head" },
-  { id: "signal-cape", name: "Signal cape", slot: "Cape", art: "cape", tier: "Rare", group: "Capes" },
-  { id: "midnight-cloak", name: "Midnight cloak", slot: "Cape", art: "cloak", tier: "Epic", group: "Capes" },
-  { id: "sunset-bandana", name: "Sunset bandana", slot: "Bandana", art: "bandana", tier: "Rare", group: "Bandanas" },
-  { id: "circuit-bandana", name: "Circuit bandana", slot: "Bandana", art: "bandana2", tier: "Epic", group: "Bandanas" },
-  { id: "wave-emote", name: "Wave", slot: "Emote", art: "wave", tier: "Common", group: "Emotes" },
-  { id: "spark-emote", name: "Spark burst", slot: "Emote", art: "spark", tier: "Legendary", group: "Emotes" },
+const DOWNLOAD_FILTERS: [string, DownloadRow["kind"][]][] = [
+  ["All", ["version", "java", "mod", "libraries", "assets"]],
+  ["Versions", ["version"]],
+  ["Java", ["java"]],
+  ["Mods", ["mod"]],
+  ["Libraries & assets", ["libraries", "assets"]],
 ];
 
-// Dev preview only: ?equip=aurora-wings,violet-crown shows the wardrobe with gear on,
-// so the equipped state can be photographed without clicking.
-if (import.meta.env.DEV) {
-  const equip = new URLSearchParams(location.search).get("equip");
-  if (equip) {
-    equip.split(",").forEach((id) => {
-      const item = COSMETICS.find((c) => c.id === id.trim());
-      if (item) state.worn[item.slot] = item.id;
-    });
+const CUBE_MARK = "M12 3 21 8v8l-9 5-9-5V8zm0 2.3L5.4 9 12 12.7 18.6 9zM5 10.6v4.6l6 3.4v-4.6zm14 0-6 3.4v4.6l6-3.4z";
+const JAVA_MARK = "M9.5 3h5v1.6h-5zM8 6h8l-.9 5.4a3.1 3.1 0 0 1-6.2 0zM6.5 13h11v1.8a3.2 3.2 0 0 1-3.2 3.2H9.7A3.2 3.2 0 0 1 6.5 14.8zM5 19.4h14V21H5z";
+
+function sizeLabel(bytes: number): string {
+  if (!bytes) return "0 B";
+  const units = ["B", "KB", "MB", "GB", "TB"];
+  let value = bytes;
+  let unit = 0;
+  while (value >= 1024 && unit < units.length - 1) {
+    value /= 1024;
+    unit += 1;
   }
+  return `${unit === 0 || value >= 100 ? Math.round(value) : value.toFixed(1)} ${units[unit]}`;
 }
 
-function cosmeticArt(kind: string): string {
-  if (kind === "wings") {
-  return `<svg viewBox="0 0 120 90"><defs><linearGradient id="w1" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#8ffcff"/><stop offset="1" stop-color="#8341dc"/></linearGradient></defs>
-      <path d="M60 70C40 62 18 44 14 20c18 6 30 16 38 28 4-12 8-20 8-20s4 8 8 20c8-12 20-22 38-28-4 24-26 42-46 50z" fill="url(#w1)" opacity=".92"/>
-      <path d="M60 70c-8-6-14-14-18-24M60 70c8-6 14-14 18-24" stroke="#0d1218" stroke-width="2" fill="none" opacity=".45"/></svg>`;
-  }
-  if (kind === "halo") {
-    return `<svg viewBox="0 0 120 90"><defs><linearGradient id="h1" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#57f7f9"/><stop offset="1" stop-color="#29c9df"/></linearGradient></defs>
-      <ellipse cx="60" cy="46" rx="34" ry="12" fill="none" stroke="url(#h1)" stroke-width="6"/>
-      <ellipse cx="60" cy="46" rx="34" ry="12" fill="none" stroke="#57f7f9" stroke-width="1.5" opacity=".8"/></svg>`;
-  }
-  if (kind === "crown") {
-    return `<svg viewBox="0 0 120 90"><defs><linearGradient id="c1" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#a06bff"/><stop offset="1" stop-color="#5b3fd0"/></linearGradient></defs>
-      <path d="M28 62 24 26l16 14 20-22 20 22 16-14-4 36z" fill="url(#c1)"/>
-      <circle cx="60" cy="30" r="4" fill="#8ffcff"/></svg>`;
-  }
-  if (kind === "lantern") {
-    return `<svg viewBox="0 0 120 90"><defs><radialGradient id="l1" cx=".5" cy=".5" r=".5">
-      <stop offset="0" stop-color="#ffe9a8" stop-opacity=".95"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient></defs>
-      <circle cx="60" cy="44" r="30" fill="url(#l1)"/>
-      <rect x="48" y="26" width="24" height="32" rx="5" fill="#2b3a4b" stroke="#ffcf6b" stroke-width="2"/>
-      <rect x="53" y="31" width="14" height="22" rx="3" fill="#ffe9a8" opacity=".9"/>
-      <path d="M54 22h12" stroke="#8ffcff" stroke-width="3" stroke-linecap="round"/></svg>`;
-  }
-  if (kind === "cloak") {
-    return `<svg viewBox="0 0 120 90"><defs><linearGradient id="m1" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#2b2360"/><stop offset="1" stop-color="#0e1030"/></linearGradient></defs>
-      <path d="M32 16h56v56c-10-7-18-10-28-10s-18 3-28 10z" fill="url(#m1)" stroke="#57f7f9" stroke-opacity=".35" stroke-width="1.5"/>
-      <circle cx="46" cy="34" r="1.8" fill="#8ffcff"/><circle cx="70" cy="26" r="1.4" fill="#ffffff" opacity=".85"/>
-      <circle cx="62" cy="46" r="1.6" fill="#8ffcff" opacity=".8"/><circle cx="52" cy="58" r="1.2" fill="#ffffff" opacity=".6"/></svg>`;
-  }
-  if (kind === "bandana") {
-    return `<svg viewBox="0 0 120 90"><defs><linearGradient id="b1" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#ff9d6b"/><stop offset="1" stop-color="#d1467a"/></linearGradient></defs>
-      <path d="M24 44h72c0 12-8 20-20 20H44c-12 0-20-8-20-20z" fill="url(#b1)"/>
-      <path d="M24 44h72" stroke="#0d1218" stroke-width="3" opacity=".25"/>
-      <path d="M92 52l16 8-16 6z" fill="#ffb98c"/></svg>`;
-  }
-  if (kind === "bandana2") {
-    return `<svg viewBox="0 0 120 90"><defs><linearGradient id="b2" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#57f7f9"/><stop offset="1" stop-color="#4a1f8f"/></linearGradient></defs>
-      <path d="M24 44h72c0 12-8 20-20 20H44c-12 0-20-8-20-20z" fill="url(#b2)"/>
-      <path d="M34 50h16M58 50h16M46 58h28" stroke="#8ffcff" stroke-width="2" opacity=".85"/>
-      <path d="M92 52l16 8-16 6z" fill="#8ffcff"/></svg>`;
-  }
-  if (kind === "wave") {
-    return `<svg class="emote-art" viewBox="0 0 120 90">
-      <path d="M52 74V40c0-4 3-7 7-7s7 3 7 7v-4c0-4 3-7 7-7s7 3 7 7v6c0-3 3-6 6-6s6 3 6 6v26c0 10-8 18-18 18h-6c-9 0-16-7-16-16z" fill="#e8eef6" opacity=".92"/>
-      <path d="M40 26c-6-6-6-16 0-22M30 34c-8-8-8-22 0-30" stroke="#57f7f9" stroke-width="3" stroke-linecap="round" fill="none" opacity=".8"/></svg>`;
-  }
-  if (kind === "spark") {
-    return `<svg class="emote-art" viewBox="0 0 120 90">
-      <circle cx="60" cy="45" r="10" fill="#ffe9a8"/>
-      <path d="M60 10v14M60 66v14M25 45h14M81 45h14M35 20l10 10M75 60l10 10M85 20L75 30M45 60L35 70"
-        stroke="#ffcf6b" stroke-width="3" stroke-linecap="round"/></svg>`;
-  }
-  return `<svg viewBox="0 0 120 90"><defs><linearGradient id="k1" x1="0" y1="0" x2="0" y2="1">
-    <stop offset="0" stop-color="#29c9df"/><stop offset="1" stop-color="#4a1f8f"/></linearGradient></defs>
-    <path d="M34 18h52v54c-8-6-16-9-26-9s-18 3-26 9z" fill="url(#k1)"/>
-    <path d="M60 22v44" stroke="#0d1218" stroke-width="2" opacity=".35"/></svg>`;
+function dateLabel(ms: number): string {
+  if (!ms) return "";
+  const when = new Date(ms);
+  return `${when.toLocaleDateString("en-GB", { day: "2-digit", month: "short" })} ` +
+    when.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 }
 
-// His cosmetics wardrobe (37729): filter chips and a search box on one line, a grid
-// of cards with the art on top and an equip button on each, the character in the
-// rail wearing whatever is equipped, and a footer that says what is on.
-// Modrinth version strings carry the game version and the loader around the mod's
-// own version. His cards show just the version, so the decoration is stripped.
-function cleanVersion(raw: unknown): string {
-  let text = String(raw ?? "").split("+")[0].trim();
-  text = text.replace(/^mc[\d.]*[-_.]?/i, "");
-  text = text.replace(/[-_.](fabric|forge|neoforge|quilt|liteloader)$/i, "");
-  text = text.replace(/^v(?=\d)/i, "");
-  const numeric = text.match(/\d+(?:\.\d+)*(?:[-_.][0-9A-Za-z.]+)?/);
-  return numeric ? numeric[0] : text || "1.0";
-}
-
-const isWorn = (item: Cosmetic) => state.worn[item.slot] === item.id;
-
-function cosmetics(): HTMLElement {
-  const main = el("main", "page page-cosmetics");
-  const head = el("div", "page-head");
+/// What AClient has fetched onto this machine, where each thing sits, and how big it is.
+/// A row opens the folder the file is in, so the screen answers "where did it go" by
+/// taking the player there rather than naming a path and stopping.
+function downloads(): HTMLElement {
+  const main = el("main", "page page-downloads");
   const titles = el("div", "page-titles");
-  titles.append(el("h1", "page-title", "Cosmetics Wardrobe"),
-    el("p", "page-sub", "Equip capes, wings, hats and custom animations"));
-  head.append(titles);
+  titles.append(el("h1", "page-title", "Downloads"),
+    el("p", "page-sub", "What AClient has fetched, and where it sits."));
+  main.append(titles);
 
-  const bar = el("div", "toolbar cosmetics-tools");
-  const chips = el("div", "chips cosmetics-chips");
-  const search = el("input", "search cosmetics-search") as HTMLInputElement;
-  search.placeholder = "Search cosmetics…";
-  search.type = "search";
-  bar.append(search);
+  const chips = el("div", "chips downloads-chips");
+  const list = el("div", "download-list");
+  // The tiles under the list are the same numbers the rows add up to, so a short list
+  // still fills the screen with something true: what each kind of download costs on
+  // this machine, and how much of it there is.
+  const totals = el("div", "download-totals");
+  const footer = el("div", "page-footer downloads-foot");
+  main.append(chips, list, totals, footer);
 
-  const grid = el("div", "cosmetic-grid");
-  const footer = el("div", "page-footer cosmetics-foot");
+  let filter = "All";
+  let rows: DownloadRow[] = [];
+  let root = "";
 
-  let group = "All";
-  let query = "";
+  const markFor = (kind: DownloadRow["kind"]) => {
+    if (kind === "version") return NAV.find(([label]) => label === "Versions")![1];
+    if (kind === "mod") return NAV.find(([label]) => label === "Mods")![1];
+    if (kind === "java") return JAVA_MARK;
+    return CUBE_MARK;
+  };
+
+  const note = (title: string, line: string) => {
+    const box = el("div", "panel-empty download-empty");
+    box.append(el("strong", "", title), el("span", "", line));
+    return box;
+  };
 
   const draw = () => {
-    const equipped = COSMETICS.filter(isWorn);
-    const shown = COSMETICS.filter((item) => {
-      const inGroup = group === "All"
-        || (group === "Equipped" ? isWorn(item) : item.group === (group === "Hats" ? "Head" : group));
-      const inSearch = !query
-        || item.name.toLowerCase().includes(query)
-        || item.tier.toLowerCase().includes(query);
-      return inGroup && inSearch;
-    });
-
-    grid.innerHTML = "";
-    shown.forEach((item) => {
-      const card = el("article",
-        `cosmetic-card tier-${item.tier.toLowerCase()}` + (isWorn(item) ? " worn" : ""));
-      card.setAttribute("data-id", item.id);
-      const art = el("div", "cosmetic-art");
-      const rendered = cosmeticRender(item.art);
-      if (rendered) {
-        const image = document.createElement("img");
-        image.src = rendered;
-        image.alt = "";
-        art.appendChild(image);
-      } else {
-        // No WebGL: the drawn version of the same object, so the card is never empty.
-        art.innerHTML = cosmeticArt(item.art);
-      }
-
-      // His card: the art fills the top of the card edge to edge with the gear on it,
-      // then the name, then the tier chip and the equip control on one line, all of it
-      // inside the card's border.
-      const name = el("div", "cosmetic-name", item.name);
-      const foot = el("div", "cosmetic-foot");
-      foot.append(el("span", `cosmetic-tier tier-${item.tier.toLowerCase()}`, item.tier.toUpperCase()));
-
-      const button = el("button", "cosmetic-equip" + (isWorn(item) ? " on" : ""),
-        isWorn(item) ? "✓ Equipped" : "Equip");
-      interactive(button, {
-        kind: "secondary",
-        label: `${isWorn(item) ? "Take off" : "Equip"} ${item.name}`,
-        onActivate: () => {
-          if (isWorn(item)) delete state.worn[item.slot];
-          else state.worn[item.slot] = item.id;
-          try { localStorage.setItem("aclient.worn", JSON.stringify(state.worn)); } catch { /* private mode */ }
-          draw();
-          // the rail draws the same figure, so it is redrawn with the new gear
-          render();
-        },
-      });
-
-      foot.append(button);
-      const info = el("div", "cosmetic-info");
-      info.append(name, foot);
-
-      // The gear earns its place: it opens this item's own panel, with what actually
-      // applies to it - equip or take it off, and for an emote, play the animation.
-      const gear = el("button", "cosmetic-gear", "⚙");
-      gear.setAttribute("aria-label", `${item.name} options`);
-      art.appendChild(gear);
-
-      const sheet = el("div", "cosmetic-sheet");
-      sheet.hidden = true;
-      const sheetTitle = el("div", "sheet-title", item.name);
-      const sheetMeta = el("div", "sheet-meta",
-        `${item.slot} slot · ${item.tier} · ${item.group}`);
-      const sheetActions = el("div", "sheet-actions");
-      const sheetEquip = el("button", "sheet-btn primary", isWorn(item) ? "Take off" : "Equip");
-      interactive(sheetEquip, {
-        kind: "secondary",
-        label: isWorn(item) ? `Take off ${item.name}` : `Equip ${item.name}`,
-        onActivate: () => {
-          if (isWorn(item)) delete state.worn[item.slot];
-          else state.worn[item.slot] = item.id;
-          try { localStorage.setItem("aclient.worn", JSON.stringify(state.worn)); } catch { /* private mode */ }
-          draw();
-          render();
-        },
-      });
-      sheetActions.append(sheetEquip);
-      if (item.group === "Emotes") {
-        const play = el("button", "sheet-btn", "▶ Play");
-        interactive(play, {
-          kind: "secondary",
-          label: `Play ${item.name}`,
-          onActivate: () => {
-            sheet.hidden = true;
-            art.classList.remove("playing");
-            void art.offsetWidth;
-            art.classList.add("playing");
-            window.setTimeout(() => art.classList.remove("playing"), 2200);
-          },
-        });
-        sheetActions.append(play);
-      }
-      const close = el("button", "sheet-close", "✕");
-      close.setAttribute("aria-label", "Close");
-      interactive(close, { kind: "secondary", label: "Close options", onActivate: () => { sheet.hidden = true; } });
-      sheet.append(sheetTitle, sheetMeta, sheetActions, close);
-      interactive(gear, {
-        kind: "secondary",
-        label: `${item.name} options`,
-        onActivate: () => {
-          grid.querySelectorAll<HTMLElement>(".cosmetic-sheet").forEach((node) => { node.hidden = true; });
-          sheet.hidden = !sheet.hidden;
-        },
-      });
-
-      card.append(art, info, sheet);
-      interactive(card, { kind: "card", label: item.name });
-      grid.appendChild(card);
+    list.innerHTML = "";
+    const kinds = DOWNLOAD_FILTERS.find(([label]) => label === filter)?.[1] ?? [];
+    const shown = rows.filter((row) => kinds.includes(row.kind));
+    chips.querySelectorAll(".filter-chip").forEach((node) => {
+      node.classList.toggle("active", node.textContent === filter);
     });
 
     if (!shown.length) {
-      grid.appendChild(el("div", "cosmetics-empty",
-        "Nothing in this filter yet. AClient's own designs are the only cosmetics it ships with."));
+      list.append(rows.length
+        ? note(`Nothing under ${filter.toLowerCase()} yet`, "The other tabs still list what AClient fetched.")
+        : note("Nothing downloaded yet", "Install a version from Versions and everything it fetches is listed here."));
     }
 
-    if (equippedChip) equippedChip.textContent = `Equipped (${equipped.length})`;
-    requestAnimationFrame(() => fitRowsOnResize(grid, 12, 200, ".cosmetic-card", true));
+    shown.forEach((row) => {
+      const item = el("div", "download-row");
+      const mark = el("span", "download-mark kind-" + row.kind);
+      mark.innerHTML = `<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="${markFor(row.kind)}"/></svg>`;
+      const body = el("div", "download-body");
+      const detail = el("span", "download-path", row.path);
+      detail.title = row.path;
+      body.append(el("span", "download-name", row.name),
+        el("span", "download-what", row.detail), detail);
+      item.append(mark, body, el("span", "download-size", sizeLabel(row.bytes)),
+        el("span", "download-date", dateLabel(row.modified_ms)));
+      interactive(item, {
+        kind: "card",
+        label: `${row.name}, ${sizeLabel(row.bytes)}, open its folder`,
+        onActivate: () => {
+          void (async () => {
+            try {
+              await api.openDownload(row.path);
+            } catch (error) {
+              footer.textContent = error instanceof Error ? error.message : String(error);
+            }
+          })();
+        },
+      });
+      list.append(item);
+    });
+
+    const kindsOf = (list: DownloadRow["kind"][]) => rows.filter((row) => list.includes(row.kind));
+    const sumOf = (list: DownloadRow[]) => list.reduce((sum, row) => sum + row.bytes, 0);
+    totals.innerHTML = "";
+    const tiles: [string, DownloadRow["kind"][], string][] = [
+      ["Versions", ["version"], "the game itself"],
+      ["Java", ["java"], "the runtime it starts on"],
+      ["Libraries & assets", ["libraries", "assets"], "shared by every version"],
+      ["Mods", ["mod"], "jars in your instances"],
+    ];
+    tiles.forEach(([label, list, note]) => {
+      const of = kindsOf(list);
+      const tile = el("div", "download-total");
+      const mark = el("span", "download-mark kind-" + list[0]);
+      mark.innerHTML = `<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="${markFor(list[0])}"/></svg>`;
+      const body = el("div", "download-total-body");
+      body.append(el("span", "download-total-name", label),
+        el("span", "download-total-note", of.length ? note : "nothing yet"));
+      tile.append(mark, body,
+        el("span", "download-total-value", of.length ? `${sizeLabel(sumOf(of))}` : "\u2014"));
+      totals.append(tile);
+    });
+
+    const total = shown.reduce((sum, row) => sum + row.bytes, 0);
     footer.innerHTML = "";
     footer.append(
-      el("span", "", `${equipped.length} / ${COSMETICS.length} Cosmetics Equipped`),
+      el("span", "", `${shown.length} item${shown.length === 1 ? "" : "s"}`),
       el("span", "sep", "•"),
-      el("span", "", equipped.length
-        ? `Equipped: ${equipped.map((c) => c.name).join(", ")}`
-        : "Nothing equipped yet"),
+      el("span", "", `${sizeLabel(total)} on disk`),
     );
+    if (root) {
+      const where = el("span", "download-root", root);
+      where.title = root;
+      footer.append(el("span", "sep", "•"), where);
+    }
+    rovingGroup(list, ".download-row");
   };
 
-  let equippedChip: HTMLElement | null = null;
-  ["All", "Wings", "Capes", "Hats", "Bandanas", "Emotes", "Equipped"].forEach((label, index) => {
+  DOWNLOAD_FILTERS.forEach(([label], index) => {
     const chip = el("button", "filter-chip" + (index === 0 ? " active" : ""), label);
-    if (label === "Equipped") equippedChip = chip;
-    interactive(chip, {
-      kind: "chip",
-      label,
-      onActivate: () => {
-        group = label;
-        chips.querySelectorAll(".filter-chip").forEach((node) => node.classList.remove("active"));
-        chip.classList.add("active");
-        draw();
-      },
-    });
-    chips.appendChild(chip);
+    interactive(chip, { kind: "chip", label, onActivate: () => { filter = label; draw(); } });
+    chips.append(chip);
   });
 
-  search.addEventListener("input", () => {
-    query = search.value.trim().toLowerCase();
+  void (async () => {
+    if (!inTauri()) {
+      list.append(note("The list comes from the launcher",
+        "This window is not running behind AClient, so it cannot read what the launcher fetched."));
+      totals.classList.add("empty");
+      footer.append(el("span", "", "Nothing counted: the launcher's own folder is not readable from this window."));
+      return;
+    }
+    try {
+      const answer = await api.downloads();
+      if (!answer) {
+        list.append(note("The launcher answered with nothing",
+          "Its folder could not be listed this time, so there is nothing honest to show."));
+        return;
+      }
+      rows = answer.rows;
+      root = answer.root;
+    } catch (error) {
+      list.append(note("The launcher's folder could not be read",
+        error instanceof Error ? error.message : String(error)));
+      return;
+    }
     draw();
-  });
+  })();
 
-  draw();
-  main.append(head, bar, chips, grid, foldFade(false), footer);
   return main;
 }
 
@@ -2527,20 +2427,6 @@ function profile(): HTMLElement {
     skinPicker());
   skin.append(skinRow);
 
-  const equipped = settingCard("Equipped");
-  const worn = COSMETICS.filter(isWorn);
-  if (worn.length) {
-    worn.forEach((item) => {
-      const row = el("div", "set-row");
-      row.append(el("span", "set-value", item.name), el("span", "set-note", `${item.slot} \u00b7 ${item.tier}`));
-      equipped.append(row);
-    });
-  } else {
-    const row = el("div", "set-row");
-    row.append(el("span", "set-label", "Nothing equipped yet"), el("span", "set-note", "Open Cosmetics to pick"));
-    equipped.append(row);
-  }
-
   const instances = settingCard("Instances");
   if (state.instances.length) {
     state.instances.slice(0, 3).forEach((instance) => {
@@ -2631,7 +2517,7 @@ function profile(): HTMLElement {
   // Short cards sit two-up across the content area rather than stacked full width,
   // which is what his other screens do and what takes the height out of the page.
   const grid = el("div", "profile-grid");
-  grid.append(account, playtime, skin, backups, recentCard, instances, equipped, signIn);
+  grid.append(account, playtime, skin, backups, recentCard, instances, signIn);
 
   main.append(head, grid);
   return main;
@@ -2823,7 +2709,7 @@ function mainFor(screen: Screen): HTMLElement {
   if (screen === "Versions") return versions();
   if (screen === "Mods") return mods();
   if (screen === "Servers") return servers();
-  if (screen === "Cosmetics") return cosmetics();
+  if (screen === "Downloads") return downloads();
   if (screen === "Settings") return settings();
   return profile();
 }
@@ -2882,7 +2768,7 @@ function render() {
 }
 
 // The hash picks the screen so each one can be opened, photographed and linked
-// directly: #Mods, #Servers, #Cosmetics, #Settings, #Profile.
+// directly: #Mods, #Servers, #Downloads, #Settings, #Profile.
 let hashView = "";
 function screenFromHash(): Screen {
   // A hash may carry a view after the screen - #Mods/installed - so a screen that
@@ -2908,8 +2794,6 @@ window.addEventListener("resize", () => {
   if (page) page.style.zoom = String(pageScale());
   const mods = document.querySelector<HTMLElement>(".mod-grid");
   if (mods) fitRowsOnResize(mods, 9, 112, ".mod-card");
-  const cosmetics = document.querySelector<HTMLElement>(".cosmetic-grid");
-  if (cosmetics) fitRowsOnResize(cosmetics, 12, 200, ".cosmetic-card", true);
 });
 window.addEventListener("hashchange", () => {
   const next = screenFromHash();

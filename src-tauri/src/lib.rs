@@ -719,6 +719,169 @@ fn instance_repair(version: String) -> Result<features::RepairReport, String> {
     features::repair(&version).map_err(|error| error.to_string())
 }
 
+/// One thing AClient fetched onto this machine: a version, a Java runtime, the shared
+/// libraries and assets, or a mod jar it put into an instance.
+#[derive(serde::Serialize)]
+struct DownloadRow {
+    kind: String,
+    name: String,
+    detail: String,
+    path: String,
+    bytes: u64,
+    modified_ms: u64,
+}
+
+#[derive(serde::Serialize)]
+struct Downloads {
+    root: String,
+    rows: Vec<DownloadRow>,
+}
+
+fn modified_ms(path: &std::path::Path) -> u64 {
+    std::fs::metadata(path)
+        .and_then(|meta| meta.modified())
+        .ok()
+        .and_then(|time| time.duration_since(std::time::UNIX_EPOCH).ok())
+        .map(|delta| delta.as_millis() as u64)
+        .unwrap_or(0)
+}
+
+fn file_count(path: &std::path::Path) -> usize {
+    let Ok(entries) = std::fs::read_dir(path) else { return 0 };
+    let mut total = 0;
+    for entry in entries.flatten() {
+        let Ok(kind) = entry.file_type() else { continue };
+        if kind.is_dir() {
+            total += file_count(&entry.path());
+        } else {
+            total += 1;
+        }
+    }
+    total
+}
+
+fn row(kind: &str, name: String, detail: String, path: &std::path::Path) -> DownloadRow {
+    DownloadRow {
+        kind: kind.to_string(),
+        name,
+        detail,
+        path: path.to_string_lossy().to_string(),
+        bytes: folder_bytes(path),
+        modified_ms: modified_ms(path),
+    }
+}
+
+/// What AClient has really fetched onto this machine, read from its own folder rather
+/// than remembered: the versions it installed, the Java runtimes it downloaded, the
+/// libraries and assets the game starts from, and the mod jars sitting in instances.
+/// The Downloads screen lists exactly this, so it cannot show a file that is not there.
+#[tauri::command]
+fn downloads_list() -> Downloads {
+    let mut rows = Vec::new();
+
+    if let Ok(entries) = std::fs::read_dir(aclient_core::paths::versions()) {
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if !path.is_dir() {
+                continue;
+            }
+            rows.push(row(
+                "version",
+                entry.file_name().to_string_lossy().to_string(),
+                "Client jar, version metadata and the library list the game starts from".to_string(),
+                &path,
+            ));
+        }
+    }
+
+    if let Ok(entries) = std::fs::read_dir(aclient_core::paths::java()) {
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if !path.is_dir() {
+                continue;
+            }
+            rows.push(row(
+                "java",
+                entry.file_name().to_string_lossy().to_string(),
+                "Java runtime AClient downloaded to run this game".to_string(),
+                &path,
+            ));
+        }
+    }
+
+    let libraries = aclient_core::paths::libraries();
+    rows.push(row(
+        "libraries",
+        "Libraries".to_string(),
+        format!("{} jars the game loads at start", file_count(&libraries)),
+        &libraries,
+    ));
+
+    let assets = aclient_core::paths::assets();
+    rows.push(row(
+        "assets",
+        "Assets".to_string(),
+        format!("{} objects: textures, sounds and languages", file_count(&assets)),
+        &assets,
+    ));
+
+    if let Ok(instances) = std::fs::read_dir(aclient_core::paths::instances()) {
+        for instance in instances.flatten() {
+            let folder = instance.file_name().to_string_lossy().to_string();
+            let mods = instance.path().join("mods");
+            let Ok(entries) = std::fs::read_dir(&mods) else { continue };
+            for entry in entries.flatten() {
+                let name = entry.file_name().to_string_lossy().to_string();
+                if !name.ends_with(".jar") && !name.ends_with(".jar.disabled") {
+                    continue;
+                }
+                let path = entry.path();
+                let off = name.ends_with(".disabled");
+                rows.push(DownloadRow {
+                    kind: "mod".to_string(),
+                    name,
+                    detail: if off {
+                        format!("in {folder}, switched off")
+                    } else {
+                        format!("in {folder}")
+                    },
+                    path: path.to_string_lossy().to_string(),
+                    bytes: std::fs::metadata(&path).map(|meta| meta.len()).unwrap_or(0),
+                    modified_ms: modified_ms(&path),
+                });
+            }
+        }
+    }
+
+    // Newest first: what a player just downloaded is the thing they came here to find.
+    rows.sort_by(|a, b| b.modified_ms.cmp(&a.modified_ms));
+    Downloads {
+        root: aclient_core::paths::root().to_string_lossy().to_string(),
+        rows,
+    }
+}
+
+/// Opens a folder in the machine's own file manager, so "where did this go" ends at the
+/// real folder instead of a path in a label.
+#[tauri::command]
+fn downloads_open(path: String) -> Result<(), String> {
+    let target = std::path::PathBuf::from(&path);
+    if !target.exists() {
+        return Err(format!("{path} is not on this machine any more"));
+    }
+    #[cfg(windows)]
+    let mut command = std::process::Command::new("explorer");
+    #[cfg(target_os = "macos")]
+    let mut command = std::process::Command::new("open");
+    #[cfg(all(unix, not(target_os = "macos")))]
+    let mut command = std::process::Command::new("xdg-open");
+    command
+        .arg(&target)
+        .spawn()
+        .map(|_| ())
+        .map_err(|error| format!("could not open {path}: {error}"))
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let connection = db::open().expect("AClient could not open its database");
@@ -762,6 +925,8 @@ pub fn run() {
             server_check,
             instance_repair,
             instance_log,
+            downloads_list,
+            downloads_open,
         ])
         .setup(|app| {
             // The tray, when the player left it switched on, and the window's close
