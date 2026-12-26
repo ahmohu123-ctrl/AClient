@@ -28,6 +28,85 @@ jobs:
         with:
           workspaces: src-tauri
 
+      # Every picture of the game is a picture of this screen, so the screen is the size
+      # the game is meant to be seen at. The runner's own display is 1024x768, which is
+      # why the frames were windowed and the cards looked cramped: the game's GUI scale
+      # is a multiple of the window, so a small window means a big scale and a small card.
+      - name: Put the display at 1920x1080
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Windows.Forms
+          $before = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          Write-Host "Display before: $($before.Width)x$($before.Height)"
+          Add-Type -TypeDefinition @"
+          using System;
+          using System.Runtime.InteropServices;
+          public class AClientDisplay {
+            [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Ansi)]
+            public struct DEVMODE {
+              [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string dmDeviceName;
+              public short dmSpecVersion;
+              public short dmDriverVersion;
+              public short dmSize;
+              public short dmDriverExtra;
+              public int dmFields;
+              public int dmPositionX;
+              public int dmPositionY;
+              public int dmDisplayOrientation;
+              public int dmDisplayFixedOutput;
+              public short dmColor;
+              public short dmDuplex;
+              public short dmYResolution;
+              public short dmTTOption;
+              public short dmCollate;
+              [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string dmFormName;
+              public short dmLogPixels;
+              public int dmBitsPerPel;
+              public int dmPelsWidth;
+              public int dmPelsHeight;
+              public int dmDisplayFlags;
+              public int dmDisplayFrequency;
+              public int dmICMMethod;
+              public int dmICMIntent;
+              public int dmMediaType;
+              public int dmDitherType;
+              public int dmReserved1;
+              public int dmReserved2;
+              public int dmPanningWidth;
+              public int dmPanningHeight;
+            }
+            [DllImport("user32.dll", CharSet = CharSet.Ansi)]
+            public static extern int EnumDisplaySettings(string deviceName, int modeNum, ref DEVMODE devMode);
+            [DllImport("user32.dll", CharSet = CharSet.Ansi)]
+            public static extern int ChangeDisplaySettings(ref DEVMODE devMode, int flags);
+            public static string Set(int width, int height) {
+              DEVMODE mode = new DEVMODE();
+              mode.dmSize = (short)Marshal.SizeOf(typeof(DEVMODE));
+              int best = -1;
+              for (int i = 0; EnumDisplaySettings(null, i, ref mode) != 0; i++) {
+                if (mode.dmPelsWidth == width && mode.dmPelsHeight == height) { best = i; }
+              }
+              if (best < 0) { return "no " + width + "x" + height + " mode on this display"; }
+              mode = new DEVMODE();
+              mode.dmSize = (short)Marshal.SizeOf(typeof(DEVMODE));
+              EnumDisplaySettings(null, best, ref mode);
+              int result = ChangeDisplaySettings(ref mode, 0x00000001);
+              return result == 0 ? "set " + width + "x" + height
+                                 : "ChangeDisplaySettings returned " + result;
+            }
+          }
+"@
+          $result = [AClientDisplay]::Set(1920, 1080)
+          Write-Host "Display change: $result"
+          Start-Sleep -Seconds 3
+          Add-Type -AssemblyName System.Windows.Forms
+          $after = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          Write-Host "Display after: $($after.Width)x$($after.Height)"
+          if ($after.Width -lt 1600) {
+            Write-Host "::warning::The capture display could not be raised above $($after.Width)x$($after.Height); the game frames are windowed at this size."
+          }
+          "ACLIENT_CAPTURE=$($after.Width)x$($after.Height)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
       - name: Test the core
         working-directory: crates/aclient-core
         run: cargo test --all-targets
@@ -257,7 +336,10 @@ jobs:
           using System;
           using System.Runtime.InteropServices;
           public class NativeWindow {
+            [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
             [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
+            [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT rect);
+            [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
           }
           "@
 
@@ -266,9 +348,9 @@ jobs:
           if (-not $exe) { throw "AClient executable was not installed" }
           Write-Host "Launching $($exe.FullName)"
 
-          # The runner's screen is small (1024x768). Maximise and photograph the
-          # working area, so the shot is the whole app and never a neighbouring
-          # window bleeding through the DWM frame.
+          # The app is photographed at its own window size, which is the size his mockups
+          # are drawn at (1344x756), so every frame is the screen he drew rather than a
+          # desktop with the app somewhere on it. The capture is the window's own rectangle.
           $screen = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
           $screens = @("Home", "Versions", "Mods", "Servers", "Downloads", "Settings", "Profile")
 
@@ -281,16 +363,22 @@ jobs:
             if ($app.HasExited) { throw "AClient exited with code $($app.ExitCode) while opening $name" }
 
             $handle = (Get-Process -Id $app.Id).MainWindowHandle
-            [NativeWindow]::ShowWindow($handle, 3) | Out-Null
+            [NativeWindow]::SetForegroundWindow($handle) | Out-Null
             Start-Sleep -Seconds 3
+            $rect = New-Object NativeWindow+RECT
+            [NativeWindow]::GetWindowRect($handle, [ref]$rect) | Out-Null
+            $winW = $rect.Right - $rect.Left
+            $winH = $rect.Bottom - $rect.Top
+            if ($winW -lt 400 -or $winH -lt 300) { $winW = $screen.Width; $winH = $screen.Height; $rect.Left = $screen.X; $rect.Top = $screen.Y }
+            Write-Host "  $name window is $($winW)x$($winH) at $($rect.Left),$($rect.Top)"
 
             $file = if ($name -eq "Home") { "$PWD\aclient-window.png" } else { "$PWD\aclient-window-$($name -replace '/', '-').png" }
             # The webview can be black for a moment after the window is maximised, so a
             # shot that is nearly one flat colour is retaken rather than shipped.
             for ($attempt = 1; $attempt -le 4; $attempt++) {
-              $bitmap = New-Object System.Drawing.Bitmap $screen.Width, $screen.Height
+              $bitmap = New-Object System.Drawing.Bitmap $winW, $winH
               $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
-              $graphics.CopyFromScreen($screen.X, $screen.Y, 0, 0, (New-Object System.Drawing.Size $screen.Width, $screen.Height))
+              $graphics.CopyFromScreen($rect.Left, $rect.Top, 0, 0, (New-Object System.Drawing.Size $winW, $winH))
               $bitmap.Save($file, [System.Drawing.Imaging.ImageFormat]::Png)
               $graphics.Dispose(); $bitmap.Dispose()
               if ((Get-Item $file).Length -gt 40000) { break }
@@ -463,17 +551,21 @@ jobs:
             $options = Join-Path $dir.FullName "options.txt"
             $kept = @()
             if (Test-Path $options) {
-              $kept = @(Get-Content $options | Where-Object { $_ -notmatch "^onboardAccessibility:" -and $_ -notmatch "^tutorialStep:" -and $_ -notmatch "^guiScale:" })
+              $kept = @(Get-Content $options | Where-Object { $_ -notmatch "^onboardAccessibility:" -and $_ -notmatch "^tutorialStep:" -and $_ -notmatch "^guiScale:" -and $_ -notmatch "^fullscreen:" })
             }
             # The tutorial toast ("Move with W, A, S and D") sits over the top of the
             # game window in every frame taken in a world, and pressing the keys it asks
             # for did not clear it. It is a setting of the instance, so it is turned off
             # the same way the first-run prompt is.
-            # guiScale 2: at the runner's default the game's own GUI is three times the
-            # window's pixels, which leaves a 240-unit tall canvas and an AClient card
-            # that could show two of its rows. At 2 the same card fits its rows and reads
-            # the size he asked for. The player's own GUI scale is their own setting.
-            Set-Content -Path $options -Value ($kept + "onboardAccessibility:false" + "tutorialStep:none" + "guiScale:2")
+            # The game runs full screen at the capture display's own resolution, and the
+            # GUI scale follows that resolution: a scale of about 340 pixels per unit
+            # leaves the card at roughly two thirds of the screen's height, which is the
+            # size he asked for - noticeably bigger than a window, not filling the screen.
+            # 1920x1080 gives 3, the runner's old 768-high display gave 2.
+            $height = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds.Height
+            $scale = [Math]::Max(2, [Math]::Min(4, [Math]::Floor($height / 340)))
+            Set-Content -Path $options -Value ($kept + "onboardAccessibility:false" + "tutorialStep:none" + "fullscreen:true" + "guiScale:$scale")
+            Write-Host "Game set to full screen, guiScale $scale on a $($height)-pixel-high display"
             Write-Host "Prepared $($dir.Name): companion jar and onboardAccessibility:false"
           }
           # The Installed list answers what is actually in an instance's mods folder, so it
