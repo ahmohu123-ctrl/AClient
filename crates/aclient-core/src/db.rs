@@ -5,7 +5,7 @@
 //! a copied database file contains no credential.
 
 use crate::{paths, Result};
-use rusqlite::{params, Connection};
+use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
@@ -39,6 +39,7 @@ pub fn open() -> Result<Connection> {
     connection.pragma_update(None, "journal_mode", "WAL")?;
     connection.pragma_update(None, "foreign_keys", "ON")?;
     migrate(&connection)?;
+    migrate_readable_folders(&connection)?;
     Ok(connection)
 }
 
@@ -132,6 +133,63 @@ pub fn create_instance(connection: &Connection, instance: &Instance) -> Result<(
         ],
     )?;
     std::fs::create_dir_all(instance_dir(&instance.id))?;
+    Ok(())
+}
+
+/// The folder name a person can read: the loader and the version it was made for,
+/// with a counter when that name is already taken on disk or in the database. The
+/// instance's id is this slug, so the folder on disk says what the instance is
+/// instead of showing a UUID.
+pub fn instance_slug(connection: &Connection, loader: &str, version: &str) -> Result<String> {
+    let raw = format!("{}-{}", loader.to_lowercase(), version.to_lowercase());
+    let base: String = raw
+        .chars()
+        .map(|c| if c.is_ascii_alphanumeric() || c == '.' || c == '-' || c == '_' { c } else { '-' })
+        .collect();
+    let base = base.trim_matches('-').to_string();
+    let base = if base.is_empty() { "instance".to_string() } else { base };
+    let mut candidate = base.clone();
+    let mut counter = 2;
+    loop {
+        let taken: Option<i64> = connection
+            .query_row("SELECT 1 FROM instances WHERE id = ?1", params![candidate], |row| row.get(0))
+            .optional()?;
+        if taken.is_none() && !paths::instances().join(&candidate).exists() {
+            return Ok(candidate);
+        }
+        candidate = format!("{base}-{counter}");
+        counter += 1;
+    }
+}
+
+fn looks_like_uuid(value: &str) -> bool {
+    value.len() == 36
+        && value.chars().filter(|c| *c == '-').count() == 4
+        && value.chars().all(|c| c.is_ascii_hexdigit() || c == '-')
+}
+
+/// Instances made before folders were readable were named by a UUID, so their folders
+/// are UUIDs. Each one is renamed to the slug its loader and version give it, and the
+/// database follows: the instance's own row, and the sessions it already recorded.
+fn migrate_readable_folders(connection: &Connection) -> Result<()> {
+    let rows: Vec<(String, String, String)> = {
+        let mut statement = connection.prepare("SELECT id, version, loader FROM instances")?;
+        let mapped = statement.query_map([], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))?;
+        mapped.collect::<std::result::Result<Vec<_>, _>>()?
+    };
+    for (id, version, loader) in rows {
+        if !looks_like_uuid(&id) {
+            continue;
+        }
+        let slug = instance_slug(connection, &loader, &version)?;
+        let old = paths::instances().join(&id);
+        let new = paths::instances().join(&slug);
+        if old.exists() {
+            std::fs::rename(&old, &new)?;
+        }
+        connection.execute("UPDATE instances SET id = ?1 WHERE id = ?2", params![slug, id])?;
+        connection.execute("UPDATE sessions SET instance_id = ?1 WHERE instance_id = ?2", params![slug, id])?;
+    }
     Ok(())
 }
 

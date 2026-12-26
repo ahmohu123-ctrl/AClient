@@ -97,7 +97,9 @@ fn instances_root() -> String {
 #[tauri::command]
 fn instance_create(state: State<AppState>, name: String, version: String, loader: String) -> Result<String, String> {
     let connection = connection(&state)?;
-    let id = uuid::Uuid::new_v4().to_string();
+    // The id is the folder name, so it is the loader and the version with a counter
+    // when that name is already taken: instances/fabric-26.4.1, then -2, -3.
+    let id = db::instance_slug(&connection, &loader, &version).map_err(|error| error.to_string())?;
     let instance = db::Instance {
         id: id.clone(),
         name,
