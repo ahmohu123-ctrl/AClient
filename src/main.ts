@@ -1184,7 +1184,8 @@ function versions(): HTMLElement {
       playSelected.classList.add("off");
       return;
     }
-    selectedText.innerHTML = `<span class="versions-selected-label">Selected:</span> ${loaderLabel(chosen.loader)} ${chosen.version} <span class="sep">•</span> Ready to launch`;
+    selectedText.innerHTML = `<span class="versions-selected-label">Selected:</span> ${loaderLabel(chosen.loader)} ${chosen.version}`
+      + ` <span class="versions-ready"><span class="sep">•</span> Ready to launch</span>`;
     playSelected.classList.remove("off");
   };
 
@@ -1445,8 +1446,11 @@ function versions(): HTMLElement {
     // a player nothing, "...\AClient\instances" tells them where their versions are. The
     // whole path is the chip's tooltip.
     if (root) {
+      // The chip has room for the end of the path and not the whole of it, and an
+      // ellipsis on the left reads as a cut. The last two segments say where the
+      // versions are; the whole path is the chip's tooltip.
       const parts = root.split(/[\\/]/).filter(Boolean);
-      folder.textContent = parts.length > 2 ? `\u2026\\${parts.slice(-2).join("\\")}` : root;
+      folder.textContent = parts.length > 2 ? parts.slice(-2).join("\\") : root;
       folderBox.title = root;
     } else {
       folder.textContent = "shown in the packaged app";
