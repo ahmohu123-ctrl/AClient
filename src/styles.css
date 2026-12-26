@@ -454,9 +454,9 @@ body {
 /* His cards are pictures of a world. Until an instance has a screenshot of its own,
    these are frames captured from AClient's own game - the demo world the launch test
    opens - so the card is a real picture of the game and not stock art. */
-.card-1 { background-image: linear-gradient(180deg, rgba(8, 14, 20, 0.08), rgba(6, 10, 16, 0.78)), var(--card-image, url("./art/world-1.jpg")); }
-.card-2 { background-image: linear-gradient(180deg, rgba(8, 14, 20, 0.08), rgba(6, 10, 16, 0.78)), var(--card-image, url("./art/world-2.jpg")); }
-.card-3 { background-image: linear-gradient(180deg, rgba(8, 14, 20, 0.08), rgba(6, 10, 16, 0.78)), var(--card-image, url("./art/world-3.jpg")); }
+.card-1 { background-image: linear-gradient(180deg, rgba(8, 14, 20, 0.02), rgba(6, 10, 16, 0.62)), var(--card-image, url("./art/card-1.svg")); }
+.card-2 { background-image: linear-gradient(180deg, rgba(8, 14, 20, 0.02), rgba(6, 10, 16, 0.62)), var(--card-image, url("./art/card-2.svg")); }
+.card-3 { background-image: linear-gradient(180deg, rgba(8, 14, 20, 0.02), rgba(6, 10, 16, 0.62)), var(--card-image, url("./art/card-3.svg")); }
 
 /* ------------------------------------------------------------------ panel */
 

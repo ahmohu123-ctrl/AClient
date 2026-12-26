@@ -10,7 +10,7 @@
 // there is no real content there is an honest empty state.
 
 import stageArt from "./art/stage-default.svg?url";
-import worldArt from "./art/world-1.jpg?url";
+import worldArt from "./art/hero.svg?url";
 import { interactive, rovingGroup } from "./interaction";
 import { screenChange } from "./vfx";
 import { api, inTauri, type DownloadRow, type Instance } from "./api";
