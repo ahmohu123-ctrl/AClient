@@ -157,11 +157,11 @@ public abstract class AClientListScreen extends Screen {
         selected = 0;
         scroll = 0;
         int natural = contentBottom() + FOOT - listTop() + listTop();
-        int tallest = Math.max(listTop() + ROW_H + FOOT, Math.round(this.height * 0.94f));
+        int tallest = Math.max(listTop() + ROW_H + FOOT, Math.round(this.height * 0.88f));
         panelH = Math.min(natural, tallest);
         // Nearly the whole window's width, never more: his settings screen is a wide
         // two-column sheet and the in-game card reads like it rather than like a strip.
-        uiScale = Math.min(1f, Math.min((this.height * 0.94f) / panelH, (this.width * 0.86f) / PANEL_W));
+        uiScale = Math.min(1f, Math.min((this.height * 0.88f) / panelH, (this.width * 0.86f) / PANEL_W));
         originX = Math.round((this.width - PANEL_W * uiScale) / 2f);
         originY = cardAtBottom()
                 ? Math.round(this.height - panelH * uiScale - 8)

@@ -594,6 +594,9 @@ jobs:
           }
           [System.Windows.Forms.SendKeys]::SendWait(" ")
           Start-Sleep -Seconds 10
+          # The world is up and no screen is open, so this is also the overlay's frame:
+          # the frame rate and the ping in the top left, the key hints in the top right.
+          & $shot "$PWD\aclient-hud.png"
           & $shot "$PWD\aclient-title-check.png"
           # One Escape: the world has the keyboard and nothing else is open, so this
           # opens AClient's pause menu. The mod writes a line to the same log when it
@@ -672,7 +675,16 @@ jobs:
           [System.Windows.Forms.SendKeys]::SendWait("{TAB}{ENTER}")
           Start-Sleep -Seconds 3
           & $shot "$PWD\aclient-ingame-settings.png"
+          # Three tabs down the settings card is the HUD row, which opens the overlay's own
+          # settings with the overlay drawn above them.
           for ($i = 0; $i -lt 3; $i++) { [System.Windows.Forms.SendKeys]::SendWait("{TAB}") }
+          [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
+          Start-Sleep -Seconds 3
+          & $shot "$PWD\aclient-hud-settings.png"
+          [System.Windows.Forms.SendKeys]::SendWait("{ESC}")
+          Start-Sleep -Seconds 2
+          # Back on the settings card, four tabs reach the versions list.
+          for ($i = 0; $i -lt 4; $i++) { [System.Windows.Forms.SendKeys]::SendWait("{TAB}") }
           [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
           Start-Sleep -Seconds 3
           & $shot "$PWD\aclient-ingame-versions.png"
@@ -856,6 +868,8 @@ jobs:
             aclient-ingame-mods.png
             aclient-ingame-settings.png
             aclient-ingame-versions.png
+            aclient-hud.png
+            aclient-hud-settings.png
             title-screen.log
             companion-latest.log
             aclient-crash.png
