@@ -444,6 +444,17 @@ jobs:
             # The first-run "Welcome to Minecraft!" prompt sits in front of the title
             # screen and eats the keys that follow it. It is a setting of the instance,
             # so it is turned off in the instance's own options file.
+            # AClient's own title screen is on by default, and this step drives the game's
+            # menu by keyboard to reach the demo world: Tab then Enter on the game's own
+            # first button. So the companion is told, in the instance's own config, to
+            # leave the game's menu in place for this launch. The title screen has its own
+            # step, and that one turns it back on.
+            $configDir = Join-Path $dir.FullName "config"
+            New-Item -ItemType Directory -Force -Path $configDir | Out-Null
+            Set-Content -Path (Join-Path $configDir "aclient-companion.properties") -Value @(
+              "pauseMenu=true",
+              "readout=true",
+              "titleScreen=false")
             $options = Join-Path $dir.FullName "options.txt"
             $kept = @()
             if (Test-Path $options) {
@@ -673,6 +684,20 @@ jobs:
           $exe = Get-ChildItem "$env:LOCALAPPDATA\AClient\*.exe" -ErrorAction SilentlyContinue |
                  Where-Object { $_.Name -notlike "uninstall*" } | Select-Object -First 1
           if (-not $exe) { throw "AClient executable was not installed" }
+          # The pause step turned AClient's title screen off so it could drive the game's
+          # own menu; this is the step that photographs AClient's, so it goes back on in
+          # the instance the launch will use.
+          $titleInstance = Get-ChildItem "$env:APPDATA\AClient\instances" -Directory -ErrorAction SilentlyContinue |
+                           Sort-Object LastWriteTime -Descending | Select-Object -First 1
+          if ($titleInstance) {
+            $titleConfig = Join-Path $titleInstance.FullName "config"
+            New-Item -ItemType Directory -Force -Path $titleConfig | Out-Null
+            Set-Content -Path (Join-Path $titleConfig "aclient-companion.properties") -Value @(
+              "pauseMenu=true",
+              "readout=true",
+              "titleScreen=true")
+            Write-Host "AClient title screen turned on in $($titleInstance.Name)"
+          }
           $app = Start-Process -FilePath $exe.FullName -PassThru -Environment @{
             ACLIENT_SCREEN = "Home"
             ACLIENT_LAUNCH_TEST = "1"
