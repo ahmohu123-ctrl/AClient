@@ -2537,6 +2537,100 @@ function sizeOf(bytes: number): string {
   return `${bytes} B`;
 }
 
+/// The account screen, in OneClient's language: a title, one line of explanation, and
+/// two choices side by side - an offline name, or a Microsoft sign-in that hands him a
+/// code to paste. Their setup asks the same two things; ours says what each one gives.
+function accountPanel(): HTMLElement {
+  const wrap = el("section", "acct");
+  const head = el("div", "acct-head");
+  head.append(
+    el("h2", "acct-title", "Account"),
+    el("p", "acct-sub", "AClient launches Minecraft with one of these. Offline works now; a Microsoft account brings your own skin and the servers that ask for a verified account."),
+  );
+  wrap.append(head);
+
+  const row = el("div", "acct-row");
+  const status = el("p", "acct-status", "");
+
+  // --- offline -------------------------------------------------------------------
+  const offline = el("div", "acct-card");
+  offline.append(
+    el("div", "acct-kind", "Offline account"),
+    el("p", "acct-copy", "A name and the UUID Minecraft derives from it. No sign-in, works on every version."),
+  );
+  const field = el("input", "acct-input") as HTMLInputElement;
+  field.placeholder = "Enter your name";
+  field.value = state.account.kind === "offline" ? state.account.name : "";
+  field.setAttribute("aria-label", "Enter your name");
+  const offlineGo = el("button", "acct-go", "Use this name");
+  interactive(offlineGo, {
+    kind: "primary",
+    label: "Use this name",
+    onActivate: () => {
+      const name = field.value.trim();
+      if (!name) { field.focus(); return; }
+      if (!inTauri()) { state.account = { ...state.account, name, kind: "offline" }; render(); return; }
+      api.offlineAccount(name).then((who) => {
+        if (who) state.account = { name: who.name, kind: who.kind as "offline" | "microsoft" };
+        render();
+      }).catch((error) => { status.textContent = String(error instanceof Error ? error.message : error); });
+    },
+  });
+  offline.append(field, offlineGo);
+
+  // --- Microsoft -----------------------------------------------------------------
+  const ms = el("div", "acct-card");
+  ms.append(
+    el("div", "acct-kind", "Microsoft account"),
+    el("p", "acct-copy", "Microsoft gives you a short code. Paste it on their page, approve, and AClient finishes the sign-in on its own."),
+  );
+  const msGo = el("button", "acct-go acct-ghost", "Get a sign-in code");
+  ms.append(msGo, status);
+
+  // The code panel stays hidden until Microsoft hands over a code. Then it shows the
+  // code large, a copy button and the address to paste it on, which is what he asked for.
+  const codePanel = el("div", "acct-code");
+  codePanel.hidden = true;
+  const codeText = el("div", "acct-code-text", "");
+  const copy = el("button", "acct-copy-btn", "Copy code");
+  const link = el("a", "acct-link", "") as HTMLAnchorElement;
+  link.target = "_blank";
+  link.rel = "noreferrer";
+  codePanel.append(codeText, copy, link);
+  ms.append(codePanel);
+
+  interactive(msGo, {
+    kind: "secondary",
+    label: "Get a sign-in code",
+    onActivate: () => {
+      status.textContent = "Asking Microsoft for a code…";
+      api.microsoftBegin().then((code) => {
+        if (!code) throw new Error("Microsoft did not answer.");
+        codeText.textContent = code.user_code;
+        link.href = code.verification_uri;
+        link.textContent = code.verification_uri;
+        codePanel.hidden = false;
+        status.textContent = `Code valid for ${Math.round(code.expires_in / 60)} minutes. Paste it on Microsoft's page and leave this window open.`;
+        interactive(copy, {
+          kind: "secondary",
+          label: "Copy code",
+          onActivate: () => {
+            void navigator.clipboard?.writeText(code.user_code);
+            copy.textContent = "Copied";
+            window.setTimeout(() => { copy.textContent = "Copy code"; }, 1600);
+          },
+        });
+      }).catch((error) => {
+        status.textContent = String(error instanceof Error ? error.message : error);
+      });
+    },
+  });
+
+  row.append(offline, ms);
+  wrap.append(row);
+  return wrap;
+}
+
 function profile(): HTMLElement {
   // He drew no Profile screen, so this one is composed from the tokens of the screens
   // he did draw: the same cards, section titles, labels and values as Settings, and
@@ -2548,39 +2642,7 @@ function profile(): HTMLElement {
     el("p", "page-sub", "The account AClient launches with, and what it is wearing"));
   head.append(titles);
 
-  const account = settingCard("Account");
-  const nameRow = el("div", "set-row");
-  const nameInput = el("input", "set-input set-name") as HTMLInputElement;
-  nameInput.value = state.account.name;
-  nameInput.setAttribute("aria-label", "Account name");
-  const useName = el("button", "button set-use", "Use this name");
-  interactive(useName, {
-    kind: "secondary",
-    label: "Use this name",
-    onActivate: () => {
-      const name = nameInput.value.trim();
-      if (!name) return;
-      if (!inTauri()) {
-        state.account = { ...state.account, name };
-        render();
-        return;
-      }
-      api.offlineAccount(name).then((who) => {
-        if (who) state.account = { name: who.name, kind: who.kind as "offline" | "microsoft" };
-        render();
-      }).catch((error) => {
-        nameInput.value = String(error instanceof Error ? error.message : error);
-      });
-    },
-  });
-  nameRow.append(el("span", "set-label", "Name"), nameInput, useName);
-  const typeRow = el("div", "set-row");
-  typeRow.append(el("span", "set-label", "Type"),
-    el("span", "set-value", state.account.kind === "microsoft" ? "Microsoft account" : "Offline account"));
-  account.append(nameRow, typeRow,
-    el("p", "set-hint", state.account.kind === "microsoft"
-      ? "Signed in with Microsoft. Launches use this account's own name and skin."
-      : "Offline accounts work end to end: name, skin and launch. Microsoft sign-in needs a client id registered in Azure, which this build does not ship."));
+  const account = accountPanel();
 
   const skin = settingCard("Skin");
   const skinRow = el("div", "set-row");
@@ -2605,16 +2667,9 @@ function profile(): HTMLElement {
     instances.append(row);
   }
 
-  const signIn = settingCard("Microsoft sign-in");
-  [
-    ["State", "Dormant in this build"],
-    ["What it needs", "A client id registered in Azure"],
-  ].forEach(([key, value]) => {
-    const row = el("div", "set-row");
-    row.append(el("span", "set-label", key), el("span", "set-value", value));
-    signIn.append(row);
-  });
-  signIn.append(el("p", "set-hint", "Until then an offline account works end to end: name, skin and launch."));
+  // The old "Microsoft sign-in / Dormant in this build" card is gone: the account panel
+  // at the top of this screen now carries both ways in, so a second card saying a
+  // feature is missing would be a duplicate of a state that is already visible.
 
   // Playtime, the last launches and the newest backups all come from records the
   // launcher wrote itself: no estimate, no filler.
@@ -2678,7 +2733,7 @@ function profile(): HTMLElement {
   // Short cards sit two-up across the content area rather than stacked full width,
   // which is what his other screens do and what takes the height out of the page.
   const grid = el("div", "profile-grid");
-  grid.append(account, playtime, skin, backups, recentCard, instances, signIn);
+  grid.append(account, playtime, skin, backups, recentCard, instances);
 
   main.append(head, grid);
   return main;

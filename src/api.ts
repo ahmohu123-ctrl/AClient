@@ -141,6 +141,11 @@ export const api = {
   java: () => call<{ path: string; major: number; vendor: string }[]>("java_list"),
   activeAccount: () => call<{ name: string; kind: string } | null>("account_active"),
   offlineAccount: (name: string) => call<{ name: string; kind: string }>("account_offline", { name }),
+  // Microsoft sign-in, device-code flow: the launcher asks for a code, he pastes it on
+  // Microsoft's page, and the app polls until they confirm. The command exists in the
+  // Rust side and refuses with a plain sentence until AClient has its own app
+  // registration, which is the one thing we cannot invent.
+  microsoftBegin: () => call<{ user_code: string; verification_uri: string; expires_in: number; interval: number }>("microsoft_begin_login"),
   launch: (id: string) => callStrict<LaunchResult>("instance_launch", { id }),
 
   // The Settings screen's own store: one row per key in the launcher's database,

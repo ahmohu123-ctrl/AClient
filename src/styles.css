@@ -2440,3 +2440,89 @@ body { font-size: 12px; }
   font-size: 11px;
   color: var(--text-2);
 }
+
+/* ---- the account screen: two choices side by side, their surfaces ---------------- */
+.acct { display: flex; flex-direction: column; gap: 14px; }
+.acct-head { display: flex; flex-direction: column; gap: 4px; }
+.acct-title { margin: 0; font-size: 16px; font-weight: 650; color: var(--text-1); }
+.acct-sub { margin: 0; font-size: 12px; line-height: 1.45; color: var(--text-2); max-width: 62ch; }
+.acct-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.acct-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border-radius: var(--radius-12);
+  background: var(--surface-2);
+}
+.acct-kind { font-size: 13px; font-weight: 650; color: var(--text-1); }
+.acct-copy { margin: 0; font-size: 12px; line-height: 1.45; color: var(--text-2); }
+.acct-input {
+  height: 38px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-8);
+  background: var(--surface-3);
+  color: var(--text-1);
+  font: inherit;
+  font-size: 13px;
+}
+.acct-input::placeholder { color: var(--text-2); }
+.acct-input:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px; }
+.acct-go {
+  align-self: flex-start;
+  height: 38px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: var(--radius-8);
+  background: var(--color-accent);
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 140ms ease, transform 140ms ease;
+}
+.acct-go:hover { background: color-mix(in srgb, var(--color-accent) 87%, #000); }
+.acct-go:active { transform: translateY(1px); }
+.acct-ghost { background: var(--surface-3); color: var(--text-1); }
+.acct-ghost:hover { background: color-mix(in srgb, var(--surface-3) 92%, #fff); }
+.acct-status { margin: 0; font-size: 11.5px; line-height: 1.4; color: var(--text-2); min-height: 16px; }
+.acct-code {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: var(--radius-10);
+  background: var(--surface-3);
+}
+.acct-code-text {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--text-1);
+}
+.acct-copy-btn {
+  height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-8);
+  background: var(--surface-2);
+  color: var(--text-1);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.acct-link { font-size: 11.5px; color: var(--color-accent-bright); text-decoration: none; }
+.acct-link:hover { text-decoration: underline; }
+
+/* The account panel is one block across the page, not a card in the two-column grid:
+   its two choices need the full width to read as a choice. */
+.page-profile .acct,
+.page-settings .acct { grid-column: 1 / -1; }
+.acct-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+/* A hidden panel stays hidden: display:flex would otherwise override the attribute. */
+.acct-code[hidden] { display: none; }
+.acct-go { align-self: stretch; }
+.acct-card { justify-content: flex-start; }
