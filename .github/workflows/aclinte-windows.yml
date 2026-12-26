@@ -1,0 +1,88 @@
+name: AClinte Windows build
+
+on:
+  push:
+    branches: [fork-base]
+  workflow_dispatch:
+
+# One build at a time: a new push cancels the one still compiling, instead of queueing
+# four Skia builds behind each other.
+concurrency:
+  group: aclinte-windows
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      # Freya draws through Skia, and skia-bindings compiles Skia itself: that needs
+      # LLVM and a long first build. This step is the one that decides whether the fork
+      # builds on Windows at all, so its log is what to read if the job stops here.
+      - name: Install LLVM for skia-bindings
+        shell: pwsh
+        run: |
+          choco install llvm --no-progress -y
+          echo "LIBCLANG_PATH=C:\Program Files\LLVM\bin" >> $env:GITHUB_ENV
+
+      - name: Build the launcher
+        run: cargo build --release -p oneclient_app
+
+      - name: Collect the binary
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path out | Out-Null
+          Copy-Item target\release\oneclient_app.exe out\AClinte.exe -ErrorAction SilentlyContinue
+          if (-not (Test-Path out\AClinte.exe)) { Get-ChildItem target\release\*.exe | Select-Object Name,Length }
+          Get-ChildItem out | Format-Table Name,Length
+
+      # The picture has to be of the real app, so the app is started here and the screen
+      # is captured, not drawn anywhere else. First run shows the setup wizard, which is
+      # what a player sees first, so that is the honest first frame.
+      - name: Run it and photograph the screen
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Windows.Forms
+          Add-Type -AssemblyName System.Drawing
+          Add-Type -TypeDefinition @"
+          using System;
+          using System.Runtime.InteropServices;
+          public class Win {
+            [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
+            [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+          }
+          "@
+
+          $exe = Resolve-Path out\AClinte.exe
+          $app = Start-Process -FilePath $exe -PassThru
+          Start-Sleep -Seconds 25
+          if ($app.HasExited) { throw "AClinte exited with code $($app.ExitCode) on first run" }
+
+          $handle = (Get-Process -Id $app.Id).MainWindowHandle
+          Write-Host "window handle: $handle"
+          if ($handle -eq 0) { throw "AClinte started but opened no window" }
+          [Win]::ShowWindow($handle, 3) | Out-Null
+          [Win]::SetForegroundWindow($handle) | Out-Null
+          Start-Sleep -Seconds 3
+
+          $screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bitmap = New-Object System.Drawing.Bitmap $screen.Width, $screen.Height
+          $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+          $graphics.CopyFromScreen($screen.X, $screen.Y, 0, 0, (New-Object System.Drawing.Size $screen.Width, $screen.Height))
+          $bitmap.Save("$PWD\aclinte-first-run.png", [System.Drawing.Imaging.ImageFormat]::Png)
+          $graphics.Dispose(); $bitmap.Dispose()
+          Get-Process -Id $app.Id -ErrorAction SilentlyContinue | Stop-Process -Force
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: aclinte-windows
+          path: |
+            out
+            aclinte-first-run.png
+          if-no-files-found: warn
