@@ -207,8 +207,8 @@ public final class AClientHud {
         }
         matrices.popMatrix();
         // The editor draws a box around what it can drag - except the key panel, which
-        // has no frame at all, in the editor as in the world.
-        if (editing && element != KEYS) {
+        // has no frame at all, and the ping, which carries its own.
+        if (editing && element != KEYS && element != PING) {
             int[] size = size(element, renderer);
             AClientStyle.roundedBorder(context, x - 1, y - 1, size[0] + 2, size[1] + 2, 5, AClientStyle.ACCENT);
         }
@@ -219,6 +219,11 @@ public final class AClientHud {
         String text = label + " " + value;
         int w = renderer.getWidth(text) + 12 + (bars ? 14 : 0);
         AClientStyle.rounded(context, x, y, w, PILL_H, 4, PILL);
+        // The ping pill keeps its own frame, his correction: the accent outline he saw on
+        // it stays on it, in the world as in the editor. The frame-rate pill has none.
+        if (bars) {
+            AClientStyle.roundedBorder(context, x, y, w, PILL_H, 4, AClientStyle.ACCENT);
+        }
         context.drawText(renderer, label, x + 6, y + 3, INK, false);
         int labelW = renderer.getWidth(label);
         context.drawText(renderer, value, x + 6 + labelW + 3, y + 3, bars ? pingColour(ping()) : VALUE, false);
