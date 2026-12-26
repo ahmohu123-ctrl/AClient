@@ -212,13 +212,13 @@ function logoMark(): HTMLElement {
   mark.innerHTML = `<svg viewBox="0 0 64 64" width="50" height="50" aria-label="AClient">
     <defs>
       <linearGradient id="top" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stop-color="#8ffcff"/><stop offset="1" stop-color="#29c9df"/>
+        <stop offset="0" stop-color="#6C82FF"/><stop offset="1" stop-color="#2B4BFF"/>
       </linearGradient>
       <linearGradient id="left" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="#4ad6e8"/><stop offset="1" stop-color="#5b3fd0"/>
+        <stop offset="0" stop-color="#4C66FF"/><stop offset="1" stop-color="#1E36C8"/>
       </linearGradient>
       <linearGradient id="right" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="#8341dc"/><stop offset="1" stop-color="#4a1f8f"/>
+        <stop offset="0" stop-color="#2B4BFF"/><stop offset="1" stop-color="#17279B"/>
       </linearGradient>
       <filter id="glow"><feGaussianBlur stdDeviation="2.2" result="b"/>
         <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
@@ -477,7 +477,6 @@ function homeStage(): HTMLElement {
 
 function homeCards(): HTMLElement {
   const row = el("div", "cards");
-  const server = state.servers.find((entry) => entry.online) ?? state.servers[0];
   const release = state.releases.find((v) => v.id === state.selectedVersion);
   const news = state.mods[0];
 
@@ -488,7 +487,7 @@ function homeCards(): HTMLElement {
   const card = (index: number, caption: string, detail: string, meta: string, open: () => void) => {
     const node = el("article", `card card-${index + 1}`);
     const text = el("div", "card-text");
-    text.append(el("div", "card-caption", caption), el("div", "card-detail", detail));
+    text.append(el("div", "card-caption", caption), el("div", "card-detail", detail), el("div", "card-meta", meta));
     node.append(text);
     node.title = `${caption} · ${meta}`;
     // A card is a control, so it goes somewhere: the news opens the project it is
@@ -524,14 +523,8 @@ function homeCards(): HTMLElement {
       release ? releasedShort : "Mojang's release manifest is not loaded yet.",
       `What this instance runs · ${loaderName()} ${state.selectedVersion}`,
       goTo("Versions")),
-    card(2, "Community server",
-      server
-        ? (server.online
-          ? `${server.players ?? 0} of ${server.max ?? 0} players are on right now.`
-          : "This server is offline right now.")
-        : "No server checked yet.",
-      server ? `${server.host} · ${server.latency ?? 0} ms` : "Servers ping from the Servers screen",
-      goTo("Servers")),
+    // No third card: with no server checked there was nothing real to put in it, and a
+    // card that only says "nothing yet" is a placeholder, not an empty state.
   );
   return row;
 }
@@ -2837,7 +2830,7 @@ function railUpdates(): HTMLElement {
     // Nothing to update, so the block shows what Modrinth is showing, and says so.
     title.textContent = "Latest from Modrinth";
     const data = await modrinth(
-      `https://api.modrinth.com/v2/search?limit=3&index=follows&facets=${encodeURIComponent(JSON.stringify([["project_type:mod"]]))}`,
+      `https://api.modrinth.com/v2/search?limit=5&index=follows&facets=${encodeURIComponent(JSON.stringify([["project_type:mod"]]))}`,
     );
     const hits = (data?.hits ?? []) as { title: string; description?: string; icon_url?: string }[];
     if (hits.length === 0) {

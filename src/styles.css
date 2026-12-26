@@ -2359,3 +2359,84 @@ body { font-size: 12px; }
   font-size: 11px;
   line-height: 1.25;
 }
+
+/* ---- Home, the four things he named --------------------------------------------- */
+
+/* 1. The player block is a surface, not a bordered container: their card value, no
+      outline, no glassy backdrop. */
+.account {
+  background: var(--surface-2);
+  border-color: transparent;
+  backdrop-filter: none;
+  border-radius: var(--radius-12);
+}
+.account-head {
+  background: var(--surface-3);
+  border-color: transparent;
+}
+
+/* 2. The cards are their flat surface with real text on them. The painted gradient
+      slab and the second scrim over it are gone. */
+.card {
+  background: var(--surface-2);
+  background-image: none !important;
+  border-color: transparent;
+}
+.card::after { display: none; }
+
+/* 3. Two cards now, not three: the third had nothing real in it. */
+.cards { grid-template-columns: repeat(2, 1fr); }
+
+/* 4. One primary per row. Mod library becomes their secondary: a surface fill with
+      the accent nowhere near it. */
+.stage-library {
+  background: var(--surface-2);
+  color: var(--text-1);
+  border-color: transparent;
+}
+.stage-library:hover { background: var(--surface-3); }
+
+/* The card slabs come from three places - the card itself, a per-card radial wash,
+   and a per-card gradient over a bundled drawing. All three go: the cards are their
+   flat surface with the caption and one line of real detail on it. */
+.card,
+.card-1,
+.card-2,
+.card-3 {
+  background-image: none !important;
+  background-color: var(--surface-2) !important;
+}
+.card-1::before,
+.card-2::before,
+.card-3::before,
+.card::after {
+  display: none !important;
+}
+
+/* The player block sits on the artwork, so a filled container reads as a box no
+   matter how flat the fill is. Theirs is bare text with the head beside it. */
+.account {
+  background: transparent;
+  border-color: transparent;
+  padding: 6px 6px 6px 4px;
+}
+.account-name { text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6); }
+.account-state { text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6); }
+.account-head {
+  background: rgba(9, 16, 26, 0.55);
+  border-color: transparent;
+}
+
+/* The card's text starts at the top of its surface: with the caption pinned to the
+   foot, a flat card is two thirds empty above it. */
+.card { justify-content: flex-start; padding-top: 14px; }
+
+/* The card's one line of real detail sits at its foot, so the surface carries three
+   things - what it is, what it says, and where it comes from - instead of a caption
+   over empty space. */
+.card-text { height: 100%; }
+.card-meta {
+  margin-top: auto;
+  font-size: 11px;
+  color: var(--text-2);
+}
