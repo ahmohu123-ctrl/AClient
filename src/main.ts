@@ -274,8 +274,17 @@ function accountChip(): HTMLElement {
 
 // ---------------------------------------------------------------- home
 
-// The instance the screens act on: the one for the version and loader the pill shows,
-// created the first time something needs it.
+// The instance the screens act on: the one for the version and loader the pill shows.
+// Reading a list never creates anything - a screen that is only showing the folder must
+// not leave a new instance behind, and creating one is a database write plus a folder on
+// disk, which is exactly the sort of work that makes a click feel slow.
+function currentInstance(): Instance | null {
+  return state.instances.find(
+    (i) => i.version === state.selectedVersion && i.loader.toLowerCase() === state.loader) ?? null;
+}
+
+// The same instance, created the first time something really needs it: Play, or a
+// button the player pressed that has to put a jar somewhere.
 async function ensureInstance(): Promise<Instance | null> {
   if (!inTauri()) return null;
   const existing = state.instances.find(
@@ -659,7 +668,7 @@ async function showInstalled(grid: HTMLElement, footer: HTMLElement) {
   grid.innerHTML = "";
   footer.innerHTML = "";
   grid.classList.add("mod-grid-empty");
-  const instance = await ensureInstance();
+  const instance = currentInstance();
   if (!instance) {
     setInstalledCount(null);
     setModsNote("No launcher behind this window, so the mods folder cannot be read.");
@@ -844,7 +853,7 @@ function mods(): HTMLElement {
       profileSay.textContent = "Give the profile a name first.";
       return;
     }
-    const instance = await ensureInstance();
+    const instance = currentInstance();
     if (!instance) {
       profileSay.textContent = "No instance to read a library from.";
       return;
@@ -914,7 +923,7 @@ function mods(): HTMLElement {
   ) => {
     profilesStrip.querySelectorAll(".profile-chip").forEach((node) => node.classList.remove("active"));
     chip.classList.add("active");
-    const instance = await ensureInstance();
+    const instance = currentInstance();
     const now = instance ? ((await api.installedMods(instance.id)) ?? []).map((m) => m.file) : [];
     grid.innerHTML = "";
     footer.innerHTML = "";
@@ -946,7 +955,7 @@ function mods(): HTMLElement {
   // The chip's number is the folder's own, read when the screen opens: the list is not
   // fetched until Installed is chosen, but the count does not have to wait for that.
   void (async () => {
-    const instance = await ensureInstance();
+    const instance = currentInstance();
     if (!instance) {
       setInstalledCount(null);
       return;

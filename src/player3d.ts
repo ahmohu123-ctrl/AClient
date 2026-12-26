@@ -694,8 +694,49 @@ export function player3d(options: Options): HTMLCanvasElement | null {
   observer.observe(canvas);
 
   const reduceMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const frame = () => {
-    if (!canvas.isConnected) return;
+  // The figure stops costing anything the moment it leaves the screen: a WebGL context
+  // that is never released is what makes a launcher feel heavy and, after a dozen
+  // screens, fall over. Its buffers, its materials and the context itself are given back
+  // when the canvas is gone, and nothing is drawn while the canvas is scrolled out of
+  // view or the window is hidden.
+  let visible = true;
+  let disposed = false;
+  const disposeScene = () => {
+    if (disposed) return;
+    disposed = true;
+    observer.disconnect();
+    seen.disconnect();
+    scene.traverse((object) => {
+      const mesh = object as unknown as {
+        geometry?: { dispose: () => void };
+        material?: { dispose: () => void } | { dispose: () => void }[];
+      };
+      mesh.geometry?.dispose();
+      const material = mesh.material;
+      if (Array.isArray(material)) material.forEach((entry) => entry.dispose());
+      else material?.dispose();
+    });
+    composer.dispose();
+    renderer.dispose();
+    renderer.forceContextLoss();
+  };
+  const seen = new IntersectionObserver((entries) => {
+    visible = entries.some((entry) => entry.isIntersecting);
+  });
+  seen.observe(canvas);
+
+  let lastDraw = 0;
+  const frame = (now: number) => {
+    if (!canvas.isConnected) {
+      disposeScene();
+      return;
+    }
+    // Thirty frames a second is the sway's own pace; sixty was paying for nothing.
+    if (document.hidden || !visible || now - lastDraw < 33) {
+      requestAnimationFrame(frame);
+      return;
+    }
+    lastDraw = now;
     if (!dragging && !reduceMotion()) {
       phase += 0.008;
       yaw = baseYaw + Math.sin(phase) * SWAY;

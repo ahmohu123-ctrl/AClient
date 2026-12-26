@@ -467,7 +467,16 @@ function underLight(ctx: CanvasRenderingContext2D, centreX: number, groundY: num
   ctx.restore();
 }
 
-function frame() {
+let lastDraw = 0;
+function frame(now = 0) {
+  // Nothing is drawn while the window is hidden or the model is scrolled away: a model
+  // turning where nobody can see it is the kind of idle cost that makes a launcher feel
+  // heavy. Thirty frames a second is the pace of a slow turn; sixty bought nothing.
+  if (document.hidden || now - lastDraw < 33) {
+    requestAnimationFrame(frame);
+    return;
+  }
+  lastDraw = now;
   for (const model of live) {
     if (!model.canvas.isConnected) {
       live.delete(model);
