@@ -158,18 +158,29 @@ public class AClientTitleScreen extends TitleScreen {
 
     @Override
     public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
-        // The game's own background pass keeps the panorama behind the card, so the
-        // screen still looks like the game it belongs to. The wash over it is the one
-        // the pause card uses, so the two screens read as the same client.
-        super.renderBackground(context, mouseX, mouseY, delta);
-        context.fill(0, 0, this.width, this.height, 0x66040A12);
+        // AClient's own background rather than the game's panorama: the panorama is
+        // started by the vanilla screen's own init, which this screen does not run, and
+        // the frame came out black. This is the launcher's stage instead - the deep
+        // navy wash, a glow behind the card and a horizon under it - so the screen has a
+        // background that is drawn here and cannot go missing.
+        int top = 0xFF070C14;
+        int bottom = 0xFF0D1A26;
+        for (int y = 0; y < this.height; y++) {
+            float t = this.height <= 1 ? 0f : y / (float) (this.height - 1);
+            context.fill(0, y, this.width, y + 1, AClientStyle.blend(top, bottom, t));
+        }
+        int glowW = Math.round(PANEL_W * uiScale * 1.9f);
+        int glowX = Math.round((this.width - glowW) / 2f);
+        int glowY = Math.round(this.height * 0.42f);
+        context.fillGradient(glowX, glowY - 90, glowX + glowW, glowY + 90, 0x1829C9DF, 0x0029C9DF);
+        context.fill(0, glowY + 40, this.width, glowY + 41, 0x1A35E3F0);
     }
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        // The game calls renderBackground before render, so the panorama and the wash are
-        // already down; calling it again here would blur the world twice in one frame,
-        // which the game refuses. Only the card is drawn from this point.
+        // The game calls renderBackground before render, so the stage is already down;
+        // calling it again here would draw the wash twice. Only the card is drawn from
+        // this point.
         AClientHud.readout(context, this.textRenderer);
 
         int mx = Math.round((mouseX - originX) / uiScale);
@@ -247,23 +258,47 @@ public class AClientTitleScreen extends TitleScreen {
                 x + 6, avatar, y + 4 + (avatar - 7) / 2, 0xFF04121A);
 
         AClientStyle.uiText(context, this.textRenderer, name, x + avatar + 14, y + 6, AClientStyle.TEXT);
-        int mods = FabricLoader.getInstance().getAllMods().size();
-        AClientStyle.uiText(context, this.textRenderer, mods + " mods active",
+        AClientStyle.uiText(context, this.textRenderer, activeMods() + " mods active",
                 x + avatar + 14, y + 17, AClientStyle.MUTED);
+    }
+
+    /**
+     * The mods a player would count: the game's own containers and the loader are not
+     * mods, and Fabric API ships as one mod made of many modules, so its modules are
+     * counted once under the API itself. A companion-only install reads "1 mod active",
+     * not the forty-nine the raw container list holds.
+     */
+    private static int activeMods() {
+        int count = 0;
+        for (var mod : FabricLoader.getInstance().getAllMods()) {
+            if (mod.getMetadata().getType() != net.fabricmc.loader.api.metadata.ModMetadata.Type.MOD) {
+                continue;
+            }
+            String id = mod.getMetadata().getId();
+            if (id.equals("fabric-api")) {
+                count++;
+            } else if (!id.startsWith("fabric-")) {
+                count++;
+            }
+        }
+        return count;
     }
 
     private void drawFoot(DrawContext context) {
         MinecraftClient client = MinecraftClient.getInstance();
         String game = client.getGameVersion() == null ? "" : "Minecraft " + client.getGameVersion();
         String left = (game.isEmpty() ? "" : game + "  \u00b7  ") + "AClient v" + AClientCompanion.VERSION;
-        AClientStyle.uiText(context, this.textRenderer, left, 6, this.height - 13, AClientStyle.MUTED);
+        // The foot lines sit on the card's own edges rather than the screen's: a window
+        // that opens flush with the screen edge cut the first word off this line.
+        int footY = originY + Math.round(panelH * uiScale) + 7;
+        AClientStyle.uiText(context, this.textRenderer, left, originX, footY, AClientStyle.MUTED);
 
         long max = Runtime.getRuntime().maxMemory() / (1024L * 1024L);
         long used = (Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory()) / (1024L * 1024L);
         String right = AClientHud.fps() + " fps  \u00b7  " + used + " / " + max + " MB";
         int rightW = AClientStyle.uiWidth(this.textRenderer, right);
-        AClientStyle.uiText(context, this.textRenderer, right, this.width - rightW - 6,
-                this.height - 13, AClientStyle.MUTED);
+        AClientStyle.uiText(context, this.textRenderer, right,
+                originX + Math.round(PANEL_W * uiScale) - rightW, footY, AClientStyle.MUTED);
     }
 
     private void drawItem(DrawContext context, Item item, boolean focused) {
