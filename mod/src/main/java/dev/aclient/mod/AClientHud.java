@@ -206,7 +206,9 @@ public final class AClientHud {
             keys(context, renderer, 0, 0);
         }
         matrices.popMatrix();
-        if (editing) {
+        // The editor draws a box around what it can drag - except the key panel, which
+        // has no frame at all, in the editor as in the world.
+        if (editing && element != KEYS) {
             int[] size = size(element, renderer);
             AClientStyle.roundedBorder(context, x - 1, y - 1, size[0] + 2, size[1] + 2, 5, AClientStyle.ACCENT);
         }
@@ -250,7 +252,8 @@ public final class AClientHud {
     private static void keys(DrawContext context, TextRenderer renderer, int x, int y) {
         MinecraftClient client = MinecraftClient.getInstance();
         int w = 4 * CAP + 3 * GAP;
-        AClientStyle.rounded(context, x, y, w, 4 * (CAP + GAP) + GAP, 5, 0x66070B11);
+        // No frame around the panel: his correction, 26 Dec 23:12. The keys sit on the
+        // world with their own frames, and nothing is drawn behind them as a group.
 
         cap(context, renderer, x + (w - CAP) / 2, y + GAP, CAP, "W", client.options.forwardKey.isPressed());
         int rowY = y + GAP + CAP + GAP;
