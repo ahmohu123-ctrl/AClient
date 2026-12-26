@@ -514,7 +514,7 @@ function homeCards(): HTMLElement {
       // The card is 144px tall, which is two lines of detail under a caption that can
       // itself take two: a longer summary was cut through the middle of its third line
       // by the card's own bottom edge. Forty-six characters ends on a word and fits.
-      news ? summarise(news.description, 46) : "No Modrinth project loaded yet.",
+      news ? (news.description || "").replace(/\s+/g, " ").trim() : "No Modrinth project loaded yet.",
       news ? `${news.title} · ${compact(news.downloads)} downloads` : "Modrinth",
       () => {
         if (news) openOutside(`https://modrinth.com/mod/${news.slug || news.project_id}`);
@@ -2845,7 +2845,7 @@ function railUpdates(): HTMLElement {
       return;
     }
     hits.forEach((hit) => {
-      rows.append(row(hit.title, summarise(hit.description || "", 62), undefined, undefined, hit.icon_url));
+      rows.append(row(hit.title, (hit.description || "").replace(/\s+/g, " ").trim(), undefined, undefined, hit.icon_url));
     });
   })();
 
@@ -2858,17 +2858,9 @@ function railPanel(): HTMLElement {
   const panel = el("aside", "panel");
   panel.append(recentInstances());
 
-  const friends = el("div", "friends");
-  const head = el("div", "friends-head");
-  head.append(el("span", "friends-title", "Friends online"), el("span", "friends-count", "0"));
-  friends.append(
-    head,
-    el("div", "friends-empty",
-      state.account.kind === "microsoft"
-        ? "No friends online right now."
-        : "No friend list yet. Microsoft sign-in is not set up in this build."),
-  );
-  panel.append(friends, railUpdates());
+  // No friends block: there is no friend list behind it, and a rail block that says a
+  // feature is missing is a defect, not an empty state. The rail carries what is real.
+  panel.append(railUpdates());
   return panel;
 }
 

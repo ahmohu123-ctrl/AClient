@@ -43,14 +43,7 @@
   <rect width="1600" height="900" fill="url(#sky)"/>
   <circle cx="1180" cy="200" r="330" fill="url(#sun)"/>
 
-  <!-- clouds: flat slabs, the way the game draws them -->
-  <g fill="#e6f7ff" opacity="0.20">
-    <rect x="120" y="120" width="250" height="24" rx="3"/>
-    <rect x="170" y="98" width="150" height="22" rx="3"/>
-    <rect x="690" y="150" width="320" height="24" rx="3"/>
-    <rect x="760" y="128" width="180" height="22" rx="3"/>
-    <rect x="1240" y="96" width="240" height="22" rx="3"/>
-  </g>
+  <!-- no cloud slabs: at panel size they read as grey rectangles pasted over the sky -->
 
   <!-- far ridge -->
   <path d="M0 400 L110 352 L200 386 L300 330 L390 386 L470 348 L560 396 L690 344 L800 392 L930 340 L1050 388 L1170 344 L1290 392 L1410 350 L1520 396 L1600 366 L1600 470 L0 470 Z" fill="url(#far)" opacity="0.9"/>
