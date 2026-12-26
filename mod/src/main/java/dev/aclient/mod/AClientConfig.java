@@ -18,6 +18,7 @@ public final class AClientConfig {
     private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("aclient-companion.properties");
     private static boolean pauseMenu = true;
     private static boolean readout = true;
+    private static boolean titleScreen = true;
     private static boolean loaded = false;
 
     private AClientConfig() {
@@ -40,12 +41,14 @@ public final class AClientConfig {
         }
         pauseMenu = Boolean.parseBoolean(properties.getProperty("pauseMenu", "true"));
         readout = Boolean.parseBoolean(properties.getProperty("readout", "true"));
+        titleScreen = Boolean.parseBoolean(properties.getProperty("titleScreen", "true"));
     }
 
     private static void save() {
         Properties properties = new Properties();
         properties.setProperty("pauseMenu", Boolean.toString(pauseMenu));
         properties.setProperty("readout", Boolean.toString(readout));
+        properties.setProperty("titleScreen", Boolean.toString(titleScreen));
         try (OutputStream out = Files.newOutputStream(FILE)) {
             properties.store(out, "AClient companion");
         } catch (IOException error) {
@@ -72,6 +75,17 @@ public final class AClientConfig {
     public static void setReadout(boolean value) {
         load();
         readout = value;
+        save();
+    }
+
+    public static boolean titleScreen() {
+        load();
+        return titleScreen;
+    }
+
+    public static void setTitleScreen(boolean value) {
+        load();
+        titleScreen = value;
         save();
     }
 }

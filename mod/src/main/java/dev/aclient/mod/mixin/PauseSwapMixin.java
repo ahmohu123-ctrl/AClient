@@ -2,6 +2,8 @@ package dev.aclient.mod.mixin;
 
 import dev.aclient.mod.AClientConfig;
 import dev.aclient.mod.AClientPauseScreen;
+import dev.aclient.mod.AClientTitleScreen;
+import net.minecraft.client.gui.screen.TitleScreen;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.GameMenuScreen;
 import net.minecraft.client.gui.screen.Screen;
@@ -25,5 +27,22 @@ public abstract class PauseSwapMixin {
         MinecraftClient client = (MinecraftClient) (Object) this;
         info.cancel();
         client.setScreen(new AClientPauseScreen());
+    }
+
+    /**
+     * The game's own title screen is replaced by AClient's, which is the one the player
+     * is meant to see: his header, the account and the mods really loaded, and his seven
+     * rows. The switch in AClient Settings turns it off and the game's own menu returns.
+     * The swap ignores AClient's own screen, so setting it does not loop.
+     */
+    @Inject(method = "setScreen", at = @At("HEAD"), cancellable = true)
+    private void aclient$swapTitleScreen(Screen screen, CallbackInfo info) {
+        if (!(screen instanceof TitleScreen) || screen instanceof AClientTitleScreen
+                || !AClientConfig.titleScreen()) {
+            return;
+        }
+        MinecraftClient client = (MinecraftClient) (Object) this;
+        info.cancel();
+        client.setScreen(new AClientTitleScreen());
     }
 }

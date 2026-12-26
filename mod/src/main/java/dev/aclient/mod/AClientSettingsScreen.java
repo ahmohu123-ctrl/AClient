@@ -18,6 +18,7 @@ public class AClientSettingsScreen extends AClientPanelScreen {
     @Override
     protected List<String> labels() {
         return List.of(
+                "AClient title screen: " + (AClientConfig.titleScreen() ? "on" : "off"),
                 "AClient pause menu: " + (AClientConfig.pauseMenu() ? "on" : "off"),
                 "FPS and ping readout: " + (AClientConfig.readout() ? "on" : "off"));
     }
@@ -25,8 +26,10 @@ public class AClientSettingsScreen extends AClientPanelScreen {
     @Override
     protected void activate(int index) {
         if (index == 0) {
-            AClientConfig.setPauseMenu(!AClientConfig.pauseMenu());
+            AClientConfig.setTitleScreen(!AClientConfig.titleScreen());
         } else if (index == 1) {
+            AClientConfig.setPauseMenu(!AClientConfig.pauseMenu());
+        } else if (index == 2) {
             AClientConfig.setReadout(!AClientConfig.readout());
         }
     }

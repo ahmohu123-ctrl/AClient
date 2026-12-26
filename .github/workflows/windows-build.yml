@@ -270,10 +270,7 @@ jobs:
           # working area, so the shot is the whole app and never a neighbouring
           # window bleeding through the DWM frame.
           $screen = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
-          # Mods/installed is the same screen with the Installed chip chosen: the list of
-          # mods actually in the instance, which is a different answer from Modrinth's
-          # browse list and needs its own frame.
-          $screens = @("Home", "Versions", "Mods", "Mods/installed", "Servers", "Cosmetics", "Settings", "Profile")
+          $screens = @("Home", "Versions", "Mods", "Servers", "Cosmetics", "Settings", "Profile")
 
           foreach ($name in $screens) {
             Get-Process AClient -ErrorAction SilentlyContinue | Stop-Process -Force
@@ -455,6 +452,25 @@ jobs:
             Set-Content -Path $options -Value ($kept + "onboardAccessibility:false")
             Write-Host "Prepared $($dir.Name): companion jar and onboardAccessibility:false"
           }
+          # The Installed list answers what is actually in an instance's mods folder, so it
+          # can only be photographed now: the jar went into every instance a moment ago.
+          # The screens step runs before the jar exists, which is why this frame is here.
+          $exeList = Get-ChildItem "$env:LOCALAPPDATA\AClient\*.exe" -ErrorAction SilentlyContinue |
+                     Where-Object { $_.Name -notlike "uninstall*" } | Select-Object -First 1
+          Get-Process AClient -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Sleep -Seconds 2
+          $appList = Start-Process -FilePath $exeList.FullName -PassThru -Environment @{ ACLIENT_SCREEN = "Mods/installed" }
+          Start-Sleep -Seconds 16
+          if ($appList.HasExited) { throw "AClient exited with code $($appList.ExitCode) on the installed list" }
+          $bitmapList = New-Object System.Drawing.Bitmap $screen.Width, $screen.Height
+          $graphicsList = [System.Drawing.Graphics]::FromImage($bitmapList)
+          $graphicsList.CopyFromScreen($screen.X, $screen.Y, 0, 0, (New-Object System.Drawing.Size $screen.Width, $screen.Height))
+          $bitmapList.Save("$PWD\aclient-window-Mods-installed.png", [System.Drawing.Imaging.ImageFormat]::Png)
+          $graphicsList.Dispose(); $bitmapList.Dispose()
+          Write-Host "Photographed the Installed list with the companion jar in place"
+          Get-Process AClient -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Sleep -Seconds 2
+
           $instance = $instances | Sort-Object LastWriteTime -Descending | Select-Object -First 1
 
           $exe = Get-ChildItem "$env:LOCALAPPDATA\AClient\*.exe" -ErrorAction SilentlyContinue |
