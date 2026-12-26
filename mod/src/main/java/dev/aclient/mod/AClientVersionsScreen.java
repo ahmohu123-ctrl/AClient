@@ -24,6 +24,7 @@ import java.util.List;
 public class AClientVersionsScreen extends AClientListScreen {
     private File instances;
     private File running;
+    private int installed;
 
     public AClientVersionsScreen(Screen parent) {
         super(parent, "Versions");
@@ -36,8 +37,8 @@ public class AClientVersionsScreen extends AClientListScreen {
 
     @Override
     protected String subtitle() {
-        return rows.isEmpty() ? "nothing installed yet"
-                : (rows.size() - 1) + " installed, read from AClient's folder";
+        return installed == 0 ? "nothing installed yet"
+                : installed + " installed, read from AClient's folder";
     }
 
     /** Where the launcher keeps its versions: %APPDATA%\AClient\instances on Windows. */
@@ -53,6 +54,7 @@ public class AClientVersionsScreen extends AClientListScreen {
     @Override
     protected void refresh() {
         rows.clear();
+        installed = 0;
         instances = instancesFolder();
         MinecraftClient client = MinecraftClient.getInstance();
         running = client == null ? null : client.runDirectory;
@@ -60,6 +62,7 @@ public class AClientVersionsScreen extends AClientListScreen {
         if (found != null) {
             Arrays.sort(found, Comparator.comparingLong(File::lastModified).reversed());
         }
+        installed = found == null ? 0 : found.length;
         if (found != null) {
             for (File version : found) {
                 boolean here = running != null && running.getAbsoluteFile().equals(version.getAbsoluteFile());
@@ -106,6 +109,6 @@ public class AClientVersionsScreen extends AClientListScreen {
 
     @Override
     protected String footer() {
-        return "Enter opens a version's folder. Installing one is AClient's job: a running game cannot switch itself.";
+        return "Enter opens its folder. Installing is AClient's job.";
     }
 }

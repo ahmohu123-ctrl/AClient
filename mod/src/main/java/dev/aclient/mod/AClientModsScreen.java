@@ -21,6 +21,7 @@ import java.util.List;
 public class AClientModsScreen extends AClientListScreen {
     private File folder;
     private int on;
+    private int jars;
 
     public AClientModsScreen(Screen parent) {
         super(parent, "Mods");
@@ -33,14 +34,15 @@ public class AClientModsScreen extends AClientListScreen {
 
     @Override
     protected String subtitle() {
-        return rows.isEmpty() ? "this instance's mods folder"
-                : on + " of " + (rows.size() - 1) + " switched on";
+        return jars == 0 ? "this instance's mods folder"
+                : on + " of " + jars + " switched on";
     }
 
     @Override
     protected void refresh() {
         rows.clear();
         on = 0;
+        jars = 0;
         MinecraftClient client = MinecraftClient.getInstance();
         folder = client == null || client.runDirectory == null ? null : new File(client.runDirectory, "mods");
         File[] jars = folder == null ? null : folder.listFiles((dir, name) ->
@@ -48,6 +50,7 @@ public class AClientModsScreen extends AClientListScreen {
         if (jars != null) {
             Arrays.sort(jars, Comparator.comparing(File::getName, String.CASE_INSENSITIVE_ORDER));
         }
+        this.jars = jars == null ? 0 : jars.length;
         if (jars != null) {
             for (File jar : jars) {
                 boolean enabled = jar.getName().endsWith(".jar");

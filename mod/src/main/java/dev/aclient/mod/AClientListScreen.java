@@ -74,8 +74,13 @@ public abstract class AClientListScreen extends Screen {
     /** The line under the list: what the keys do, or what just happened. */
     protected abstract String footer();
 
+    /** The first row's top edge, in the card's own units. */
+    private int listTop() {
+        return HEADER + 2;
+    }
+
     protected int visibleRows() {
-        int room = panelH - HEADER - FOOT;
+        int room = panelH - listTop() - FOOT;
         return Math.max(1, (room + GAP) / (ROW_H + GAP));
     }
 
@@ -85,15 +90,22 @@ public abstract class AClientListScreen extends Screen {
         if (selected >= rows.size()) {
             selected = Math.max(0, rows.size() - 1);
         }
-        // The card is as tall as its list, and no taller than the window: a long list
-        // scrolls inside the card rather than running off the screen.
-        int wanted = HEADER + FOOT + Math.max(1, Math.min(rows.size(), 12)) * (ROW_H + GAP);
-        panelH = Math.min(wanted, Math.max(HEADER + FOOT + ROW_H, Math.round(this.height * 0.92f)));
+        // The card is exactly as tall as the rows it shows, and no taller than the
+        // window: a long list scrolls inside the card rather than running off the screen.
+        int shown = Math.max(1, Math.min(rows.size(), 12));
+        int wanted = listTop() + shown * (ROW_H + GAP) - GAP + FOOT;
+        panelH = Math.min(wanted, Math.max(listTop() + ROW_H + FOOT, Math.round(this.height * 0.92f)));
+        // A fresh screen starts at the top with the first row chosen: the selection and
+        // the scroll are never carried in from whatever opened it.
+        selected = 0;
+        scroll = 0;
         uiScale = Math.min(1f, Math.min((this.height * 0.92f) / panelH, (this.width * 0.62f) / PANEL_W));
         originX = Math.round((this.width - PANEL_W * uiScale) / 2f);
         originY = Math.round((this.height - panelH * uiScale) / 2f);
         clampScroll();
-        AClientHud.log(title() + " opened with " + rows.size() + " rows");
+        AClientHud.log(title() + " opened with " + rows.size() + " rows, "
+                + visibleRows() + " visible, card " + PANEL_W + "x" + panelH
+                + " at " + originX + "," + originY + " scale " + uiScale);
     }
 
     private void clampScroll() {
@@ -113,14 +125,17 @@ public abstract class AClientListScreen extends Screen {
         }
     }
 
-    /** The row's top edge in card units, or a value outside the list when it is scrolled away. */
+    /** The row's top edge in card units. */
     private int rowY(int index) {
-        return HEADER + 2 + (index - scroll) * (ROW_H + GAP);
+        return listTop() + (index - scroll) * (ROW_H + GAP);
     }
 
+    /** A row is drawn only when the whole of it fits between the header and the foot. */
     private boolean inList(int index) {
-        int y = rowY(index);
-        return index >= scroll && y + ROW_H <= panelH - FOOT + 2;
+        if (index < scroll) {
+            return false;
+        }
+        return rowY(index) + ROW_H <= panelH - FOOT;
     }
 
     private void click() {
@@ -168,14 +183,6 @@ public abstract class AClientListScreen extends Screen {
 
         drawHeader(context);
 
-        int listTop = HEADER + 2;
-        int listH = panelH - HEADER - FOOT;
-        int sx = originX + Math.round(PAD * uiScale);
-        int sw = Math.round((PANEL_W - PAD * 2) * uiScale);
-        int sy = originY + Math.round(listTop * uiScale);
-        int sh = Math.round(listH * uiScale);
-        context.enableScissor(sx, sy, sx + sw, sy + sh);
-
         int under = -1;
         for (int i = 0; i < rows.size(); i++) {
             if (!inList(i)) {
@@ -188,14 +195,13 @@ public abstract class AClientListScreen extends Screen {
             }
             drawRow(context, rows.get(i), y, i == selected, hot);
         }
-        context.disableScissor();
 
         if (under >= 0 && under != hovered) {
             hover();
         }
         hovered = under;
 
-        drawBar(context, listTop, listH);
+        drawBar(context, listTop(), panelH - listTop() - FOOT);
         drawFoot(context);
 
         matrices.popMatrix();

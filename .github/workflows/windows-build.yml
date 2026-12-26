@@ -463,9 +463,13 @@ jobs:
             $options = Join-Path $dir.FullName "options.txt"
             $kept = @()
             if (Test-Path $options) {
-              $kept = @(Get-Content $options | Where-Object { $_ -notmatch "^onboardAccessibility:" })
+              $kept = @(Get-Content $options | Where-Object { $_ -notmatch "^onboardAccessibility:" -and $_ -notmatch "^tutorialStep:" })
             }
-            Set-Content -Path $options -Value ($kept + "onboardAccessibility:false")
+            # The tutorial toast ("Move with W, A, S and D") sits over the top of the
+            # game window in every frame taken in a world, and pressing the keys it asks
+            # for did not clear it. It is a setting of the instance, so it is turned off
+            # the same way the first-run prompt is.
+            Set-Content -Path $options -Value ($kept + "onboardAccessibility:false" + "tutorialStep:none")
             Write-Host "Prepared $($dir.Name): companion jar and onboardAccessibility:false"
           }
           # The Installed list answers what is actually in an instance's mods folder, so it
