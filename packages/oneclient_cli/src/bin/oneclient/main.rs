@@ -49,7 +49,7 @@ fn main() -> ExitCode {
         }
         (None, None) if cli.launch.is_some() || cli.share.is_some() || cli.url.is_some() => {
             eprintln!(
-                "{} not a valid cluster folder, share code or AClient link",
+                "{} not a valid cluster folder, share code or AClinte link",
                 console::style("error:").red()
             );
             return ExitCode::FAILURE;
@@ -144,7 +144,7 @@ async fn dispatch(command: Command) -> i32 {
     if let Some(window) = command.window_request() {
         let forwarded = ipc::forward(&Request::Window(window), &mut term::print_reply).await;
         return forwarded.unwrap_or_else(|| {
-            eprintln!("AClient is not open");
+            eprintln!("AClinte is not open");
             1
         });
     }
@@ -154,14 +154,14 @@ async fn dispatch(command: Command) -> i32 {
         Claim::Primary(listener) => headless::run(Some(listener), command).await,
         Claim::Busy => {
             eprintln!(
-                "{} AClient is busy answering another command, try again",
+                "{} AClinte is busy answering another command, try again",
                 console::style("error:").red()
             );
             1
         }
         Claim::Solo(reason) => {
             eprintln!(
-                "{} could not check for a running AClient ({reason}), running on its own. Close AClient first if it is open",
+                "{} could not check for a running AClinte ({reason}), running on its own. Close AClinte first if it is open",
                 console::style("warning:").yellow()
             );
             headless::run(None, command).await

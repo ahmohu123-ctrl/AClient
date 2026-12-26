@@ -89,10 +89,10 @@ pub(super) async fn run(
                     waiting_heading: "Signing you in".into(),
                     waiting_body: "Finish signing in with Microsoft in this window.".into(),
                     success_heading: "You're signed in!".into(),
-                    success_body: "You can close this tab and return to AClient.".into(),
+                    success_body: "You can close this tab and return to AClinte.".into(),
                     failed_heading: "Sign-in failed".into(),
                     failed_body:
-                        "Something went wrong. Close this tab and try again from AClient.".into(),
+                        "Something went wrong. Close this tab and try again from AClinte.".into(),
                 })
                 .await?;
             out.line(format!(

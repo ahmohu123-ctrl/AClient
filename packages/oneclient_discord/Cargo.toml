@@ -1,6 +1,6 @@
 [package]
 name = "oneclient_discord"
-description = "Discord rich presence for AClient"
+description = "Discord rich presence for AClinte"
 version.workspace = true
 license.workspace = true
 edition.workspace = true

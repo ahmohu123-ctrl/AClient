@@ -11,24 +11,24 @@ use oneclient_common::domain::GameLoader;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum MigrationSource {
-    AClientV1,
+    AClinteV1,
     Vanilla,
 }
 
 impl MigrationSource {
     pub const ALL: &'static [MigrationSource] =
-        &[MigrationSource::AClientV1, MigrationSource::Vanilla];
+        &[MigrationSource::AClinteV1, MigrationSource::Vanilla];
 
     pub fn id(self) -> &'static str {
         match self {
-            MigrationSource::AClientV1 => "oneclient_v1",
+            MigrationSource::AClinteV1 => "oneclient_v1",
             MigrationSource::Vanilla => "vanilla",
         }
     }
 
     pub fn display_name(self) -> &'static str {
         match self {
-            MigrationSource::AClientV1 => "AClient",
+            MigrationSource::AClinteV1 => "AClinte",
             MigrationSource::Vanilla => "Minecraft",
         }
     }
@@ -88,7 +88,7 @@ pub enum ImportTarget {
 pub async fn detect() -> LauncherResult<Option<MigrationDetection>> {
     for source in MigrationSource::ALL.iter().copied() {
         let detection = match source {
-            MigrationSource::AClientV1 => oneclient_v1::detect().await?,
+            MigrationSource::AClinteV1 => oneclient_v1::detect().await?,
             MigrationSource::Vanilla => vanilla::detect().await?,
         };
 
@@ -109,7 +109,7 @@ pub async fn import_game_dir(
     target: ImportTarget,
 ) -> LauncherResult<()> {
     match source {
-        MigrationSource::AClientV1 => {
+        MigrationSource::AClinteV1 => {
             oneclient_v1::import_game_dir(state, folder_name, target).await
         }
         MigrationSource::Vanilla => vanilla::import_game_dir(state, target).await,

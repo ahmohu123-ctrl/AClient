@@ -70,13 +70,13 @@ async fn print(mut replies: tokio::sync::mpsc::UnboundedReceiver<Reply>) -> i32 
 
 async fn locate() -> anyhow::Result<()> {
     if !oneclient_cli::is_set_up() {
-        bail!("AClient is not set up yet, run `oneclient setup` or open AClient");
+        bail!("AClinte is not set up yet, run `oneclient setup` or open AClinte");
     }
 
     let settings = oneclient_core::settings::store::load_settings(None).await;
     if let Some(dir) = settings.data_dir {
         if oneclient_core::relocate::incomplete(&dir) {
-            bail!("a move of the game data folder never finished, open AClient to finish it");
+            bail!("a move of the game data folder never finished, open AClinte to finish it");
         }
         paths::set_data_dir(dir);
     }
@@ -114,7 +114,7 @@ fn serve(state: Arc<LauncherState>) {
                         | Command::Changelog { .. }
                 ) {
                     out.fail(
-                        "another terminal is running a AClient command, try again once it finishes or open AClient",
+                        "another terminal is running a AClinte command, try again once it finishes or open AClinte",
                     );
                     continue;
                 }

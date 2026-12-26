@@ -77,7 +77,7 @@ pub(super) async fn accept_terms(
     out.line(format!("{} Accepted the terms", good("✓")));
     if was_declined {
         out.line(dim(
-            "AClient reconnects to Polyfrost services the next time it starts",
+            "AClinte reconnects to Polyfrost services the next time it starts",
         ));
     }
     Ok(())
@@ -157,7 +157,7 @@ pub(super) fn info(out: &Output) -> anyhow::Result<()> {
 
     let lines = [
         format!(
-            "AClient v{} ({})",
+            "AClinte v{} ({})",
             env!("CARGO_PKG_VERSION"),
             if cfg!(debug_assertions) {
                 "debug"
@@ -178,7 +178,7 @@ pub(super) fn info(out: &Output) -> anyhow::Result<()> {
 pub(super) async fn update(host: Host, out: &Output) -> anyhow::Result<()> {
     if host == Host::Gui {
         ipc::send(IpcCommand::CheckUpdate);
-        out.line("AClient is checking for updates and will offer to install one");
+        out.line("AClinte is checking for updates and will offer to install one");
         return Ok(());
     }
 
@@ -186,18 +186,18 @@ pub(super) async fn update(host: Host, out: &Output) -> anyhow::Result<()> {
     match found {
         Some(update) => {
             out.line(format!(
-                "{} AClient {} is out, you have {}",
+                "{} AClinte {} is out, you have {}",
                 good("Update:"),
                 update.version,
                 env!("CARGO_PKG_VERSION")
             ));
             out.line(format!(
-                "Open AClient to install it, or download it from {}",
+                "Open AClinte to install it, or download it from {}",
                 accent(crate::update::RELEASES_URL)
             ));
         }
         None => out.line(format!(
-            "AClient {} is up to date",
+            "AClinte {} is up to date",
             env!("CARGO_PKG_VERSION")
         )),
     }

@@ -304,12 +304,12 @@ mod tests {
 
     #[test]
     fn one_bad_field_does_not_cost_the_user_their_library() {
-        let raw = r#"{"max_concurrent_requests":"25","theme":42,"log_debug":true,"data_dir":"D:\\AClient"}"#;
+        let raw = r#"{"max_concurrent_requests":"25","theme":42,"log_debug":true,"data_dir":"D:\\AClinte"}"#;
         let settings = salvage(raw);
 
         assert_eq!(
             settings.data_dir,
-            Some(std::path::PathBuf::from("D:\\AClient")),
+            Some(std::path::PathBuf::from("D:\\AClinte")),
             "the location has to survive whatever else is wrong with the file"
         );
         assert!(settings.log_debug);

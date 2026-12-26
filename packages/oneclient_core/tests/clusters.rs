@@ -273,7 +273,7 @@ async fn picked_loader_version_survives_launch_auto_update() {
     };
 
     let state = oneclient_core::dev::ephemeral_state().await.unwrap();
-    let cluster = loader_cluster(&state, ClusterKind::AClient).await;
+    let cluster = loader_cluster(&state, ClusterKind::AClinte).await;
     assert_eq!(
         loader_update_policy(&state, &cluster).await.unwrap(),
         PackageUpdateMode::Automatic
@@ -357,7 +357,7 @@ async fn picking_the_newest_loader_keeps_auto_update() {
     };
 
     let state = oneclient_core::dev::ephemeral_state().await.unwrap();
-    let mut cluster = loader_cluster(&state, ClusterKind::AClient).await;
+    let mut cluster = loader_cluster(&state, ClusterKind::AClinte).await;
     cluster.mc_loader_version = None;
     let newest = available_loader_update(&state, &cluster)
         .await

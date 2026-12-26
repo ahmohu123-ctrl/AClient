@@ -78,10 +78,10 @@ impl Component for ActiveClusterPanel {
         };
 
         let version = cluster.default_name();
-        let (title, subtitle) = if cluster.user_created && cluster.kind != ClusterKind::AClient {
+        let (title, subtitle) = if cluster.user_created && cluster.kind != ClusterKind::AClinte {
             (cluster.name.clone(), version)
         } else {
-            let mut parts = vec!["AClient".to_string()];
+            let mut parts = vec!["AClinte".to_string()];
             let title = if cluster.has_own_name() {
                 parts.push(version);
                 cluster.name.clone()

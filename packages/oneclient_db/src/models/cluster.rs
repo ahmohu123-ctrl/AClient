@@ -8,7 +8,7 @@ pub type ClusterId = i64;
 #[repr(i64)]
 pub enum ClusterKind {
     #[default]
-    AClient = 0,
+    AClinte = 0,
     Vanilla = 1,
     Modded = 2,
 }
@@ -20,7 +20,7 @@ impl ClusterKind {
 
     pub fn from_repr(value: i64) -> Option<Self> {
         match value {
-            0 => Some(Self::AClient),
+            0 => Some(Self::AClinte),
             1 => Some(Self::Vanilla),
             2 => Some(Self::Modded),
             _ => None,
@@ -28,11 +28,11 @@ impl ClusterKind {
     }
 
     pub fn is_isolated(self) -> bool {
-        self != Self::AClient
+        self != Self::AClinte
     }
 
     pub fn uses_bundles(self) -> bool {
-        self == Self::AClient
+        self == Self::AClinte
     }
 }
 

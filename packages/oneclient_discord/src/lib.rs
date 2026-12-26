@@ -198,7 +198,7 @@ impl Worker {
             .assets(
                 Assets::new()
                     .large_image(LARGE_IMAGE)
-                    .large_text("AClient"),
+                    .large_text("AClinte"),
             )
             .buttons(vec![Button::new(
                 self.strings.website_button.as_str(),

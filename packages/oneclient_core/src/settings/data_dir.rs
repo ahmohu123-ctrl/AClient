@@ -6,7 +6,7 @@ use oneclient_common::paths;
 use super::launcher::LauncherSettings;
 use super::store::save_settings;
 
-pub const FOLDER_NAME: &str = "AClient";
+pub const FOLDER_NAME: &str = "AClinte";
 const LOW_SPACE_BYTES: u64 = 5 * 1000 * 1000 * 1000;
 
 const PROBE_NAME: &str = ".oneclient_write_test";
@@ -68,7 +68,7 @@ pub async fn resolve(picked: &Path) -> PathBuf {
 pub fn default_path() -> Result<PathBuf, String> {
     paths::config_dir()
         .map(Path::to_path_buf)
-        .map_err(|err| format!("Couldn't work out where AClient keeps its settings: {err}"))
+        .map_err(|err| format!("Couldn't work out where AClinte keeps its settings: {err}"))
 }
 
 #[must_use]
@@ -200,10 +200,10 @@ mod tests {
         ];
 
         let inside = [
-            r"c:\users\steve\onedrive\Games\AClient",
+            r"c:\users\steve\onedrive\Games\AClinte",
             r"C:\Users\Steve\OneDrive",
-            r"C:\Users\Steve\OneDrive\Documents\AClient",
-            r"C:\Users\Steve\OneDrive - Contoso\AClient",
+            r"C:\Users\Steve\OneDrive\Documents\AClinte",
+            r"C:\Users\Steve\OneDrive - Contoso\AClinte",
         ];
         for path in inside {
             assert!(under_any(Path::new(path), &roots), "{path} is in OneDrive");
@@ -211,8 +211,8 @@ mod tests {
 
         let outside = [
             r"C:\Users\Steve\OneDriveBackup",
-            r"C:\Users\Steve\AppData\Roaming\AClient",
-            r"D:\Games\AClient",
+            r"C:\Users\Steve\AppData\Roaming\AClinte",
+            r"D:\Games\AClinte",
         ];
         for path in outside {
             assert!(

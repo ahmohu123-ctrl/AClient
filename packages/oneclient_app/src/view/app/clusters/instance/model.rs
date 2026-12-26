@@ -43,7 +43,7 @@ pub fn kind_bit(kind: GameVersionKind) -> u8 {
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum TypeChoice {
-    AClient,
+    AClinte,
     Scratch,
     Modpack,
     Import,
@@ -250,7 +250,7 @@ pub fn step_order(
     origin: ModpackOrigin,
 ) -> &'static [Step] {
     match (choice, source, mode) {
-        (TypeChoice::AClient, _, _) => &ACLIENT_STEPS,
+        (TypeChoice::AClinte, _, _) => &ACLIENT_STEPS,
         (TypeChoice::Scratch, _, _) => &SCRATCH_STEPS,
         (TypeChoice::Modpack, _, mode) => match (origin, mode) {
             (ModpackOrigin::Browse, _) => &MODPACK_STEPS,

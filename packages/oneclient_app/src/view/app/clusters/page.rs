@@ -51,7 +51,7 @@ const ART_MIN_SIDEBAR_PX: f32 = 420.;
 #[derive(Clone, Copy, PartialEq)]
 pub(crate) enum Filter {
     All,
-    AClient,
+    AClinte,
     Custom,
     Modpacks,
 }
@@ -59,7 +59,7 @@ pub(crate) enum Filter {
 impl Filter {
     pub(crate) const ALL: [Filter; 4] = [
         Filter::All,
-        Filter::AClient,
+        Filter::AClinte,
         Filter::Custom,
         Filter::Modpacks,
     ];
@@ -70,7 +70,7 @@ impl Filter {
 
     pub(crate) fn of(cluster: &Cluster) -> Self {
         if !cluster.is_isolated() {
-            Filter::AClient
+            Filter::AClinte
         } else if cluster.linked_modpack_hash.is_some() {
             Filter::Modpacks
         } else {
@@ -81,7 +81,7 @@ impl Filter {
     pub(crate) fn label(self) -> &'static str {
         match self {
             Filter::All => t("oneclient.clusters.page.filter.all"),
-            Filter::AClient => "AClient",
+            Filter::AClinte => "AClinte",
             Filter::Custom => t("oneclient.clusters.page.filter.custom"),
             Filter::Modpacks => t("oneclient.clusters.page.filter.modpacks"),
         }
@@ -288,7 +288,7 @@ impl Component for Clusters {
         let line_heads = recent_line_heads(&groups);
         let shown_lines: Vec<ReleaseLine> =
             shown(&line_heads.iter().collect::<Vec<_>>(), sort_by, |c| {
-                active_filter.shows(Filter::AClient)
+                active_filter.shows(Filter::AClinte)
                     && ReleaseLine::for_cluster(c).is_some_and(|l| groups[&l].iter().any(matches))
             })
             .into_iter()
@@ -442,7 +442,7 @@ impl Component for Clusters {
                                     .spacing(22.)
                                     .append_children((!shown_lines.is_empty()).then(|| {
                                         section(
-                                            "AClient",
+                                            "AClinte",
                                             t("oneclient.clusters.page.section.oneclient"),
                                             fixed_grid(line_cards, columns, item_height, gap),
                                         )
@@ -763,7 +763,7 @@ impl Sidebar {
             cluster_id: cluster.id,
             uses_bundles: cluster.uses_bundles(),
             art: DynamicArt::for_cluster(cluster).max_edge(ART_PREVIEW_EDGE),
-            type_label: "AClient",
+            type_label: "AClinte",
             title: cluster.name.clone(),
             subtitle: cluster_caption(cluster),
             description: None,

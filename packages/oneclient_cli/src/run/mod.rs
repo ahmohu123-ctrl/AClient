@@ -72,7 +72,7 @@ async fn dispatch(
         Command::GameSettings(command) => settings::global(state, command, out).await,
         Command::Storage(command) => storage::run(host, state, command, out).await,
         Command::Recovery(_) => {
-            bail!("close AClient and other oneclient commands first, the database is open")
+            bail!("close AClinte and other oneclient commands first, the database is open")
         }
         Command::Terms { action } => {
             about::terms(state, action.unwrap_or(crate::TermsCommand::Show), out).await
@@ -80,7 +80,7 @@ async fn dispatch(
         Command::Changelog { all } => about::changelog(state, all, out).await,
         Command::Info => about::info(out),
         Command::Update => about::update(host, out).await,
-        Command::Focus | Command::Quit => bail!("AClient is not open"),
+        Command::Focus | Command::Quit => bail!("AClinte is not open"),
     }
 }
 
@@ -220,7 +220,7 @@ pub(crate) fn test_cluster(id: i64, name: &str, folder_name: &str) -> Cluster {
         last_played: None,
         overall_played: std::time::Duration::ZERO,
         linked_modpack_hash: None,
-        kind: oneclient_db::models::ClusterKind::AClient,
+        kind: oneclient_db::models::ClusterKind::AClinte,
         user_created: false,
         description: None,
         tags: Vec::new(),

@@ -12,7 +12,7 @@ use super::{ImportTarget, MigrationDetection, MigrationSource, SourceInstance};
 const IMPORT_EXCLUDE_TOP: &[&str] = &["mods", "logs"];
 
 pub fn old_root() -> Option<PathBuf> {
-    let base = directories::BaseDirs::new().map(|d| d.data_dir().join("AClient"));
+    let base = directories::BaseDirs::new().map(|d| d.data_dir().join("AClinte"));
 
     let root = match std::env::var("ACLIENT_V1_DIR") {
         Ok(dir) => PathBuf::from(dir),
@@ -108,7 +108,7 @@ async fn detect_inner(root: &Path, db_path: &Path) -> LauncherResult<MigrationDe
     pool.close().await;
 
     Ok(MigrationDetection {
-        source: MigrationSource::AClientV1,
+        source: MigrationSource::AClinteV1,
         root: root.to_path_buf(),
         instances,
     })
@@ -179,11 +179,11 @@ mod tests {
     #[test]
     fn category_extraction() {
         assert_eq!(
-            category_from_bundle_name("AClient 1.21.1 Fabric [HUD]"),
+            category_from_bundle_name("AClinte 1.21.1 Fabric [HUD]"),
             Some("HUD".to_string())
         );
         assert_eq!(
-            category_from_bundle_name("AClient 1.21.11 Fabric [QoL]"),
+            category_from_bundle_name("AClinte 1.21.11 Fabric [QoL]"),
             Some("QoL".to_string())
         );
         assert_eq!(category_from_bundle_name("no brackets here"), None);

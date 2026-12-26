@@ -177,7 +177,7 @@ pub enum ClusterCommand {
         #[arg(skip)]
         cluster: String,
     },
-    /// Save a cluster as a .mrpack that AClient and other launchers can open
+    /// Save a cluster as a .mrpack that AClinte and other launchers can open
     Export {
         #[arg(skip)]
         cluster: String,
@@ -221,7 +221,7 @@ pub enum ClusterCommand {
 
 #[derive(Debug, Clone, Default, Args, Serialize, Deserialize)]
 pub struct ExportArgs {
-    /// Put every file in so launchers without AClient's bundles can use it
+    /// Put every file in so launchers without AClinte's bundles can use it
     #[arg(long)]
     pub compatible: bool,
     /// Include the cluster's settings files, like options.txt and mod configs
@@ -245,7 +245,7 @@ impl ExportArgs {
         let mode = if self.compatible {
             ExportMode::Compatibility
         } else {
-            ExportMode::AClient
+            ExportMode::AClinte
         };
         Ok(ExportOptions::new(mode).with_setting_choice(self.choice(state, cluster).await?))
     }
@@ -289,7 +289,7 @@ pub enum ListFilter {
 
 #[derive(Debug, Clone, Copy, ValueEnum, Serialize, Deserialize)]
 pub enum Kind {
-    /// AClient's curated setup with bundles
+    /// AClinte's curated setup with bundles
     Oneclient,
     Vanilla,
     Modded,
@@ -323,7 +323,7 @@ pub struct CreateArgs {
     /// Vanilla or modded by default, depending on the loader
     #[arg(short, long, value_enum)]
     pub kind: Option<Kind>,
-    /// Bundles to take, for AClient clusters, see `bundle available`
+    /// Bundles to take, for AClinte clusters, see `bundle available`
     #[arg(short, long = "bundle")]
     pub bundles: Vec<String>,
     #[arg(short, long)]
@@ -333,7 +333,7 @@ pub struct CreateArgs {
     /// Image to use as the cover
     #[arg(long)]
     pub cover: Option<PathBuf>,
-    /// Give a AClient cluster its own game folder instead of the shared one
+    /// Give a AClinte cluster its own game folder instead of the shared one
     #[arg(long)]
     pub dedicated: bool,
     /// Download the game files now instead of on first launch
@@ -1032,7 +1032,7 @@ async fn info(
         None => format!("{:?}", cluster.stage),
     };
     let kind = match cluster.kind {
-        ClusterKind::AClient => "AClient",
+        ClusterKind::AClinte => "AClinte",
         ClusterKind::Vanilla => "Vanilla",
         ClusterKind::Modded => "Modded",
     };
@@ -1112,17 +1112,17 @@ async fn create(state: &Arc<LauncherState>, args: CreateArgs, out: &Output) -> a
     }
 
     let kind = match args.kind {
-        Some(Kind::Oneclient) => ClusterKind::AClient,
+        Some(Kind::Oneclient) => ClusterKind::AClinte,
         Some(Kind::Vanilla) => ClusterKind::Vanilla,
         Some(Kind::Modded) => ClusterKind::Modded,
         None if loader.is_modded() => ClusterKind::Modded,
         None => ClusterKind::Vanilla,
     };
-    if !args.bundles.is_empty() && kind != ClusterKind::AClient {
-        bail!("bundles only apply to AClient clusters, add --kind oneclient");
+    if !args.bundles.is_empty() && kind != ClusterKind::AClinte {
+        bail!("bundles only apply to AClinte clusters, add --kind oneclient");
     }
     let mut selected = HashSet::new();
-    if kind == ClusterKind::AClient {
+    if kind == ClusterKind::AClinte {
         let content = state.services.content();
         if let Err(err) = state.bundles.sync(&content).await {
             tracing::warn!("bundle catalog sync failed, using the cached one: {err:#}");
@@ -1168,7 +1168,7 @@ async fn create(state: &Arc<LauncherState>, args: CreateArgs, out: &Output) -> a
 
     let cluster = state.clusters.create(&global, options).await?;
     if args.dedicated
-        && kind == ClusterKind::AClient
+        && kind == ClusterKind::AClinte
         && let Err(err) = state
             .clusters
             .set_dedicated_dir(cluster.id, true, false)

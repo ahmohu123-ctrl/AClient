@@ -9,10 +9,10 @@ const QUALIFIER: &str = "org";
 const ORGANIZATION: &str = "Polyfrost";
 
 #[cfg(not(debug_assertions))]
-const APPLICATION: &str = "AClient";
+const APPLICATION: &str = "AClinte";
 
 #[cfg(debug_assertions)]
-const APPLICATION: &str = "AClient-dev";
+const APPLICATION: &str = "AClinte-dev";
 
 pub const SETTINGS_FILE: &str = "settings.json";
 pub const DATABASE_FILE: &str = "user_data.db";
@@ -352,9 +352,9 @@ mod tests {
         assert_eq!(
             APPLICATION,
             if cfg!(debug_assertions) {
-                "AClient-dev"
+                "AClinte-dev"
             } else {
-                "AClient"
+                "AClinte"
             }
         );
     }

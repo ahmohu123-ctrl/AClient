@@ -1,6 +1,6 @@
 [package]
 name = "oneclient_app"
-description = "AClient Freya App"
+description = "AClinte Freya App"
 version = { workspace = true }
 license = { workspace = true }
 edition = { workspace = true }
@@ -97,8 +97,8 @@ windows = { version = "=0.62.2", features = [
 winresource = "=0.1.31"
 
 [package.metadata.packager]
-product-name = "AClient"
-identifier = "org.aclient.launcher"
+product-name = "AClinte"
+identifier = "org.aclinte.launcher"
 category = "Game"
 publisher = "Polyfrost Inc."
 copyright = "© 2026 Polyfrost Inc."
@@ -137,7 +137,7 @@ timestamp-url = "https://timestamp.digicert.com"
 
 [package.metadata.packager.nsis]
 preinstall-section = """
-Section "-AClientWaitForExit"
+Section "-AClinteWaitForExit"
   ; The updater starts this installer unattended and then quits. The packager's own
   ; running-app check kills and sleeps a fixed 500 ms without confirming the exit, so
   ; give the launcher up to 10 s to close by itself first. Interactive installs skip
@@ -157,12 +157,12 @@ Section "-AClientWaitForExit"
   ${EndIf}
 SectionEnd
 
-Section "-AClientTauriMigration"
+Section "-AClinteTauriMigration"
   ; Stale Tauri root start-menu shortcut (this build only writes the sub-folder one).
   Delete "$SMPROGRAMS\\${PRODUCTNAME}.lnk"
-  ; Old Tauri main binary (renamed AClient.exe -> oneclient_app.exe). Locked while
+  ; Old Tauri main binary (renamed AClinte.exe -> oneclient_app.exe). Locked while
   ; the outdated app is running during an auto-update, so fall back to reboot removal.
-  Delete /REBOOTOK "$INSTDIR\\AClient.exe"
+  Delete /REBOOTOK "$INSTDIR\\AClinte.exe"
 SectionEnd
 
 ; >>> VC_REDIST_SECTION >>>
@@ -178,7 +178,7 @@ Section "-VCRedist"
   ${EndIf}
 
   ${If} $PassiveMode != 1
-    MessageBox MB_OK|MB_ICONEXCLAMATION "This build of AClient needs the Microsoft Visual C++ Redistributable (x64) 14.40 or newer. Install it from https://aka.ms/vs/17/release/vc_redist.x64.exe, then run this installer again."
+    MessageBox MB_OK|MB_ICONEXCLAMATION "This build of AClinte needs the Microsoft Visual C++ Redistributable (x64) 14.40 or newer. Install it from https://aka.ms/vs/17/release/vc_redist.x64.exe, then run this installer again."
   ${EndIf}
 
   vcredist_done:
@@ -188,7 +188,7 @@ SectionEnd
 
 [package.metadata.packager.deb]
 depends = ["libdecor-0-plugin-1-cairo"]
-desktop-template = "distribution/linux/org.aclient.launcher.template"
+desktop-template = "distribution/linux/org.aclinte.launcher.template"
 
 [package.metadata.packager.appimage]
 # desktop entry generated from the deb template above via the linux config

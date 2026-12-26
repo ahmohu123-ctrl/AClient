@@ -351,7 +351,7 @@ impl Component for ExportInstanceModal {
             busy: use_state(|| false),
         };
         let picks = Picks {
-            mode: use_state(|| ExportMode::AClient),
+            mode: use_state(|| ExportMode::AClinte),
             open: use_state(|| false),
             files: FileChoice::use_new(),
             embeds: FileChoice::use_new(),
@@ -363,7 +363,7 @@ impl Component for ExportInstanceModal {
         };
         let copied = use_state(|| None::<Copied>);
         let saving = use_state(|| None::<SaveStep>);
-        let file_mode = use_state(|| ExportMode::AClient);
+        let file_mode = use_state(|| ExportMode::AClinte);
         let types = [use_state(|| true), use_state(|| true), use_state(|| true)];
         let playtime = use_state(|| false);
         let owner = use_state(|| OwnerCheck::Checking);
@@ -1191,9 +1191,9 @@ fn save_view(
         .any(|((kind, ..), picked)| *kind == ContentType::Mod && !*picked.read());
     let cards = [
         (
-            ExportMode::AClient,
+            ExportMode::AClinte,
             IconType::IconLogo,
-            "AClient",
+            "AClinte",
             Some(t("oneclient.clusters.export.oneclient.badge")),
             t("oneclient.clusters.export.oneclient.blurb"),
         ),
@@ -1245,7 +1245,7 @@ fn save_view(
         );
     }
     body.push(settings_card(picks, expanded));
-    if !expanded && chosen == ExportMode::AClient {
+    if !expanded && chosen == ExportMode::AClinte {
         body.push(
             checkbox_labeled(playtime, t("oneclient.clusters.export.playtime")).into_element(),
         );
@@ -1265,7 +1265,7 @@ fn save_view(
                         .collect();
                     let options = picks
                         .export_options(mode)
-                        .with_playtime(mode == ExportMode::AClient && *playtime.peek())
+                        .with_playtime(mode == ExportMode::AClinte && *playtime.peek())
                         .without_types(skipped);
                     export.export_cluster(cluster_id, options);
                     close_export.call(());

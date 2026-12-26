@@ -1,6 +1,6 @@
 [package]
 authors.workspace = true
-description = "AClient launcher core"
+description = "AClinte launcher core"
 documentation.workspace = true
 edition.workspace = true
 homepage.workspace = true

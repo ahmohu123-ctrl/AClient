@@ -64,7 +64,7 @@ pub enum RequestError {
     },
 
     #[error(
-        "AClient did not contact {url} because the Terms of Service and Privacy Policy were \
+        "AClinte did not contact {url} because the Terms of Service and Privacy Policy were \
          declined. Accept them in Settings to turn Polyfrost services back on."
     )]
     ConsentRequired { url: String },
@@ -92,16 +92,16 @@ impl NetworkFailure {
     pub fn user_message(self) -> &'static str {
         match self {
             Self::Certificate => {
-                "Something on this network or machine is intercepting secure connections, so AClient cannot verify it is really talking to the servers it needs. This is usually antivirus HTTPS scanning, a school or workplace filter, or a VPN. Try another network, turn off HTTPS/SSL scanning in your antivirus, or ask your network administrator to allow AClient."
+                "Something on this network or machine is intercepting secure connections, so AClinte cannot verify it is really talking to the servers it needs. This is usually antivirus HTTPS scanning, a school or workplace filter, or a VPN. Try another network, turn off HTTPS/SSL scanning in your antivirus, or ask your network administrator to allow AClinte."
             }
             Self::Handshake => {
-                "AClient reached the server but the two could not agree on a secure connection. A proxy, filter, or antivirus in between is usually using outdated encryption settings. Try another network or turn off HTTPS/SSL scanning in your antivirus."
+                "AClinte reached the server but the two could not agree on a secure connection. A proxy, filter, or antivirus in between is usually using outdated encryption settings. Try another network or turn off HTTPS/SSL scanning in your antivirus."
             }
             Self::Dns => {
-                "AClient could not look up the address of the server. Check your internet connection, disable any VPN or proxy, and try a different DNS server such as 1.1.1.1."
+                "AClinte could not look up the address of the server. Check your internet connection, disable any VPN or proxy, and try a different DNS server such as 1.1.1.1."
             }
             Self::Generic => {
-                "AClient could not reach the server. Check your internet connection, and any firewall, proxy, or VPN that could be blocking it."
+                "AClinte could not reach the server. Check your internet connection, and any firewall, proxy, or VPN that could be blocking it."
             }
         }
     }

@@ -20,7 +20,7 @@ fn short_dir(tag: &str) -> PathBuf {
 }
 
 /// A home of our own, so the binary and this process find the same socket
-/// and neither ever reaches a real AClient
+/// and neither ever reaches a real AClinte
 fn scratch_home() -> PathBuf {
     let home = short_dir("occ");
     std::fs::create_dir_all(&home).unwrap();
@@ -99,10 +99,10 @@ async fn commands_run_in_the_open_app() {
         let home = home.clone();
         async move { cli(&home, &["ps"]).await }
     });
-    answer(&mut inbox, |_, out| out.fail("AClient is still starting")).await;
+    answer(&mut inbox, |_, out| out.fail("AClinte is still starting")).await;
     let done = run.await.unwrap();
     assert_eq!(done.status.code(), Some(1), "{done:?}");
-    assert!(String::from_utf8_lossy(&done.stderr).contains("AClient is still starting"));
+    assert!(String::from_utf8_lossy(&done.stderr).contains("AClinte is still starting"));
 
     // The app goes away mid command: the CLI says so instead of claiming success
     let run = tokio::spawn({

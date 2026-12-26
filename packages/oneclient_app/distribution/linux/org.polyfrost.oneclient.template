@@ -1,5 +1,5 @@
 [Desktop Entry]
-Name=AClient
+Name=AClinte
 Comment=Next-generation open source Minecraft launcher
 Exec={{exec}}
 Icon={{icon}}

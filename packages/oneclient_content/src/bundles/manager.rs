@@ -89,7 +89,7 @@ impl BundlesManager {
         }
     }
 
-    /// Bundle files are credited to the AClient modpack on Modrinth
+    /// Bundle files are credited to the AClinte modpack on Modrinth
     pub async fn download_meta(&self, cluster: &ClusterRow) -> DownloadMeta {
         DownloadMeta {
             reason: Some(DownloadReason::Modpack),

@@ -258,7 +258,7 @@ fn redirect_page_html(page: RedirectPage, copy: &LoginPageCopy) -> String {
         r##"<!doctype html><html><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AClient</title>
+<title>AClinte</title>
 <style>
 *{{box-sizing:border-box;margin:0;padding:0}}
 :root{{--accent:{accent}}}

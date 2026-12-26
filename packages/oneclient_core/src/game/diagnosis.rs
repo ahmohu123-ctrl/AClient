@@ -1315,7 +1315,7 @@ mod tests {
 
     #[test]
     fn a_bracketed_fabric_path_with_spaces_is_named() {
-        let line = r"Caused by: java.lang.RuntimeException: Error analyzing [D:\AClient\clusters\2sas Profile\mods\polyplus-2.5.0+1.21.11.jar]: java.util.zip.ZipException: zip END header not found";
+        let line = r"Caused by: java.lang.RuntimeException: Error analyzing [D:\AClinte\clusters\2sas Profile\mods\polyplus-2.5.0+1.21.11.jar]: java.util.zip.ZipException: zip END header not found";
 
         assert_eq!(
             diagnose(line),
@@ -1333,7 +1333,7 @@ mod tests {
             "[13:00:59] [main/ERROR]: Incompatible mods found!",
             "net.fabricmc.loader.impl.FormattedException: net.fabricmc.loader.impl.discovery.ModResolutionException: Mod discovery failed!",
             "Caused by: net.fabricmc.loader.impl.discovery.ModResolutionException: Mod discovery failed!",
-            r"Caused by: java.lang.RuntimeException: Error analyzing [D:\AClient\clusters\2sas Profile\mods\polyplus-2.5.0+1.21.11.jar]: java.util.zip.ZipException: zip END header not found",
+            r"Caused by: java.lang.RuntimeException: Error analyzing [D:\AClinte\clusters\2sas Profile\mods\polyplus-2.5.0+1.21.11.jar]: java.util.zip.ZipException: zip END header not found",
             "Caused by: java.util.zip.ZipException: zip END header not found",
         ] {
             watch.observe(line);
@@ -1681,7 +1681,7 @@ mod tests {
         let watch = CrashWatch::new();
         watch.observe("[12:07:59] [Render thread/ERROR]: Couldn't load tcdcommons pack\r");
         watch.observe(
-            "[12:07:59] [Render thread/ERROR]: Failed to open pack C:\\Users\\Some User\\AppData\\Roaming\\AClient\\clusters\\Fabric 1.21.11\\mods\\tcdcommons-5.1.0+fabric-1.21.11.jar\r",
+            "[12:07:59] [Render thread/ERROR]: Failed to open pack C:\\Users\\Some User\\AppData\\Roaming\\AClinte\\clusters\\Fabric 1.21.11\\mods\\tcdcommons-5.1.0+fabric-1.21.11.jar\r",
         );
         watch.observe(
             "java.util.zip.ZipException: invalid CEN header (bad entry name or comment)\r",

@@ -1,6 +1,6 @@
 [package]
 name = "oneclient_macro"
-description = "Macros for AClient"
+description = "Macros for AClinte"
 version = { workspace = true }
 license = { workspace = true }
 edition = { workspace = true }

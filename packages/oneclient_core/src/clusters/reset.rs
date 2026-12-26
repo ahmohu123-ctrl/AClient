@@ -136,13 +136,13 @@ pub async fn reset_cluster(
 
         let loader_version = match (
             &modpack,
-            cluster.kind == ClusterKind::AClient && !cluster.user_created,
+            cluster.kind == ClusterKind::AClinte && !cluster.user_created,
         ) {
             (Some(manifest), _) => Some(manifest.loader_version.clone()),
             (None, true) => Some(None),
             (None, false) => None,
         };
-        if cluster.kind == ClusterKind::AClient && !cluster.user_created {
+        if cluster.kind == ClusterKind::AClinte && !cluster.user_created {
             flag_dao::clear(&state.services.db, cluster_id, ClusterFlag::LoaderUpdate).await?;
             flag_dao::clear(&state.services.db, cluster_id, ClusterFlag::LoaderPick).await?;
         }

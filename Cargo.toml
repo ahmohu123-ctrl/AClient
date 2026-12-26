@@ -9,12 +9,12 @@ authors = [
   "Polyfrost",
   "Polyfrost Contributors",
 ]
-documentation = "https://github.com/Polyfrost/AClient"
+documentation = "https://github.com/Polyfrost/AClinte"
 edition = "2024"
 homepage = "https://polyfrost.org/projects/oneclient"
 license = "GPL-3.0-only"
 readme = "README.md"
-repository = "https://github.com/Polyfrost/AClient"
+repository = "https://github.com/Polyfrost/AClinte"
 rust-version = "1.97"
 version = "2.16.1"
 

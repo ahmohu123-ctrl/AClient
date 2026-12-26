@@ -157,13 +157,13 @@ fn matches_filter(kind: GameVersionKind, filter: u8) -> bool {
     filter & kind_bit(kind) != 0
 }
 
-struct AClientVersion {
+struct AClinteVersion {
     id: String,
     loader: GameLoader,
 }
 
 struct Catalogue {
-    oneclient: Vec<AClientVersion>,
+    oneclient: Vec<AClinteVersion>,
     oneclient_settled: bool,
     vanilla: Option<Arc<[GameVersion]>>,
     java: HashMap<String, u32>,
@@ -190,12 +190,12 @@ fn use_catalogue(choice: TypeChoice) -> Catalogue {
     let vanilla_query = use_game_versions();
 
     let metadata = versions_metadata(&oneclient_query);
-    let mut oneclient: Vec<AClientVersion> = metadata
+    let mut oneclient: Vec<AClinteVersion> = metadata
         .clone()
         .unwrap_or_default()
         .into_iter()
         .filter_map(|entry| {
-            Some(AClientVersion {
+            Some(AClinteVersion {
                 id: oneclient_common::version::format_mc_version(
                     entry.major_version,
                     entry.minor_version?,
@@ -207,7 +207,7 @@ fn use_catalogue(choice: TypeChoice) -> Catalogue {
         .collect();
     oneclient.sort_by_key(|entry| std::cmp::Reverse(version_sort_key(&entry.id)));
 
-    let java_query = use_java_majors(if choice == TypeChoice::AClient {
+    let java_query = use_java_majors(if choice == TypeChoice::AClinte {
         oneclient
             .iter()
             .map(|entry| (entry.id.clone(), entry.loader))
@@ -216,7 +216,7 @@ fn use_catalogue(choice: TypeChoice) -> Catalogue {
         Vec::new()
     });
 
-    let error = if choice == TypeChoice::AClient {
+    let error = if choice == TypeChoice::AClinte {
         query_error(&oneclient_query)
     } else {
         query_error(&vanilla_query)
@@ -308,7 +308,7 @@ fn build_version_list(
 ) -> VersionList {
     let matches_needle = |id: &str| needle.is_empty() || id.to_lowercase().contains(needle);
 
-    if choice == TypeChoice::AClient {
+    if choice == TypeChoice::AClinte {
         return VersionList::Curated(
             catalogue
                 .oneclient
@@ -346,7 +346,7 @@ fn default_version(
     catalogue: &Catalogue,
     filter: u8,
 ) -> Option<String> {
-    if choice == TypeChoice::AClient {
+    if choice == TypeChoice::AClinte {
         return catalogue
             .oneclient
             .iter()
@@ -367,7 +367,7 @@ fn default_version(
 
 fn kind_for(choice: TypeChoice, loader: Option<GameLoader>) -> ClusterKind {
     match (choice, loader) {
-        (TypeChoice::AClient, _) => ClusterKind::AClient,
+        (TypeChoice::AClinte, _) => ClusterKind::AClinte,
         (TypeChoice::Scratch, Some(GameLoader::Vanilla) | None) => ClusterKind::Vanilla,
         (TypeChoice::Scratch, Some(_)) | (TypeChoice::Modpack | TypeChoice::Import, _) => {
             ClusterKind::Modded
@@ -416,7 +416,7 @@ pub fn resolve(w: Wizard) -> Picks {
     let needle = w.query.read().trim().to_lowercase();
     let versions = build_version_list(choice, &catalogue, filter, &needle);
 
-    let oneclient = choice == TypeChoice::AClient;
+    let oneclient = choice == TypeChoice::AClinte;
     let versions_settled = if oneclient {
         catalogue.oneclient_settled
     } else {
@@ -446,7 +446,7 @@ pub fn resolve(w: Wizard) -> Picks {
     let available_query = use_version_loaders(version.clone().unwrap_or_default());
     let available = settled_or_loading(&available_query);
     let loader = match choice {
-        TypeChoice::AClient => version.as_ref().and_then(|id| catalogue.loader_for(id)),
+        TypeChoice::AClinte => version.as_ref().and_then(|id| catalogue.loader_for(id)),
         TypeChoice::Scratch | TypeChoice::Modpack | TypeChoice::Import => {
             w.loader
                 .read()

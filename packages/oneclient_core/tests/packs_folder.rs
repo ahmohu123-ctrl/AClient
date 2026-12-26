@@ -434,7 +434,7 @@ async fn packs_survive_hand_edits_and_dedicated_clusters_keep_their_own() {
 
     let scratch = polyio::testing::ScratchDir::new("packs-folder");
     let file = scratch.path().join("Source.mrpack");
-    export_cluster(&state, source.id, &file, ExportMode::AClient, None)
+    export_cluster(&state, source.id, &file, ExportMode::AClinte, None)
         .await
         .unwrap();
     let prepared = prepare_modpack(&state, &ModpackSource::File(file), None)

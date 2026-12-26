@@ -19,14 +19,14 @@ use oneclient_cli::ipc::{self, Claim, Request};
 use std::cell::Cell;
 use tokio::runtime::Builder;
 
-struct AClientApp {
+struct AClinteApp {
     needs_location: bool,
     start_maximized: bool,
     boot_launch: Cell<Option<String>>,
     boot_share: Cell<Option<String>>,
 }
 
-impl App for AClientApp {
+impl App for AClinteApp {
     fn render(&self) -> impl IntoElement {
         let needs_location = self.needs_location;
 
@@ -302,7 +302,7 @@ fn main() {
 
     platform::set_main_window_config(move || {
         main_window_config(
-            AClientApp {
+            AClinteApp {
                 needs_location: false,
                 start_maximized,
                 boot_launch: Cell::new(None),
@@ -313,7 +313,7 @@ fn main() {
     });
 
     let window_config = main_window_config(
-        AClientApp {
+        AClinteApp {
             needs_location,
             start_maximized,
             boot_launch: Cell::new(cli.launch_folder()),
@@ -358,7 +358,7 @@ fn main() {
     launch(launch_config);
 }
 
-fn main_window_config(app: AClientApp, start_maximized: bool) -> WindowConfig {
+fn main_window_config(app: AClinteApp, start_maximized: bool) -> WindowConfig {
     let window_config = WindowConfig::new_app(app)
         .with_title(constants::WINDOW_TITLE)
         .with_renderer(platform::renderer())

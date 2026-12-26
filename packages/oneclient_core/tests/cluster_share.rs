@@ -63,7 +63,7 @@ async fn an_exported_instance_imports_with_its_content_and_details() {
         .unwrap();
 
     let dest = scratch.path().join("Shared Pack.mrpack");
-    let report = export_cluster(&state, source.id, &dest, ExportMode::AClient, None)
+    let report = export_cluster(&state, source.id, &dest, ExportMode::AClinte, None)
         .await
         .unwrap();
     assert_eq!(
@@ -156,7 +156,7 @@ async fn a_cached_modrinth_mod_is_exported_as_a_link() {
 
     let scratch = polyio::testing::ScratchDir::new("cluster-share-linked");
     let dest = scratch.path().join("Linked.mrpack");
-    let report = export_cluster(&state, source.id, &dest, ExportMode::AClient, None)
+    let report = export_cluster(&state, source.id, &dest, ExportMode::AClinte, None)
         .await
         .unwrap();
 
@@ -186,7 +186,7 @@ async fn a_jar_from_the_modrinth_cache_is_linked_without_asking_modrinth() {
 
     let scratch = polyio::testing::ScratchDir::new("cluster-share-offline");
     let dest = scratch.path().join("Offline.mrpack");
-    let report = export_cluster(&state, source.id, &dest, ExportMode::AClient, None)
+    let report = export_cluster(&state, source.id, &dest, ExportMode::AClinte, None)
         .await
         .unwrap();
 
@@ -209,7 +209,7 @@ async fn a_cached_jar_that_changed_on_disk_stays_out_of_the_modrinth_index() {
 
     let scratch = polyio::testing::ScratchDir::new("cluster-share-changed");
     let dest = scratch.path().join("Changed.mrpack");
-    export_cluster(&state, source.id, &dest, ExportMode::AClient, None)
+    export_cluster(&state, source.id, &dest, ExportMode::AClinte, None)
         .await
         .unwrap();
 
@@ -238,7 +238,7 @@ async fn a_cached_jar_that_changed_on_disk_stays_out_of_the_modrinth_index() {
         .unwrap()
         .iter()
         .find(|download| download["path"] == path)
-        .expect("AClient still gets the link");
+        .expect("AClinte still gets the link");
     assert_eq!(download["sha1"], serde_json::Value::String(claimed));
 }
 
@@ -335,7 +335,7 @@ async fn the_enabled_build_wins_when_two_share_a_file_name() {
         .unwrap();
 
     let dest = scratch.path().join("Twins.mrpack");
-    let report = export_cluster(&state, source.id, &dest, ExportMode::AClient, None)
+    let report = export_cluster(&state, source.id, &dest, ExportMode::AClinte, None)
         .await
         .unwrap();
     assert_eq!(report.embedded, vec!["mods/same.jar".to_string()]);
@@ -490,7 +490,7 @@ async fn a_cover_that_is_not_a_png_is_exported_as_one() {
         .unwrap();
 
     let dest = scratch.path().join("Covered.mrpack");
-    export_cluster(&state, source.id, &dest, ExportMode::AClient, None)
+    export_cluster(&state, source.id, &dest, ExportMode::AClinte, None)
         .await
         .unwrap();
 
@@ -523,7 +523,7 @@ async fn an_instance_without_a_pinned_loader_exports_a_concrete_one() {
 
     let scratch = polyio::testing::ScratchDir::new("cluster-share-loader");
     let dest = scratch.path().join("Unpinned.mrpack");
-    export_cluster(&state, source.id, &dest, ExportMode::AClient, None)
+    export_cluster(&state, source.id, &dest, ExportMode::AClinte, None)
         .await
         .unwrap();
 
@@ -548,7 +548,7 @@ async fn compatibility_exports_write_bundle_mods_out_as_plain_mods() {
     let global = state.settings.read().global_game_settings.clone();
     let ctx = state.services.content();
     let mut options = CreateClusterOptions::new("Bundled", "1.21.1", GameLoader::Fabric)
-        .kind(ClusterKind::AClient)
+        .kind(ClusterKind::AClinte)
         .user_created(true);
     options.mc_loader_version = Some("0.16.5".into());
     let source = state.clusters.create(&global, options).await.unwrap();
@@ -598,12 +598,12 @@ async fn compatibility_exports_write_bundle_mods_out_as_plain_mods() {
     };
 
     let linked = scratch.path().join("linked.mrpack");
-    let report = export_cluster(&state, source.id, &linked, ExportMode::AClient, None)
+    let report = export_cluster(&state, source.id, &linked, ExportMode::AClinte, None)
         .await
         .unwrap();
     assert_eq!(report.embedded, vec!["mods/own.jar".to_string()]);
     let share = read_share(linked).await;
-    assert_eq!(share.kind, ClusterKind::AClient);
+    assert_eq!(share.kind, ClusterKind::AClinte);
     assert_eq!(share.bundles.len(), 1);
 
     let flat = scratch.path().join("flat.mrpack");
@@ -862,7 +862,7 @@ async fn ornithe_exports_name_fabric_for_other_launchers() {
 
     let scratch = polyio::testing::ScratchDir::new("cluster-share-ornithe");
     let dest = scratch.path().join("Legacy.mrpack");
-    export_cluster(&state, source.id, &dest, ExportMode::AClient, None)
+    export_cluster(&state, source.id, &dest, ExportMode::AClinte, None)
         .await
         .unwrap();
 
@@ -951,14 +951,14 @@ async fn playtime_travels_only_when_asked() {
     let without = scratch.path().join("without.mrpack");
     let with = scratch.path().join("with.mrpack");
     let compat = scratch.path().join("compat.mrpack");
-    export_cluster(&state, source.id, &without, ExportMode::AClient, None)
+    export_cluster(&state, source.id, &without, ExportMode::AClinte, None)
         .await
         .unwrap();
     export_cluster_with(
         &state,
         source.id,
         &with,
-        ExportOptions::new(ExportMode::AClient).with_playtime(true),
+        ExportOptions::new(ExportMode::AClinte).with_playtime(true),
         None,
     )
     .await
@@ -1065,7 +1065,7 @@ async fn imported_playtime_drops_impossible_sessions() {
         &state,
         source.id,
         &file,
-        ExportOptions::new(ExportMode::AClient).with_playtime(true),
+        ExportOptions::new(ExportMode::AClinte).with_playtime(true),
         None,
     )
     .await

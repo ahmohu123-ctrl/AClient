@@ -13,7 +13,7 @@ change_templates = [
 
 [github]
 owner = "Polyfrost"
-repo = "AClient"
+repo = "AClinte"
 
 [[workflows]]
 name = "prepare-release"

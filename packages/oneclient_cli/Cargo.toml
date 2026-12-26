@@ -1,6 +1,6 @@
 [package]
 name = "oneclient_cli"
-description = "AClient command line interface, shared with the app"
+description = "AClinte command line interface, shared with the app"
 version.workspace = true
 license.workspace = true
 edition.workspace = true

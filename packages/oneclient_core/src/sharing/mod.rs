@@ -135,7 +135,7 @@ pub(crate) async fn refresh_push_state(
             return LauncherResult::Ok(());
         };
         let options = entry.push.map_or_else(
-            || ExportOptions::new(ExportMode::AClient),
+            || ExportOptions::new(ExportMode::AClinte),
             |push| push.options,
         );
         let push = push_state(payload, options).await?;
@@ -235,7 +235,7 @@ pub async fn describe_payload(path: &Path) -> LauncherResult<ShareMeta> {
         .into());
     }
     let share = modpacks::read_cluster_share(path).await?.ok_or_else(|| {
-        SharingError::Corrupt("the file is not a AClient instance export".to_string())
+        SharingError::Corrupt("the file is not a AClinte instance export".to_string())
     })?;
     let sha512 = polyio::sha512_file(path).await?;
     Ok(ShareMeta {
@@ -322,7 +322,7 @@ pub async fn share_settings_only(
     let meta = describe_payload(&payload).await?;
 
     let mut options = entry.push.as_ref().map_or_else(
-        || ExportOptions::new(crate::clusters::ExportMode::AClient),
+        || ExportOptions::new(crate::clusters::ExportMode::AClinte),
         |push| push.options.clone(),
     );
     options.settings = settings;
@@ -408,7 +408,7 @@ pub async fn owner_status(
     let Some(push) = entry.push else {
         return Ok(Some(OwnerStatus {
             share: entry.share,
-            options: ExportOptions::new(crate::clusters::ExportMode::AClient),
+            options: ExportOptions::new(crate::clusters::ExportMode::AClinte),
             content_changed: true,
             settings_changed: true,
             behind: false,
@@ -521,7 +521,7 @@ pub(crate) fn check_meta(meta: &ShareMeta) -> Result<(), SharingError> {
     }
     if meta.format > SHARE_FORMAT {
         return Err(SharingError::Corrupt(format!(
-            "it was shared from a newer AClient (format {}). Update AClient to import it.",
+            "it was shared from a newer AClinte (format {}). Update AClinte to import it.",
             meta.format
         )));
     }

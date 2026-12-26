@@ -17,7 +17,7 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result, bail};
 
 const MAX_STEM: usize = 96;
-const FALLBACK_STEM: &str = "AClient";
+const FALLBACK_STEM: &str = "AClinte";
 const MAX_COLLISIONS: usize = 20;
 #[cfg(any(target_os = "macos", windows))]
 const ICON_EDGE: u32 = 256;
@@ -66,7 +66,7 @@ pub fn launcher_exe() -> Result<PathBuf> {
     if let Some(path) = packaged_launcher_exe() {
         return Ok(path);
     }
-    let exe = std::env::current_exe().context("couldn't locate the AClient executable")?;
+    let exe = std::env::current_exe().context("couldn't locate the AClinte executable")?;
     Ok(dunce::canonicalize(&exe).unwrap_or(exe))
 }
 

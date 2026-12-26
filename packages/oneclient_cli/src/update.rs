@@ -3,8 +3,8 @@ use oneclient_java::{HostArch, HostOs, HostTarget};
 
 pub const UPDATER_PUBKEY: &str = "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDFGODk3MkMyMjg0MjFDMDUKUldRRkhFSW93bktKSHpkWjNEMXNzaDVINVpCTU8xSnhuK2RnV0dTZ2FkcFJWbG1zUkhGYTNjaUkK";
 pub const UPDATER_ENDPOINT: &str =
-    "https://github.com/Polyfrost/AClient/releases/latest/download/latest.json";
-pub const RELEASES_URL: &str = "https://github.com/Polyfrost/AClient/releases/latest";
+    "https://github.com/Polyfrost/AClinte/releases/latest/download/latest.json";
+pub const RELEASES_URL: &str = "https://github.com/Polyfrost/AClinte/releases/latest";
 
 pub fn can_self_update() -> bool {
     if cfg!(debug_assertions) {
