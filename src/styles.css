@@ -1128,6 +1128,9 @@ body {
   white-space: normal; overflow: hidden;
 }
 .mod-meta-cat { color: #9fb0c4; flex: none; }
+/* The separator belongs to the category, not the version: with it trailing the
+   version chip a wrapped line ended in a bare bullet above "Library". */
+.mod-meta-version:not(:empty) + .mod-meta-cat::before { content: "•"; margin: 0 5px; }
 .mod-meta-version { flex: none; }
 
 /* his footer's check runs a real comparison; the answer sits beside it */

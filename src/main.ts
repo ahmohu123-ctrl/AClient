@@ -559,7 +559,7 @@ function modCard(mod: ModHit): HTMLElement {
       // ("mc26.4.0-9.4-fabric"), so that decoration comes off and what is left is
       // the version itself. If nothing numeric survives, the raw string stays.
       const own = cleanVersion(newest.version_number);
-      versionChip.textContent = `v${own} • `;
+      versionChip.textContent = `v${own}`;
     }
   });
   body.append(el("div", "mod-title", mod.title), chipLine,
