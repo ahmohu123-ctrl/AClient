@@ -695,7 +695,7 @@ async function showInstalled(grid: HTMLElement, footer: HTMLElement) {
 // half. The rows are sized to divide the space that is actually there, so the last
 // visible row is complete at any window size, and a list too short to fill the space
 // keeps its natural height instead of stretching.
-function fitRows(grid: HTMLElement, gap: number, minRow: number, card: string) {
+function fitRows(grid: HTMLElement, gap: number, minRow: number, card: string, stretch = false) {
   const box = grid.getBoundingClientRect();
   const pad = parseFloat(getComputedStyle(grid).paddingBottom) || 0;
   const height = box.height - pad;
@@ -708,11 +708,19 @@ function fitRows(grid: HTMLElement, gap: number, minRow: number, card: string) {
   const sample = grid.querySelector<HTMLElement>(card);
   const drawn = sample ? Math.ceil(sample.getBoundingClientRect().height) : 0;
   const rowHeight = Math.max(minRow, drawn);
-  const rows = Math.max(1, Math.floor((height + gap) / (rowHeight + gap)));
+  const fit = Math.max(1, Math.floor((height + gap) / (rowHeight + gap)));
   const items = grid.querySelectorAll(card).length;
-  const target = items <= rows * columns
-    ? rowHeight
-    : (height - (rows - 1) * gap) / rows;
+  // A grid whose cards end halfway down the page leaves the rest of the panel empty.
+  // On a screen whose list is short - the cosmetics wardrobe has ten pieces - the rows
+  // take the spare height instead, up to a cap so a card never turns into a banner.
+  const rows = stretch
+    ? Math.min(fit, Math.max(1, Math.ceil(items / columns)))
+    : fit;
+  const target = stretch
+    ? Math.min(rowHeight * 1.9, (height - (rows - 1) * gap) / rows)
+    : items <= rows * columns
+      ? rowHeight
+      : (height - (rows - 1) * gap) / rows;
   // The row height is always written back: leaving the grid on "auto" after measuring
   // let the cards fall to their text-only height and the artwork spilled over the
   // titles. Writing a value that is already in place changes nothing, so the
@@ -724,12 +732,12 @@ function fitRows(grid: HTMLElement, gap: number, minRow: number, card: string) {
 /// the screen was drawn, or a font that lands a moment later, leaves the grid sized for
 /// the old box and the last row cut in half. So each grid is re-fitted whenever its own
 /// box changes, which covers both without a timer.
-function fitRowsOnResize(grid: HTMLElement, gap: number, minRow: number, card: string) {
-  fitRows(grid, gap, minRow, card);
+function fitRowsOnResize(grid: HTMLElement, gap: number, minRow: number, card: string, stretch = false) {
+  fitRows(grid, gap, minRow, card, stretch);
   const marked = grid as HTMLElement & { aclientObserved?: boolean };
   if (marked.aclientObserved) return;
   marked.aclientObserved = true;
-  const observer = new ResizeObserver(() => fitRows(grid, gap, minRow, card));
+  const observer = new ResizeObserver(() => fitRows(grid, gap, minRow, card, stretch));
   observer.observe(grid);
   // The cards grow after the first paint - a mod's version number arrives from
   // Modrinth a moment later and wraps the line - so the card itself is watched too.
@@ -1645,12 +1653,12 @@ function cosmetics(): HTMLElement {
     el("p", "page-sub", "Equip capes, wings, hats and custom animations"));
   head.append(titles);
 
-  const bar = el("div", "cosmetics-bar");
-  const chips = el("div", "chips");
+  const bar = el("div", "toolbar cosmetics-tools");
+  const chips = el("div", "chips cosmetics-chips");
   const search = el("input", "search cosmetics-search") as HTMLInputElement;
   search.placeholder = "Search cosmetics…";
   search.type = "search";
-  bar.append(chips, search);
+  bar.append(search);
 
   const grid = el("div", "cosmetic-grid");
   const footer = el("div", "page-footer cosmetics-foot");
@@ -1776,7 +1784,7 @@ function cosmetics(): HTMLElement {
     }
 
     if (equippedChip) equippedChip.textContent = `Equipped (${equipped.length})`;
-    requestAnimationFrame(() => fitRowsOnResize(grid, 12, 214, ".cosmetic-card"));
+    requestAnimationFrame(() => fitRowsOnResize(grid, 12, 200, ".cosmetic-card", true));
     footer.innerHTML = "";
     footer.append(
       el("span", "", `${equipped.length} / ${COSMETICS.length} Cosmetics Equipped`),
@@ -1810,7 +1818,7 @@ function cosmetics(): HTMLElement {
   });
 
   draw();
-  main.append(head, bar, grid, foldFade(false), footer);
+  main.append(head, bar, chips, grid, foldFade(false), footer);
   return main;
 }
 
@@ -2865,7 +2873,7 @@ window.addEventListener("resize", () => {
   const mods = document.querySelector<HTMLElement>(".mod-grid");
   if (mods) fitRowsOnResize(mods, 9, 112, ".mod-card");
   const cosmetics = document.querySelector<HTMLElement>(".cosmetic-grid");
-  if (cosmetics) fitRowsOnResize(cosmetics, 12, 214, ".cosmetic-card");
+  if (cosmetics) fitRowsOnResize(cosmetics, 12, 200, ".cosmetic-card", true);
 });
 window.addEventListener("hashchange", () => {
   const next = screenFromHash();

@@ -1320,10 +1320,14 @@ body {
   overflow: hidden;
 }
 
-.cosmetics-bar { display: flex; align-items: center; gap: 10px; margin: 4px 0 14px; padding-right: 4px; flex-wrap: nowrap; }
-.cosmetics-bar .chips { flex-wrap: nowrap; overflow: hidden; }
-.cosmetics-bar .filter-chip { padding: 0 10px; font-size: 11.5px; }
-.cosmetics-search { margin-left: auto; width: 158px; flex: 0 1 158px; min-width: 0; }
+/* At the packaged 1024 width the content column is 494px wide. Seven chips plus a
+   search field do not fit on one line there, so the search gets the row above the
+   chips - the same stack the Mods screen uses - and the chips keep one line by
+   tightening their padding. Chips wrap instead of being clipped if a label grows. */
+.cosmetics-tools { margin: 4px 0 10px; }
+.cosmetics-search { flex: 1; min-width: 0; }
+.cosmetics-chips { margin-bottom: 12px; }
+.cosmetics-chips .filter-chip { padding: 0 10px; font-size: 11.5px; }
 
 .cosmetic-grid {
   flex: 1;
@@ -1335,6 +1339,13 @@ body {
   gap: 12px;
   padding-right: 4px;
   scrollbar-width: thin;
+}
+
+/* The wardrobe holds ten pieces. At a wide window seven narrow columns left the last
+   row short and the bottom of the panel empty, so above this width the grid settles on
+   five wider columns: two full rows, cards that keep their proportions. */
+@media (min-width: 1400px) {
+  .cosmetic-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 }
 
 .cosmetic-card {
