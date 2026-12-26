@@ -156,20 +156,27 @@ public abstract class AClientListScreen extends Screen {
         // selection nor the scroll is carried in from whatever opened it.
         selected = 0;
         scroll = 0;
-        int natural = contentBottom() + FOOT - listTop() + listTop();
+        layoutCard();
+        clampScroll();
+        AClientHud.log(title() + " opened with " + rows.size() + " rows, "
+                + visibleRows() + " visible, card " + PANEL_W + "x" + panelH
+                + " at " + originX + "," + originY + " scale " + uiScale);
+    }
+
+    /**
+     * The card's size and place, computed from the canvas as it is right now. A window
+     * that changes size after the screen opens would otherwise leave the card laid out
+     * for the old one - which is what pushed it off the left of the screen.
+     */
+    protected void layoutCard() {
+        int natural = contentBottom() + FOOT;
         int tallest = Math.max(listTop() + ROW_H + FOOT, Math.round(this.height * 0.88f));
         panelH = Math.min(natural, tallest);
-        // Nearly the whole window's width, never more: his settings screen is a wide
-        // two-column sheet and the in-game card reads like it rather than like a strip.
         uiScale = Math.min(1f, Math.min((this.height * 0.88f) / panelH, (this.width * 0.86f) / PANEL_W));
         originX = Math.round((this.width - PANEL_W * uiScale) / 2f);
         originY = cardAtBottom()
                 ? Math.round(this.height - panelH * uiScale - 8)
                 : Math.round((this.height - panelH * uiScale) / 2f);
-        clampScroll();
-        AClientHud.log(title() + " opened with " + rows.size() + " rows, "
-                + visibleRows() + " visible, card " + PANEL_W + "x" + panelH
-                + " at " + originX + "," + originY + " scale " + uiScale);
     }
 
     private void clampScroll() {
@@ -227,6 +234,7 @@ public abstract class AClientListScreen extends Screen {
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         AClientHud.readout(context, this.textRenderer);
+        layoutCard();
 
         int mx = Math.round((mouseX - originX) / uiScale);
         int my = Math.round((mouseY - originY) / uiScale);
