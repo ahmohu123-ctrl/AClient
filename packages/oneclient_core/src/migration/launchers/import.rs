@@ -54,7 +54,7 @@ const COPY_EXCLUDE_TOP: &[&str] = &[
     "downloads",
 ];
 
-/// Launcher bookkeeping inside the mods folder, meaningless to OneClient
+/// Launcher bookkeeping inside the mods folder, meaningless to AClient
 const MODS_SKIP: &[&str] = &[".index", ".connector"];
 
 /// Held open by a running game on Windows and recreated on every world load
@@ -82,8 +82,8 @@ pub struct ExternalImportReport {
     /// so its JVM arguments keep working
     pub java_pinned: Option<u32>,
     /// Set when the instance no longer runs on that Java, either because it
-    /// could not be set up or because "Improve with OneClient" picked
-    /// OneClient's own, and the JVM arguments written for it were left out
+    /// could not be set up or because "Improve with AClient" picked
+    /// AClient's own, and the JVM arguments written for it were left out
     /// rather than stop the game from starting
     pub jvm_args_dropped_for: Option<u32>,
     pub parts_skipped: Vec<String>,
@@ -92,18 +92,18 @@ pub struct ExternalImportReport {
 /// What the import does about Java, decided before any settings are written
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum JavaPlan {
-    /// OneClient's usual choice works with what the instance recorded
+    /// AClient's usual choice works with what the instance recorded
     Default,
-    /// The instance ran on a newer Java than OneClient would pick; its JVM
+    /// The instance ran on a newer Java than AClient would pick; its JVM
     /// arguments may hold flags the older one refuses to start with
     Pin(u32),
-    /// Same case as `Pin`, but the user asked for OneClient's own Java, so the
+    /// Same case as `Pin`, but the user asked for AClient's own Java, so the
     /// arguments written for that newer Java go instead
     DropArgs(u32),
 }
 
 /// Pinning only exists to keep the JVM arguments starting; without any,
-/// OneClient's own pick is the safer one
+/// AClient's own pick is the safer one
 fn java_plan(
     source: Option<u32>,
     required: Option<u32>,
@@ -128,8 +128,8 @@ fn java_plan(
 pub struct ImportChoices {
     pub skip: HashSet<String>,
     pub move_files: bool,
-    /// "Improve with OneClient": the instance stays on Automatic Java, which
-    /// ranks OneClient's default vendor first, instead of being pinned to the
+    /// "Improve with AClient": the instance stays on Automatic Java, which
+    /// ranks AClient's default vendor first, instead of being pinned to the
     /// runtime the other launcher used
     pub improve: bool,
 }
@@ -221,7 +221,7 @@ pub async fn import_instance(
     if let Some(loader) = &instance.unsupported_loader {
         return Err(oneclient_content::ContentError::InvalidData {
             reason: format!(
-                "{} uses {loader}, which OneClient can't run. Nothing was imported.",
+                "{} uses {loader}, which AClient can't run. Nothing was imported.",
                 instance.name
             ),
         }

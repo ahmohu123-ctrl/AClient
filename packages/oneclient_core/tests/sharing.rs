@@ -81,7 +81,7 @@ fn links_carry_the_code() {
         ShareCode::parse("https://share.polyfrost.org/ABCD-EFGH/"),
         Some(code.clone())
     );
-    assert_eq!(ShareCode::parse("ONECLIENT://share/abcdefgh"), Some(code));
+    assert_eq!(ShareCode::parse("ACLIENT://share/abcdefgh"), Some(code));
 }
 
 #[test]
@@ -186,7 +186,7 @@ async fn a_tampered_share_is_not_imported() {
     let shared = share_cluster(
         &state,
         source.id,
-        ExportOptions::new(ExportMode::OneClient),
+        ExportOptions::new(ExportMode::AClient),
         &store,
         &ledger,
         None,
@@ -245,7 +245,7 @@ async fn a_shared_code_imports_with_mods_and_settings() {
 
     let store = LocalShareStore::new(scratch.path().join("store"));
     let ledger = ShareLedger::at(scratch.path().join("published.json"));
-    let options = ExportOptions::new(ExportMode::OneClient).with_settings(true);
+    let options = ExportOptions::new(ExportMode::AClient).with_settings(true);
     let shared = share_cluster(&state, source.id, options.clone(), &store, &ledger, None)
         .await
         .unwrap();
@@ -351,7 +351,7 @@ async fn settings_stay_home_unless_asked_for() {
     let shared = share_cluster(
         &state,
         source.id,
-        ExportOptions::new(ExportMode::OneClient),
+        ExportOptions::new(ExportMode::AClient),
         &store,
         &ledger,
         None,
@@ -396,7 +396,7 @@ async fn unchecked_content_types_stay_out_of_the_file() {
     let export = |skip: Vec<ContentType>, file: &str| {
         let dest = scratch.path().join(file);
         let state = state.clone();
-        let options = ExportOptions::new(ExportMode::OneClient).without_types(skip);
+        let options = ExportOptions::new(ExportMode::AClient).without_types(skip);
         async move {
             oneclient_core::clusters::export_cluster_with(&state, source.id, &dest, options, None)
                 .await
@@ -409,7 +409,7 @@ async fn unchecked_content_types_stay_out_of_the_file() {
     assert!(without_mods.missing.is_empty());
 
     let mut options = CreateClusterOptions::new("Bundled", "1.21.1", GameLoader::Fabric)
-        .kind(ClusterKind::OneClient)
+        .kind(ClusterKind::AClient)
         .user_created(true);
     options.mc_loader_version = Some("0.16.5".into());
     let bundled = state.clusters.create(&global, options).await.unwrap();
@@ -418,7 +418,7 @@ async fn unchecked_content_types_stay_out_of_the_file() {
         &state,
         bundled.id,
         &dest,
-        ExportOptions::new(ExportMode::OneClient).without_types(vec![ContentType::Mod]),
+        ExportOptions::new(ExportMode::AClient).without_types(vec![ContentType::Mod]),
         None,
     )
     .await
@@ -429,7 +429,7 @@ async fn unchecked_content_types_stay_out_of_the_file() {
         .unwrap();
     assert_ne!(
         share.kind,
-        ClusterKind::OneClient,
+        ClusterKind::AClient,
         "bundles would reinstall mods"
     );
     assert!(share.bundles.is_empty());
@@ -468,7 +468,7 @@ async fn a_linked_import_follows_the_owners_updates() {
             .into_iter()
             .collect(),
     );
-    let options = ExportOptions::new(ExportMode::OneClient).with_setting_choice(chosen.clone());
+    let options = ExportOptions::new(ExportMode::AClient).with_setting_choice(chosen.clone());
     let shared = share_cluster(&state, source.id, options, &store, &ledger, None)
         .await
         .unwrap();
@@ -609,7 +609,7 @@ async fn an_update_with_new_unpublished_mods_waits_for_a_yes() {
     let shared = share_cluster(
         &state,
         source.id,
-        ExportOptions::new(ExportMode::OneClient),
+        ExportOptions::new(ExportMode::AClient),
         &store,
         &ledger,
         None,
@@ -649,7 +649,7 @@ async fn an_update_with_new_unpublished_mods_waits_for_a_yes() {
     share_cluster(
         &state,
         source.id,
-        ExportOptions::new(ExportMode::OneClient),
+        ExportOptions::new(ExportMode::AClient),
         &store,
         &ledger,
         None,

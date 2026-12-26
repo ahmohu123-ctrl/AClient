@@ -43,7 +43,7 @@ pub fn kind_bit(kind: GameVersionKind) -> u8 {
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum TypeChoice {
-    OneClient,
+    AClient,
     Scratch,
     Modpack,
     Import,
@@ -208,7 +208,7 @@ impl Step {
     }
 }
 
-const ONECLIENT_STEPS: [Step; 5] = [
+const ACLIENT_STEPS: [Step; 5] = [
     Step::Type,
     Step::Folder,
     Step::Version,
@@ -250,7 +250,7 @@ pub fn step_order(
     origin: ModpackOrigin,
 ) -> &'static [Step] {
     match (choice, source, mode) {
-        (TypeChoice::OneClient, _, _) => &ONECLIENT_STEPS,
+        (TypeChoice::AClient, _, _) => &ACLIENT_STEPS,
         (TypeChoice::Scratch, _, _) => &SCRATCH_STEPS,
         (TypeChoice::Modpack, _, mode) => match (origin, mode) {
             (ModpackOrigin::Browse, _) => &MODPACK_STEPS,
@@ -367,7 +367,7 @@ mod tests {
     fn only_the_improve_flows_pick_bundles_per_import() {
         assert!(improves(&MODPACK_IMPROVE_STEPS, ImportMode::Improve));
         assert!(improves(&IMPROVE_STEPS, ImportMode::Improve));
-        assert!(!improves(&ONECLIENT_STEPS, ImportMode::Improve));
+        assert!(!improves(&ACLIENT_STEPS, ImportMode::Improve));
         assert!(!improves(&IMPORT_STEPS, ImportMode::AsIs));
         assert!(!improves(&MODPACK_FILE_STEPS, ImportMode::AsIs));
     }

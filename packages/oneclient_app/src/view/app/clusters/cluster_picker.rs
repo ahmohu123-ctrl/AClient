@@ -156,7 +156,7 @@ impl Component for ClusterPickerModal {
         let mut sections: Vec<LazySection> = Vec::new();
         for (section, caption) in [
             (
-                Filter::OneClient,
+                Filter::AClient,
                 t("oneclient.clusters.picker.caption.oneclient"),
             ),
             (

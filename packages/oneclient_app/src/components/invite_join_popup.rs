@@ -132,7 +132,7 @@ impl Component for InviteJoinPopup {
 
 fn oneclient_cluster(version: String, loader: GameLoader) -> ClusterAction {
     ClusterAction::CreateInstance {
-        kind: ClusterKind::OneClient,
+        kind: ClusterKind::AClient,
         name: format!("{version} {loader}"),
         mc_version: version,
         mc_loader: loader,

@@ -446,7 +446,7 @@ async fn left_out_embedded_files() {
     add_jar(&machine, scratch.path(), cluster_id, "private.jar").await;
 
     let mut listed: Vec<String> =
-        list_embedded_files(&machine.state, cluster_id, ExportMode::OneClient)
+        list_embedded_files(&machine.state, cluster_id, ExportMode::AClient)
             .await
             .unwrap()
             .into_iter()
@@ -455,7 +455,7 @@ async fn left_out_embedded_files() {
     listed.sort();
     assert_eq!(listed, ["mods/keep.jar", "mods/private.jar"]);
 
-    let options = ExportOptions::new(ExportMode::OneClient)
+    let options = ExportOptions::new(ExportMode::AClient)
         .with_left_out_files(["mods/private.jar".to_string()].into_iter().collect());
     let report = export_cluster_with(
         &machine.state,

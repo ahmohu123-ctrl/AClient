@@ -65,7 +65,7 @@ pub enum GameError {
     ModCopyFailed(String),
 
     #[error(
-        "couldn't put {0} into this instance's mods folder; something may be locking it (antivirus, or another copy of the game). Close the game, allow the OneClient folder in your antivirus, and try again"
+        "couldn't put {0} into this instance's mods folder; something may be locking it (antivirus, or another copy of the game). Close the game, allow the AClient folder in your antivirus, and try again"
     )]
     ModLinkFailed(String),
 

@@ -87,7 +87,7 @@ pub(super) async fn planned_bundle_content(
     state: &Arc<LauncherState>,
     share: &ClusterShare,
 ) -> Vec<(ContentType, u64)> {
-    if share.kind != ClusterKind::OneClient || share.modpack.is_some() {
+    if share.kind != ClusterKind::AClient || share.modpack.is_some() {
         return Vec::new();
     }
     let archives = match state
@@ -201,7 +201,7 @@ pub(super) async fn resolve_base_modpack(
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ExportMode {
-    OneClient,
+    AClient,
     Compatibility,
 }
 
@@ -369,7 +369,7 @@ async fn share_scope(
         None => None,
     };
     let scope = ShareScope {
-        skip_bundles: cluster.kind == ClusterKind::OneClient && !compatible,
+        skip_bundles: cluster.kind == ClusterKind::AClient && !compatible,
         skip_modpack: modpack.is_some(),
         skip_types,
     };
@@ -407,7 +407,7 @@ pub async fn export_cluster_with(
         mode == ExportMode::Compatibility || options.skip_types.contains(&ContentType::Mod);
     let (modpack, scope) =
         share_scope(&cluster, compatible, options.skip_types.clone(), &content).await;
-    let kind = if compatible && cluster.kind == ClusterKind::OneClient {
+    let kind = if compatible && cluster.kind == ClusterKind::AClient {
         kind_for(cluster.mc_loader)
     } else {
         cluster.kind
@@ -853,7 +853,7 @@ async fn apply_shared_settings(
         problems.push(format!("its Java {} setting", java.major));
     }
 
-    if cluster.kind == ClusterKind::OneClient
+    if cluster.kind == ClusterKind::AClient
         && let Err(err) =
             super::apply_bundle_java_override(state, cluster.id, true, true, progress).await
     {

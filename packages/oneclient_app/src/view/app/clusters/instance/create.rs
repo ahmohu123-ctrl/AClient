@@ -38,12 +38,12 @@ fn create_action(wizard: Wizard, picks: &Picks) -> Option<ClusterAction> {
         description: wizard.details.description_value(),
         tags: wizard.details.tags.read().clone(),
         cover_source: wizard.details.cover.read().clone(),
-        bundles: (picks.kind == ClusterKind::OneClient && picks.bundles.loaded)
+        bundles: (picks.kind == ClusterKind::AClient && picks.bundles.loaded)
             .then(|| picks.bundles.picked_keys()),
         require_bundles: false,
-        dedicated: picks.kind == ClusterKind::OneClient && picks.folder == FolderChoice::Dedicated,
+        dedicated: picks.kind == ClusterKind::AClient && picks.folder == FolderChoice::Dedicated,
         shared_group: match &picks.folder {
-            FolderChoice::Custom(group) if picks.kind == ClusterKind::OneClient => {
+            FolderChoice::Custom(group) if picks.kind == ClusterKind::AClient => {
                 Some(group.clone())
             }
             _ => None,
@@ -67,9 +67,9 @@ fn wizard_rail(wizard: Wizard, picks: &Picks) -> Element {
 
     let subtitle = if description.is_empty() {
         match picks.choice {
-            TypeChoice::OneClient => match &picks.versions.chosen {
-                Some(version) => format!("OneClient · {version}"),
-                None => "OneClient".to_string(),
+            TypeChoice::AClient => match &picks.versions.chosen {
+                Some(version) => format!("AClient · {version}"),
+                None => "AClient".to_string(),
             },
             TypeChoice::Scratch => match &picks.versions.chosen {
                 Some(version) => format!("{version} · {}", picks.loader_label()),
@@ -190,7 +190,7 @@ impl Component for CreateInstanceModal {
                 if prefilled {
                     TypeChoice::Scratch
                 } else {
-                    TypeChoice::OneClient
+                    TypeChoice::AClient
                 }
             }),
             version: use_state(|| prefill_version),

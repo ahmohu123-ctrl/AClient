@@ -22,7 +22,7 @@ pub const CRASH_DATA_URL: &str =
 
 pub const DISCORD_URL: &str = "https://discord.com/invite/polyfrost";
 
-pub const SENTRY_DSN: &str = match option_env!("ONECLIENT_SENTRY_DSN") {
+pub const SENTRY_DSN: &str = match option_env!("ACLIENT_SENTRY_DSN") {
     Some(dsn) => dsn,
     None => {
         "https://e7dff7e07427e1a28b9212cfcc8ddc1e@o4511714343124992.ingest.us.sentry.io/4511714354135040"
@@ -30,7 +30,7 @@ pub const SENTRY_DSN: &str = match option_env!("ONECLIENT_SENTRY_DSN") {
 };
 
 pub const LAUNCHER_LABEL: &str = concat!(
-    "OneClient v",
+    "AClient v",
     env!("CARGO_PKG_VERSION"),
     cfg_select! {
         debug_assertions => " (debug)",

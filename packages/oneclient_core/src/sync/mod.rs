@@ -33,7 +33,7 @@ use crate::clusters::{
 use crate::sharing::{self, ShareCode, ShareMeta, SharingError};
 use crate::state::LauncherState;
 
-pub const SYNC_DIR_ENV: &str = "ONECLIENT_SYNC_DIR";
+pub const SYNC_DIR_ENV: &str = "ACLIENT_SYNC_DIR";
 
 const OVERRIDES_PREFIX: &str = "overrides/";
 const CONTENT_DIRS: [&str; 3] = ["mods/", "resourcepacks/", "shaderpacks/"];
@@ -866,7 +866,7 @@ async fn take_snapshot(
     } else {
         SettingsChoice::AllExcept(left_out)
     };
-    let options = ExportOptions::new(ExportMode::OneClient).with_setting_choice(settings);
+    let options = ExportOptions::new(ExportMode::AClient).with_setting_choice(settings);
     export_cluster_with(state, cluster_id, &path, options, None).await?;
     let meta = sharing::describe_payload(&path).await?;
     let fingerprint = fingerprint(&path).await?;
@@ -957,7 +957,7 @@ pub(crate) async fn apply_existing(
         .as_ref()
         .map(|shared| shared.share.clone())
         .ok_or_else(|| {
-            SharingError::Corrupt("the cloud copy is not a OneClient instance".into())
+            SharingError::Corrupt("the cloud copy is not a AClient instance".into())
         })?;
     let cluster = state.clusters.get(cluster_id).await?;
 

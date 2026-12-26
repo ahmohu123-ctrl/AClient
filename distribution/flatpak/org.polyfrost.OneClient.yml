@@ -1,4 +1,4 @@
-id: org.polyfrost.OneClient
+id: org.aclient.launcher
 runtime: org.gnome.Platform
 runtime-version: '51'
 sdk: org.gnome.Sdk
@@ -30,11 +30,11 @@ modules:
       - x86_64
     sources:
       - type: file
-        url: https://github.com/Polyfrost/OneLauncher/releases/download/oneclient-2.8.0/OneClient_2.8.0_linux_x86_64.deb
+        url: https://github.com/Polyfrost/AClient/releases/download/oneclient-2.8.0/AClient_2.8.0_linux_x86_64.deb
         sha256: 8ac0ea645b78bcd2a9e13cb14e4ab22cc732ddf33b7bea88375cfcba4114d536
         dest-filename: oneclient.deb
       - type: file
-        path: org.polyfrost.OneClient.metainfo.xml
+        path: org.aclient.launcher.metainfo.xml
     build-commands:
       - ar x oneclient.deb
       - tar xf data.tar.*

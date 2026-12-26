@@ -1408,7 +1408,7 @@ mod tests {
         assert!(lock.bundles[PACK_KEY].contains_key(FABRIC_DEPS));
     }
 
-    const ONECLIENT_PACK_DEPS: &str = "{\n    \"version\": 1,\n    \"overrides\": {\n        \"flashback\": {\n            \"+breaks\": {\n                \"skyblock-item-list\": \"<0.0.23\"\n            }\n        },\n        \"idontwannascrollagain\": {\n            \"-depends\": {\n                \"minecraft\": \"IGNORED\"\n            }\n        },\n        \"nbtac\": {\n            \"+breaks\": {\n                \"nbt_ac\": \"*\"\n            }\n        }\n    }\n}";
+    const ACLIENT_PACK_DEPS: &str = "{\n    \"version\": 1,\n    \"overrides\": {\n        \"flashback\": {\n            \"+breaks\": {\n                \"skyblock-item-list\": \"<0.0.23\"\n            }\n        },\n        \"idontwannascrollagain\": {\n            \"-depends\": {\n                \"minecraft\": \"IGNORED\"\n            }\n        },\n        \"nbtac\": {\n            \"+breaks\": {\n                \"nbt_ac\": \"*\"\n            }\n        }\n    }\n}";
     const QOL_BUNDLE_DEPS: &str = "{\n    \"version\": 1,\n    \"overrides\": {\n        \"flashback\": {\n            \"+breaks\": {\n                \"skyblock-item-list\": \"<0.0.23\"\n            }\n        },\n        \"idontwannascrollagain\": {\n            \"-depends\": {\n                \"minecraft\": \"IGNORED\"\n            }\n        },\n        \"nbtac\": {\n            \"+breaks\": {\n                \"nbt_ac\": \"*\"\n            }\n        }\n    }\n}\n";
     const SKYBLOCK_BUNDLE_DEPS: &str = "\n{\n    \"version\": 1,\n    \"overrides\": {\n        \"flashback\": {\n            \"+breaks\": {\n                \"skyblock-item-list\": \"<0.0.23\"\n            }\n        }\n    }\n}\n\n";
     const DISTANT_HORIZONS_PACK_DEPS: &str = "{\r\n  \"version\": 1,\r\n  \"overrides\": {\r\n\r\n  }\r\n}\r\n";
@@ -1501,9 +1501,9 @@ mod tests {
     #[tokio::test]
     async fn scenario_real_oneclient_pack_alone_is_untouched() {
         let root = polyio::testing::ScratchDir::new("s-oneclient-alone");
-        pack_sync(&root, PACK_KEY, Some(ONECLIENT_PACK_DEPS.as_bytes())).await;
+        pack_sync(&root, PACK_KEY, Some(ACLIENT_PACK_DEPS.as_bytes())).await;
         let out = deps_on_disk(&root).await.unwrap();
-        assert_eq!(out, ONECLIENT_PACK_DEPS.as_bytes());
+        assert_eq!(out, ACLIENT_PACK_DEPS.as_bytes());
         assert_fabric_accepts(&out);
     }
 
@@ -1554,7 +1554,7 @@ mod tests {
         owner_sync(&root, "qol", Some(QOL_BUNDLE_DEPS.as_bytes())).await;
         owner_sync(&root, "skyblock", Some(SKYBLOCK_BUNDLE_DEPS.as_bytes())).await;
         assert_fabric_accepts(&deps_on_disk(&root).await.unwrap());
-        pack_sync(&root, PACK_KEY, Some(ONECLIENT_PACK_DEPS.as_bytes())).await;
+        pack_sync(&root, PACK_KEY, Some(ACLIENT_PACK_DEPS.as_bytes())).await;
         let out = deps_on_disk(&root).await.unwrap();
         assert_fabric_accepts(&out);
         assert!(override_mods(&out).contains("nbtac"));
@@ -1563,7 +1563,7 @@ mod tests {
     #[tokio::test]
     async fn scenario_two_packs_without_a_bundle() {
         let root = polyio::testing::ScratchDir::new("s-two-packs");
-        pack_sync(&root, PACK_KEY, Some(ONECLIENT_PACK_DEPS.as_bytes())).await;
+        pack_sync(&root, PACK_KEY, Some(ACLIENT_PACK_DEPS.as_bytes())).await;
         pack_sync(&root, OTHER_PACK_KEY, Some(DISTANT_HORIZONS_PACK_DEPS.as_bytes())).await;
         let out = deps_on_disk(&root).await.unwrap();
         assert_fabric_accepts(&out);
@@ -1571,7 +1571,7 @@ mod tests {
 
         pack_removed(&root, OTHER_PACK_KEY).await;
         let out = deps_on_disk(&root).await.unwrap();
-        assert_eq!(out, ONECLIENT_PACK_DEPS.as_bytes());
+        assert_eq!(out, ACLIENT_PACK_DEPS.as_bytes());
         pack_removed(&root, PACK_KEY).await;
         assert!(deps_on_disk(&root).await.is_none());
     }
@@ -1608,8 +1608,8 @@ mod tests {
     async fn scenario_pack_update_changes_and_then_drops_its_file() {
         let root = polyio::testing::ScratchDir::new("s-pack-update");
         pack_sync(&root, PACK_KEY, Some(PACK_DEPS)).await;
-        pack_sync(&root, PACK_KEY, Some(ONECLIENT_PACK_DEPS.as_bytes())).await;
-        assert_eq!(deps_on_disk(&root).await.unwrap(), ONECLIENT_PACK_DEPS.as_bytes());
+        pack_sync(&root, PACK_KEY, Some(ACLIENT_PACK_DEPS.as_bytes())).await;
+        assert_eq!(deps_on_disk(&root).await.unwrap(), ACLIENT_PACK_DEPS.as_bytes());
         pack_sync(&root, PACK_KEY, None).await;
         assert!(deps_on_disk(&root).await.is_none());
     }

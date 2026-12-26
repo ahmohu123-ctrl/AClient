@@ -241,7 +241,7 @@ pub fn set_base_url(url: &str) {
 
 pub fn base_url() -> String {
     let local = cfg!(debug_assertions)
-        .then(|| std::env::var("ONECLIENT_PLUS_URL").ok())
+        .then(|| std::env::var("ACLIENT_PLUS_URL").ok())
         .flatten()
         .filter(|url| !url.trim().is_empty());
     local

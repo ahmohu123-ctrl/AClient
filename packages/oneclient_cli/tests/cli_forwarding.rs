@@ -20,7 +20,7 @@ fn short_dir(tag: &str) -> PathBuf {
 }
 
 /// A home of our own, so the binary and this process find the same socket
-/// and neither ever reaches a real OneClient
+/// and neither ever reaches a real AClient
 fn scratch_home() -> PathBuf {
     let home = short_dir("occ");
     std::fs::create_dir_all(&home).unwrap();
@@ -40,7 +40,7 @@ async fn cli(home: &PathBuf, args: &[&str]) -> Finished {
         .env("HOME", home)
         .env_remove("XDG_DATA_HOME")
         .env_remove("XDG_CONFIG_HOME")
-        .env("ONECLIENT_DISABLE_AUTOUPDATE", "1")
+        .env("ACLIENT_DISABLE_AUTOUPDATE", "1")
         .env("NO_COLOR", "1")
         .kill_on_drop(true);
     tokio::time::timeout(Duration::from_secs(60), command.output())
@@ -99,10 +99,10 @@ async fn commands_run_in_the_open_app() {
         let home = home.clone();
         async move { cli(&home, &["ps"]).await }
     });
-    answer(&mut inbox, |_, out| out.fail("OneClient is still starting")).await;
+    answer(&mut inbox, |_, out| out.fail("AClient is still starting")).await;
     let done = run.await.unwrap();
     assert_eq!(done.status.code(), Some(1), "{done:?}");
-    assert!(String::from_utf8_lossy(&done.stderr).contains("OneClient is still starting"));
+    assert!(String::from_utf8_lossy(&done.stderr).contains("AClient is still starting"));
 
     // The app goes away mid command: the CLI says so instead of claiming success
     let run = tokio::spawn({
@@ -129,7 +129,7 @@ async fn commands_run_in_the_open_app() {
             command
                 .arg("ps")
                 .env("HOME", &home)
-                .env("ONECLIENT_DISABLE_AUTOUPDATE", "1")
+                .env("ACLIENT_DISABLE_AUTOUPDATE", "1")
                 .stdout(std::process::Stdio::piped())
                 .stderr(std::process::Stdio::piped())
                 .kill_on_drop(true);

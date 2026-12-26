@@ -670,7 +670,7 @@ fn loader_plan(cluster: &Cluster, needed: Option<&str>) -> LoaderPlan {
     match cluster.mc_loader_version.as_deref() {
         None => LoaderPlan::Keep,
         Some(current) if modpacks::is_newer_version(needed, current) => {
-            if cluster.kind == ClusterKind::OneClient {
+            if cluster.kind == ClusterKind::AClient {
                 LoaderPlan::Behind {
                     current: current.to_string(),
                     needed: needed.to_string(),
@@ -1013,7 +1013,7 @@ mod tests {
         assert_eq!(loader_plan(&older, Some("  ")), LoaderPlan::Keep);
         assert_eq!(loader_plan(&older, None), LoaderPlan::Keep);
 
-        let managed = cluster(ClusterKind::OneClient, Some("0.14.0"));
+        let managed = cluster(ClusterKind::AClient, Some("0.14.0"));
         assert_eq!(
             loader_plan(&managed, Some("0.15.0")),
             LoaderPlan::Behind {

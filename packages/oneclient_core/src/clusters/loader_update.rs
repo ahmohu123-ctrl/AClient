@@ -16,7 +16,7 @@ pub async fn loader_update_policy(
     cluster: &Cluster,
 ) -> LauncherResult<PackageUpdateMode> {
     let mode = flag_dao::get(&state.services.db, cluster.id, ClusterFlag::LoaderUpdate).await?;
-    let fallback = if cluster.kind == ClusterKind::OneClient {
+    let fallback = if cluster.kind == ClusterKind::AClient {
         PackageUpdateMode::Automatic
     } else {
         PackageUpdateMode::default()
@@ -66,7 +66,7 @@ pub async fn available_loader_update(
 
     Ok(newest.filter(|newest| match &cluster.mc_loader_version {
         Some(pinned) => is_newer_version(newest, pinned),
-        None => cluster.kind == ClusterKind::OneClient,
+        None => cluster.kind == ClusterKind::AClient,
     }))
 }
 

@@ -30,7 +30,7 @@ pub fn heading(picks: &Picks) -> (&'static str, String) {
         Step::Version => (
             t("oneclient.clusters.instance.copy.version.title"),
             match picks.choice {
-                TypeChoice::OneClient => {
+                TypeChoice::AClient => {
                     t("oneclient.clusters.instance.copy.version.subtitle.oneclient").to_string()
                 }
                 TypeChoice::Scratch | TypeChoice::Modpack | TypeChoice::Import => {
@@ -85,7 +85,7 @@ pub fn heading(picks: &Picks) -> (&'static str, String) {
 pub fn footer_note(picks: &Picks) -> String {
     match picks.step {
         Step::Type => match picks.choice {
-            TypeChoice::OneClient => {
+            TypeChoice::AClient => {
                 t("oneclient.clusters.instance.copy.note.type.oneclient").to_string()
             }
             TypeChoice::Scratch => {
@@ -206,7 +206,7 @@ fn screening_note(picks: &Picks) -> String {
 pub fn step_value(wizard: Wizard, picks: &Picks, step: Step) -> String {
     match step {
         Step::Type => match picks.choice {
-            TypeChoice::OneClient => "OneClient".to_string(),
+            TypeChoice::AClient => "AClient".to_string(),
             TypeChoice::Scratch => t("oneclient.clusters.instance.copy.value.scratch").to_string(),
             TypeChoice::Modpack => t("oneclient.clusters.instance.copy.value.modpack").to_string(),
             TypeChoice::Import => t("oneclient.clusters.instance.copy.value.import").to_string(),

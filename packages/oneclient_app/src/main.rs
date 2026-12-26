@@ -19,14 +19,14 @@ use oneclient_cli::ipc::{self, Claim, Request};
 use std::cell::Cell;
 use tokio::runtime::Builder;
 
-struct OneClientApp {
+struct AClientApp {
     needs_location: bool,
     start_maximized: bool,
     boot_launch: Cell<Option<String>>,
     boot_share: Cell<Option<String>>,
 }
 
-impl App for OneClientApp {
+impl App for AClientApp {
     fn render(&self) -> impl IntoElement {
         let needs_location = self.needs_location;
 
@@ -302,7 +302,7 @@ fn main() {
 
     platform::set_main_window_config(move || {
         main_window_config(
-            OneClientApp {
+            AClientApp {
                 needs_location: false,
                 start_maximized,
                 boot_launch: Cell::new(None),
@@ -313,7 +313,7 @@ fn main() {
     });
 
     let window_config = main_window_config(
-        OneClientApp {
+        AClientApp {
             needs_location,
             start_maximized,
             boot_launch: Cell::new(cli.launch_folder()),
@@ -327,7 +327,7 @@ fn main() {
         // Closing to the background leaves no windows, every real exit goes through `platform::quit`
         .with_exit_on_close(false)
         .with_gpu_resource_cache_limit(
-            std::env::var("ONECLIENT_GPU_CACHE_BYTES")
+            std::env::var("ACLIENT_GPU_CACHE_BYTES")
                 .ok()
                 .and_then(|v| v.parse::<usize>().ok())
                 .unwrap_or(128 * 1024 * 1024),
@@ -358,7 +358,7 @@ fn main() {
     launch(launch_config);
 }
 
-fn main_window_config(app: OneClientApp, start_maximized: bool) -> WindowConfig {
+fn main_window_config(app: AClientApp, start_maximized: bool) -> WindowConfig {
     let window_config = WindowConfig::new_app(app)
         .with_title(constants::WINDOW_TITLE)
         .with_renderer(platform::renderer())

@@ -1,25 +1,37 @@
+---
+
+## AClient
+
+AClient is a fork of [OneLauncher](https://github.com/Polyfrost/OneLauncher) by Polyfrost,
+renamed and rebranded. The launcher itself - its screens, its layout, its behaviour - is
+Polyfrost's work, and their copyright notices stay in the source. The name, the icon and
+AClient's own artwork are ours.
+
+Both projects are GPL-3.0. AClient's source stays public, and anyone who receives a build
+can get the source it was made from at https://github.com/ahmohu123-ctrl/AClient.
+
 <div align="center">
 
 <img src=".github/media/RepoBanner.png" alt="Repository Banner" />
 
-# OneClient  |  OneLauncher
-The monorepo containing the code for OneLauncher, OneClient, and their core backend.
+# AClient  |  AClient
+The monorepo containing the code for AClient, AClient, and their core backend.
 
-OneClient is a Minecraft client featuring fully 100% open-source components, offering many packaged and pre-configured mods in one click.
+AClient is a Minecraft client featuring fully 100% open-source components, offering many packaged and pre-configured mods in one click.
 
 </div>
 
 ## Installing
 
-You can install the latest release of OneClient from our website: [https://polyfrost.org/projects/oneclient](https://polyfrost.org/projects/oneclient)
-as well as our [GitHub releases](https://github.com/Polyfrost/OneLauncher/releases/latest).
+You can install the latest release of AClient from our website: [https://polyfrost.org/projects/oneclient](https://polyfrost.org/projects/oneclient)
+as well as our [GitHub releases](https://github.com/Polyfrost/AClient/releases/latest).
 
 | Windows (x86_64 & ARM64) | macOS (Intel & Apple Silicon) | Linux (x86_64)                                          |
 |--------------------------|-------------------------------|---------------------------------------------------------|
 | Installer 🔄      | DMG 🔄                        | AppImage 🔄                                             |
 |                  | App Bundle 🔄                 | DEB                                                     |
 |                  |                               | RPM                                                     |
-|                  |                               | *[RPM (COPR)](https://copr.fedorainfracloud.org/coprs/polyfrost/OneClient/) 🔄 |
+|                  |                               | *[RPM (COPR)](https://copr.fedorainfracloud.org/coprs/polyfrost/AClient/) 🔄 |
 |                  |                               | [AUR](https://aur.archlinux.org/packages/oneclient-bin)|
 |                  |                               | Flatpak|
 
@@ -36,7 +48,7 @@ cd Downloads
 ```
 2. You can then install the package: (change filename with the one you downloaded)
 ```
-flatpak install ./OneClient_2.11.0_linux_x86_64.flatpak 
+flatpak install ./AClient_2.11.0_linux_x86_64.flatpak 
 ```
 </details>
 <details>
@@ -46,7 +58,7 @@ flatpak install ./OneClient_2.11.0_linux_x86_64.flatpak
 On supported distributions (RHEL, Fedora, etc.), you can make use of the Fedora COPR instead of using the AppImage or manually installing the RPM file.
 1. First, you have to enable the repository:
 ```
-sudo dnf copr enable polyfrost/OneClient
+sudo dnf copr enable polyfrost/AClient
 ```
 2. You can then install the package:
 ```
@@ -99,7 +111,7 @@ The workspace shares a single version, defined in the root [`Cargo.toml`](./Carg
 
 Versions and release notes come from [Knope](https://knope.tech) change files in [`.changeset/`](./.changeset).
 Add one per user-facing change with `knope document-change` (installed via `cargo install knope`). The
-`OneClient Release Build` workflow consumes them, bumps the version, writes [`CHANGELOG.md`](./CHANGELOG.md),
+`AClient Release Build` workflow consumes them, bumps the version, writes [`CHANGELOG.md`](./CHANGELOG.md),
 and uses the new entry as the GitHub release body, which is what the launcher's changelog page shows.
 
 

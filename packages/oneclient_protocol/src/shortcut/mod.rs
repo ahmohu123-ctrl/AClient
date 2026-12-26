@@ -17,7 +17,7 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result, bail};
 
 const MAX_STEM: usize = 96;
-const FALLBACK_STEM: &str = "OneClient";
+const FALLBACK_STEM: &str = "AClient";
 const MAX_COLLISIONS: usize = 20;
 #[cfg(any(target_os = "macos", windows))]
 const ICON_EDGE: u32 = 256;
@@ -66,13 +66,13 @@ pub fn launcher_exe() -> Result<PathBuf> {
     if let Some(path) = packaged_launcher_exe() {
         return Ok(path);
     }
-    let exe = std::env::current_exe().context("couldn't locate the OneClient executable")?;
+    let exe = std::env::current_exe().context("couldn't locate the AClient executable")?;
     Ok(dunce::canonicalize(&exe).unwrap_or(exe))
 }
 
 #[must_use]
 pub fn packaged_launcher_exe() -> Option<PathBuf> {
-    if let Some(exe) = std::env::var_os("ONECLIENT_LAUNCHER_EXE") {
+    if let Some(exe) = std::env::var_os("ACLIENT_LAUNCHER_EXE") {
         let path = PathBuf::from(exe);
         if path.is_absolute() {
             return Some(path);

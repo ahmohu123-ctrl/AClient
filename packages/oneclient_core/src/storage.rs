@@ -451,7 +451,7 @@ fn can_be_materialized(path: &Path) -> bool {
 fn showing_fixture() -> bool {
     #[cfg(debug_assertions)]
     {
-        std::env::var("ONECLIENT_FAKE_STORAGE").is_ok()
+        std::env::var("ACLIENT_FAKE_STORAGE").is_ok()
     }
 
     #[cfg(not(debug_assertions))]
@@ -556,12 +556,12 @@ pub async fn clean_cluster_leftovers(state: &LauncherState) -> LauncherResult<us
     Ok(content + natives)
 }
 
-/// Set `ONECLIENT_FAKE_STORAGE` to `empty` `clean` or `full` to return a fixture
+/// Set `ACLIENT_FAKE_STORAGE` to `empty` `clean` or `full` to return a fixture
 /// instead of scanning disk
 /// Read on every refresh so no rebuild is needed
 #[cfg(debug_assertions)]
 fn fixture_report() -> Option<StorageReport> {
-    let scenario = std::env::var("ONECLIENT_FAKE_STORAGE").ok()?;
+    let scenario = std::env::var("ACLIENT_FAKE_STORAGE").ok()?;
 
     let fake = |label: &str, bytes: u64| StorageEntry {
         label: label.to_string(),
@@ -636,7 +636,7 @@ fn fixture_report() -> Option<StorageReport> {
         other => {
             tracing::warn!(
                 scenario = other,
-                "unknown ONECLIENT_FAKE_STORAGE value; expected empty, clean or full"
+                "unknown ACLIENT_FAKE_STORAGE value; expected empty, clean or full"
             );
             return None;
         }

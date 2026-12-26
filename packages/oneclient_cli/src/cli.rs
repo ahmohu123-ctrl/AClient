@@ -17,7 +17,7 @@ use crate::{
 
 #[derive(Debug, Clone, Subcommand)]
 pub enum CliCommand {
-    /// Set OneClient up for the first time, or finish setting it up
+    /// Set AClient up for the first time, or finish setting it up
     Setup(SetupArgs),
     /// Bring in a modpack, a shared cluster or another launcher's game folders
     #[command(subcommand)]
@@ -39,7 +39,7 @@ pub enum CliCommand {
     /// Clusters synced to the cloud
     #[command(subcommand)]
     Cloud(CloudTop),
-    /// The bundles OneClient clusters are built from
+    /// The bundles AClient clusters are built from
     #[command(subcommand)]
     Bundle(BundleTop),
     /// Manage Minecraft accounts
@@ -63,7 +63,7 @@ pub enum CliCommand {
         #[command(subcommand)]
         action: Option<TermsCommand>,
     },
-    /// Show what changed in the latest OneClient release
+    /// Show what changed in the latest AClient release
     Changelog {
         /// Every release instead of only the latest
         #[arg(long)]
@@ -71,11 +71,11 @@ pub enum CliCommand {
     },
     /// Print version and system details for bug reports
     Info,
-    /// Check for a OneClient update
+    /// Check for a AClient update
     SelfUpdate,
-    /// Bring the OneClient window to the front
+    /// Bring the AClient window to the front
     Focus,
-    /// Quit OneClient
+    /// Quit AClient
     Quit,
 }
 

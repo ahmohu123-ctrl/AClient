@@ -38,8 +38,8 @@ pub use run::{Host, run};
 #[command(
     name = "oneclient",
     version,
-    about = "Control OneClient from the command line",
-    after_help = "Commands run inside OneClient when it is open, and on their own otherwise."
+    about = "Control AClient from the command line",
+    after_help = "Commands run inside AClient when it is open, and on their own otherwise."
 )]
 pub struct Cli {
     /// Launch a cluster by its folder name
@@ -163,7 +163,7 @@ pub fn parse() -> Cli {
 /// What a command line asks for, after [`cli::CliCommand::lower`]. This is what runs and what goes over IPC.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum Command {
-    /// Set OneClient up for the first time, or finish setting it up
+    /// Set AClient up for the first time, or finish setting it up
     Setup(SetupArgs),
     /// Bring over game folders from another launcher
     Import(ImportCommand),
@@ -179,7 +179,7 @@ pub enum Command {
     Modpack(ModpackCommand),
     /// Share clusters by code and sync them to the cloud
     Share(ShareCommand),
-    /// Manage the bundles OneClient clusters are built from
+    /// Manage the bundles AClient clusters are built from
     Bundle(BundleCommand),
     /// Manage a cluster's worlds and their data packs
     World(WorldCommand),
@@ -209,18 +209,18 @@ pub enum Command {
     Recovery(RecoveryCommand),
     /// Read, accept or decline the terms of service
     Terms { action: Option<TermsCommand> },
-    /// Show what changed in the latest OneClient release
+    /// Show what changed in the latest AClient release
     Changelog {
         /// Every release instead of only the latest
         all: bool,
     },
     /// Print version and system details for bug reports
     Info,
-    /// Check for a OneClient update
+    /// Check for a AClient update
     Update,
-    /// Bring the OneClient window to the front
+    /// Bring the AClient window to the front
     Focus,
-    /// Quit OneClient
+    /// Quit AClient
     Quit,
 }
 
