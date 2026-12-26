@@ -12,6 +12,7 @@
 import stageArt from "./art/stage-default.svg?url";
 import worldArt from "./art/hero.svg?url";
 import { interactive, rovingGroup } from "./interaction";
+import { note, watchFrames } from "./perf";
 import { screenChange } from "./vfx";
 import { api, inTauri, type DownloadRow, type Instance } from "./api";
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -309,6 +310,19 @@ function homeStage(): HTMLElement {
     onActivate: () => { void startGame(); },
   });
 
+  // The way into the library from the front screen. It sits beside Play, so a player
+  // who lands here can reach the mods in one press without hunting the sidebar.
+  const library = el("button", "stage-library", "MOD LIBRARY");
+  interactive(library, {
+    kind: "secondary",
+    label: "Open the mod library",
+    onActivate: () => {
+      state.screen = "Mods";
+      location.hash = "Mods";
+      render();
+    },
+  });
+
   const pill = el("div", "version-pill");
   const picker = el("select", "version-select") as HTMLSelectElement;
   state.releases.forEach((v) => {
@@ -391,7 +405,7 @@ function homeStage(): HTMLElement {
     }
   }
 
-  controls.append(play, pill);
+  controls.append(play, pill, library);
   wrap.append(title, controls, status);
 
   // A crash is the one thing that should meet the player on Home, and the report
@@ -774,8 +788,8 @@ function mods(): HTMLElement {
 
   const head = el("div", "page-head page-head-fill");
   const titles = el("div", "page-titles");
-  titles.append(el("h1", "page-title", "Mods Manager"),
-    el("p", "page-sub", "Manage your installed mods and client-side enhancements"));
+  titles.append(el("h1", "page-title", "Mod library"),
+    el("p", "page-sub", "The mods in this instance, and a profile saved from them"));
   head.append(titles);
 
   const toolbar = el("div", "toolbar");
@@ -786,8 +800,10 @@ function mods(): HTMLElement {
   interactive(add, { kind: "primary", label: "Add a mod" });
   toolbar.append(search, add);
 
+  // The library is the front door: the jars that are really in this instance's folder,
+  // which is the thing he can work from. Modrinth is the browse tab next to it.
   const chips = el("div", "chips");
-  ["All Mods", "Performance", "PvP", "HUD", "Visuals", "Installed"].forEach((label, index) => {
+  ["Installed", "Browse Modrinth", "Performance", "PvP", "HUD", "Visuals"].forEach((label, index) => {
     const chip = el("button", "filter-chip" + (index === 0 ? " active" : ""), label);
     if (label === "Installed") installedChip = chip;
     interactive(chip, {
@@ -797,11 +813,132 @@ function mods(): HTMLElement {
         chips.querySelectorAll(".filter-chip").forEach((node) => node.classList.remove("active"));
         chip.classList.add("active");
         if (label === "Installed") void showInstalled(grid, footer);
-        else void loadMods(label);
+        else void loadMods(label === "Browse Modrinth" ? "All Mods" : label);
       },
     });
     chips.appendChild(chip);
   });
+
+  // "Create a profile from this library": the button reads the folder as it is now and
+  // writes it down as a named set, so a working setup can be brought back later.
+  const profileBar = el("div", "profile-bar");
+  const profileButton = el("button", "profile-save", "＋  Save this library as a profile");
+  const profileName = el("input", "profile-name") as HTMLInputElement;
+  profileName.type = "text";
+  profileName.placeholder = "Profile name";
+  profileName.hidden = true;
+  const profileSay = el("span", "profile-say", "");
+  interactive(profileButton, {
+    kind: "secondary",
+    label: "Save this library as a profile",
+    onActivate: () => {
+      profileName.hidden = false;
+      profileGo.hidden = false;
+      profileName.focus();
+      profileSay.textContent = "";
+    },
+  });
+  const saveProfile = async () => {
+    const name = profileName.value.trim();
+    if (!name) {
+      profileSay.textContent = "Give the profile a name first.";
+      return;
+    }
+    const instance = await ensureInstance();
+    if (!instance) {
+      profileSay.textContent = "No instance to read a library from.";
+      return;
+    }
+    const mods = (await api.installedMods(instance.id)) ?? [];
+    if (mods.length === 0) {
+      profileSay.textContent = "This instance has no mods to save yet.";
+      return;
+    }
+    const body = JSON.stringify({
+      name,
+      created: new Date().toISOString(),
+      instance: instance.name,
+      version: state.selectedVersion,
+      loader: loaderName(),
+      mods: mods.map((m) => ({ file: m.file, enabled: m.enabled })),
+    });
+    try {
+      await api.setSetting(`mods.profile.${name}`, body);
+      profileSay.textContent = `${name}: ${mods.length} mod${mods.length === 1 ? "" : "s"} saved.`;
+      profileName.value = "";
+      profileName.hidden = true;
+      profileGo.hidden = true;
+      await paintProfiles();
+    } catch (error) {
+      profileSay.textContent = error instanceof Error ? error.message : String(error);
+    }
+  };
+  interactive(profileName, { kind: "secondary", label: "Profile name" });
+  profileName.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      void saveProfile();
+    }
+  });
+  const profileGo = el("button", "profile-go", "Save");
+  profileGo.hidden = true;
+  interactive(profileGo, { kind: "primary", label: "Save the profile", onActivate: () => void saveProfile() });
+  const profilesStrip = el("div", "profiles-strip");
+  profileBar.append(profileButton, profileName, profileGo, profileSay, profilesStrip);
+
+  // Every profile the player has saved, read back from the launcher's own settings.
+  const paintProfiles = async () => {
+    profilesStrip.innerHTML = "";
+    const settings = (await api.settings()) ?? {};
+    const saved = Object.entries(settings).filter(([key]) => key.startsWith("mods.profile."));
+    if (saved.length === 0) return;
+    profilesStrip.append(el("span", "profiles-title", "Profiles"));
+    for (const [key, value] of saved.sort(([a], [b]) => a.localeCompare(b))) {
+      let profile: { name?: string; mods?: { file: string; enabled: boolean }[] } = {};
+      try {
+        profile = JSON.parse(value);
+      } catch {
+        continue;
+      }
+      const count = profile.mods?.length ?? 0;
+      const chip = el("button", "profile-chip", `${profile.name ?? key.replace("mods.profile.", "")} · ${count}`);
+      interactive(chip, { kind: "chip", label: `Profile ${key}`, onActivate: () => void showProfile(profile, chip) });
+      profilesStrip.append(chip);
+    }
+  };
+
+  // A saved profile, next to what is in the folder right now, so the difference is plain.
+  const showProfile = async (
+    profile: { name?: string; version?: string; loader?: string; mods?: { file: string; enabled: boolean }[] },
+    chip: HTMLElement,
+  ) => {
+    profilesStrip.querySelectorAll(".profile-chip").forEach((node) => node.classList.remove("active"));
+    chip.classList.add("active");
+    const instance = await ensureInstance();
+    const now = instance ? ((await api.installedMods(instance.id)) ?? []).map((m) => m.file) : [];
+    grid.innerHTML = "";
+    footer.innerHTML = "";
+    grid.classList.remove("mod-grid-empty");
+    const mods = profile.mods ?? [];
+    mods.forEach((entry) => {
+      const here = now.includes(entry.file);
+      const card = el("article", "mod-card mod-card-file");
+      const body = el("div", "mod-body");
+      const chips = el("div", "mod-chips");
+      chips.append(el("span", "mod-chip", entry.enabled ? "on" : "off"),
+        el("span", "mod-chip", here ? "in the folder" : "not in the folder"));
+      body.append(el("div", "mod-title", entry.file), chips,
+        el("div", "mod-desc", here
+          ? "This jar is in the instance's folder now."
+          : "This jar was in the folder when the profile was saved and is not there now."));
+      card.append(body);
+      grid.append(card);
+    });
+    footer.append(el("span", "", `Profile ${profile.name ?? ""}`),
+      el("span", "sep", "•"), el("span", "", `${mods.length} mod${mods.length === 1 ? "" : "s"}`),
+      el("span", "sep", "•"),
+      el("span", "", `${profile.loader ?? loaderName()} ${profile.version ?? state.selectedVersion}`));
+  };
 
   const grid = el("div", "mod-grid");
   const footer = el("div", "page-footer");
@@ -879,16 +1016,10 @@ function mods(): HTMLElement {
     paintFooter(foot, shown.length);
     requestAnimationFrame(() => fitRowsOnResize(target, 9, 112, ".mod-card"));
   };
-  fillBrowse(grid, footer);
-
-  // #Mods/installed opens this screen with the Installed chip already chosen. The
-  // packaged window is what the runner photographs, and the installed list is a
-  // different question from Modrinth's browse list, so it gets its own frame.
-  if (hashView === "installed") {
-    chips.querySelectorAll(".filter-chip").forEach((node) => node.classList.remove("active"));
-    installedChip?.classList.add("active");
-    void showInstalled(grid, footer);
-  }
+  // The library is what opens: the jars on disk, not a search that comes back empty when
+  // Modrinth cannot be reached. #Mods/installed says the same thing for the runner.
+  void showInstalled(grid, footer);
+  void paintProfiles();
 
   // A chip is a real question to Modrinth: the list behind it is that query's answer,
   // and when Modrinth cannot be reached the grid says so instead of showing the
@@ -923,7 +1054,7 @@ function mods(): HTMLElement {
     fillBrowse(grid, footer);
   });
 
-  main.append(head, toolbar, chips, grid, foldFade(false), footer);
+  main.append(head, toolbar, profileBar, chips, grid, foldFade(false), footer);
   return main;
 }
 
@@ -2784,12 +2915,10 @@ function render() {
 
 // The hash picks the screen so each one can be opened, photographed and linked
 // directly: #Mods, #Servers, #Downloads, #Settings, #Profile.
-let hashView = "";
 function screenFromHash(): Screen {
   // A hash may carry a view after the screen - #Mods/installed - so a screen that
   // holds two different lists can be opened on either one of them.
-  const [name, view] = decodeURIComponent(location.hash.replace(/^#/, "")).split("/");
-  hashView = (view ?? "").toLowerCase();
+  const [name] = decodeURIComponent(location.hash.replace(/^#/, "")).split("/");
   const match = NAV.find(([label]) => label.toLowerCase() === name.toLowerCase());
   return match ? match[0] : "Home";
 }
