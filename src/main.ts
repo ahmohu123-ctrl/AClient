@@ -1432,7 +1432,16 @@ function versions(): HTMLElement {
   // not a path out of a drawing.
   void (async () => {
     const root = await api.instancesRoot();
-    folder.textContent = root || "shown in the packaged app";
+    // The chip has room for the end of the path, not the whole of it: "C:\Users\..." tells
+    // a player nothing, "...\AClient\instances" tells them where their versions are. The
+    // whole path is the chip's tooltip.
+    if (root) {
+      const parts = root.split(/[\\/]/).filter(Boolean);
+      folder.textContent = parts.length > 2 ? `\u2026\\${parts.slice(-2).join("\\")}` : root;
+      folderBox.title = root;
+    } else {
+      folder.textContent = "shown in the packaged app";
+    }
     if (!inTauri()) {
       // The dev server has no Rust process, so nothing can be listed here; say so
       // instead of drawing an empty manager that looks broken.
