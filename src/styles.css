@@ -1943,8 +1943,12 @@ body:not(.selftest) .stage-status { max-width: 560px; }
 .version-grid {
   flex: 1; min-height: 0;
   overflow-y: auto;
+  /* Two columns when the panel has room for two readable cards and one when it does
+     not: fixed 1fr 1fr let the second card's contents push past the panel's edge and
+     put a horizontal scrollbar under the grid in the packaged window. */
+  overflow-x: hidden;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
   gap: 10px;
   align-content: start;
   padding-right: 2px;
@@ -1953,7 +1957,7 @@ body:not(.selftest) .stage-status { max-width: 560px; }
 .versions-empty strong { color: #dbe8f1; font-size: 13px; }
 
 .version-card {
-  display: flex; gap: 12px;
+  display: flex; gap: 12px; min-width: 0;
   padding: 11px 12px;
   border-radius: 11px;
   border: 1px solid rgba(255, 255, 255, 0.07);
@@ -1979,7 +1983,7 @@ body:not(.selftest) .stage-status { max-width: 560px; }
 .version-mark.small svg { width: 22px; height: 22px; }
 
 .version-body { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 5px; }
-.version-name { font-size: 14.5px; font-weight: 700; color: #f2f8fc; }
+.version-name { font-size: 14.5px; font-weight: 700; color: #f2f8fc; overflow-wrap: anywhere; }
 .version-chips { display: flex; flex-wrap: wrap; gap: 5px; }
 .vchip {
   height: 18px; padding: 0 7px; border-radius: 5px;
@@ -1992,9 +1996,9 @@ body:not(.selftest) .stage-status { max-width: 560px; }
 .vchip.modded { color: #c9a7ff; background: rgba(131, 65, 220, 0.16); border-color: rgba(131, 65, 220, 0.4); }
 .version-meta { font-size: 11.5px; color: #8d9bab; }
 
-.version-actions { display: flex; align-items: center; gap: 7px; margin-top: 2px; }
+.version-actions { display: flex; align-items: center; gap: 7px; row-gap: 6px; flex-wrap: wrap; margin-top: 2px; }
 .vplay, .vghost, .vdanger {
-  height: 26px; padding: 0 12px; border-radius: 7px;
+  height: 26px; padding: 0 12px; border-radius: 7px; flex: none; white-space: nowrap;
   font: inherit; font-size: 11.5px; font-weight: 700; cursor: pointer;
   display: inline-flex; align-items: center; gap: 5px;
 }
