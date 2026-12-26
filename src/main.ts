@@ -701,13 +701,23 @@ function fitRows(grid: HTMLElement, gap: number, minRow: number, card: string) {
   const height = box.height - pad;
   if (!height) return;
   const columns = getComputedStyle(grid).gridTemplateColumns.split(" ").filter(Boolean).length || 1;
-  const rows = Math.max(1, Math.floor((height + gap) / (minRow + gap)));
+  // A row is as tall as the card actually draws, not as tall as the minimum allowed:
+  // a card whose version line wraps needs more than the minimum, and forcing the
+  // minimum cut the bottom of the last row off at the fold.
+  grid.style.gridAutoRows = "auto";
+  const sample = grid.querySelector<HTMLElement>(card);
+  const drawn = sample ? Math.ceil(sample.getBoundingClientRect().height) : 0;
+  const rowHeight = Math.max(minRow, drawn);
+  const rows = Math.max(1, Math.floor((height + gap) / (rowHeight + gap)));
   const items = grid.querySelectorAll(card).length;
-  if (items <= rows * columns) {
-    grid.style.gridAutoRows = `${minRow}px`;
-    return;
-  }
-  grid.style.gridAutoRows = `${(height - (rows - 1) * gap) / rows}px`;
+  const target = items <= rows * columns
+    ? rowHeight
+    : (height - (rows - 1) * gap) / rows;
+  // The row height is always written back: leaving the grid on "auto" after measuring
+  // let the cards fall to their text-only height and the artwork spilled over the
+  // titles. Writing a value that is already in place changes nothing, so the
+  // observer below settles instead of looping.
+  grid.style.gridAutoRows = `${Math.round(target)}px`;
 }
 
 /// The fit is only as good as the height it measured: a window that is maximised after
@@ -716,9 +726,17 @@ function fitRows(grid: HTMLElement, gap: number, minRow: number, card: string) {
 /// box changes, which covers both without a timer.
 function fitRowsOnResize(grid: HTMLElement, gap: number, minRow: number, card: string) {
   fitRows(grid, gap, minRow, card);
-  if ((grid as HTMLElement & { aclientObserved?: boolean }).aclientObserved) return;
-  (grid as HTMLElement & { aclientObserved?: boolean }).aclientObserved = true;
-  new ResizeObserver(() => fitRows(grid, gap, minRow, card)).observe(grid);
+  const marked = grid as HTMLElement & { aclientObserved?: boolean };
+  if (marked.aclientObserved) return;
+  marked.aclientObserved = true;
+  const observer = new ResizeObserver(() => fitRows(grid, gap, minRow, card));
+  observer.observe(grid);
+  // The cards grow after the first paint - a mod's version number arrives from
+  // Modrinth a moment later and wraps the line - so the card itself is watched too.
+  // Without it the row kept the height it had when the grid was still empty of text
+  // and the bottom row was cut by the fold.
+  const sample = grid.querySelector(card);
+  if (sample) observer.observe(sample);
 }
 
 function mods(): HTMLElement {
