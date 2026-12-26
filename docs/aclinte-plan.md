@@ -50,3 +50,13 @@ time because free tiers change:
 Recommendation to confirm before building: start with the Minecraft-oriented tunnel,
 because it is the only one that is free today without us operating servers, and write the
 launcher side so the relay is one interface - swapping it later is then a small change.
+
+## 4. Reuse what is already on the machine
+Before downloading anything - game files, Java, libraries, mods - look for it and use it.
+A file that exists and verifies is never fetched again, and the same thing is never kept
+twice where the two copies can drift apart.
+
+First run scans for: an existing .minecraft, other launchers' instances, installed Java
+runtimes, and existing mods folders, and offers to use each one it finds. A file counts as
+present only after a hash or size check, so a half-downloaded file is repaired in place
+instead of being downloaded again beside itself.
