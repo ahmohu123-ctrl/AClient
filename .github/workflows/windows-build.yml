@@ -858,6 +858,24 @@ jobs:
             Write-Host "Mod library in the log: $library"
             Start-Sleep -Seconds 1
             & $shot "$PWD\aclient-ingame-mods.png"
+            # The switch has to be real, so it is flipped: the jar loses its .jar name on
+            # disk, the row says the change lands at the next launch, and the folder is
+            # listed before and after. Then it is flipped back so the instance is left as
+            # it was.
+            $mods = Join-Path (Split-Path (Split-Path $log -Parent) -Parent) "mods"
+            Write-Host "mods folder before the switch:"
+            if (Test-Path $mods) { Get-ChildItem $mods -Name | Write-Host }
+            [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
+            Start-Sleep -Seconds 3
+            & $shot "$PWD\aclient-ingame-mods-off.png"
+            Write-Host "mods folder after the switch:"
+            if (Test-Path $mods) { Get-ChildItem $mods -Name | Write-Host }
+            if (Test-Path $log) { Get-Content $log -Tail 20 | Select-String "AClient" | Write-Host }
+            [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
+            Start-Sleep -Seconds 3
+            & $shot "$PWD\aclient-ingame-mods-back-on.png"
+            Write-Host "mods folder after switching it back:"
+            if (Test-Path $mods) { Get-ChildItem $mods -Name | Write-Host }
             if (Test-Path $log) { Get-Content $log -Tail 40 | Select-String "AClient|MOD LIBRARY" | Write-Host }
             [System.Windows.Forms.SendKeys]::SendWait("{ESC}")
             Start-Sleep -Seconds 2
@@ -884,6 +902,8 @@ jobs:
             aclient-title-screen.png
             aclient-title-screen-unconfirmed.png
             aclient-ingame-mods.png
+            aclient-ingame-mods-off.png
+            aclient-ingame-mods-back-on.png
             aclient-ingame-settings.png
             aclient-ingame-versions.png
             aclient-hud.png
