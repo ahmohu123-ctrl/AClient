@@ -214,11 +214,6 @@ public abstract class AClientListScreen extends Screen {
         if (!sub.isEmpty()) {
             AClientStyle.uiText(context, this.textRenderer, sub, PAD + 21, PAD + 8, AClientStyle.MUTED);
         }
-        // The count sits on the right of the header, the way the launcher's lists do.
-        String count = rows.size() + "";
-        int countW = AClientStyle.uiWidth(this.textRenderer, count);
-        AClientStyle.uiText(context, this.textRenderer, count,
-                PANEL_W - PAD - countW, PAD + 2, AClientStyle.ACCENT);
         context.fill(PAD, HEADER - 4, PANEL_W - PAD, HEADER - 3, 0x33FFFFFF);
     }
 
