@@ -95,6 +95,10 @@ jobs:
 
       - name: Launch Minecraft from the installed app
         shell: pwsh
+        env:
+          # The commit message reaches the script as data. Interpolated into the script
+          # text it was code, and any quote in a message broke the step.
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
         run: |
           Add-Type -AssemblyName System.Windows.Forms
           Add-Type -AssemblyName System.Drawing
@@ -188,7 +192,10 @@ jobs:
 
           # NeoForge gets the same proof, but it costs another five minutes on every
           # run, so it is asked for: put [neoforge] in the commit message.
-          if (-not ("${{ github.event.head_commit.message }}" -match "\[neoforge\]")) {
+          # The message arrives through the environment, not spliced into this script:
+          # a commit message with a quote in it ended the PowerShell string and the
+          # whole step died before it ran a single test (runs 51971215875, 51972174452).
+          if (-not ($env:COMMIT_MESSAGE -match "\[neoforge\]")) {
             Write-Host "NeoForge proof not asked for in this commit."
             exit 0
           }
