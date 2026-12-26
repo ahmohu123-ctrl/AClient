@@ -43,7 +43,28 @@ struct InstanceView {
     name: String,
     version: String,
     loader: String,
+    loader_version: Option<String>,
+    created_at: String,
     last_played: Option<String>,
+    java_major: Option<u32>,
+    /// Bytes the instance actually occupies on disk, walked from its folder. The
+    /// Versions screen shows this, so it is measured and never estimated.
+    size_bytes: u64,
+}
+
+/// Sum of every file under a folder, following the tree as it is on disk right now.
+fn folder_bytes(path: &std::path::Path) -> u64 {
+    let mut total = 0u64;
+    let Ok(entries) = std::fs::read_dir(path) else { return 0 };
+    for entry in entries.flatten() {
+        let Ok(meta) = entry.metadata() else { continue };
+        if meta.is_dir() {
+            total += folder_bytes(&entry.path());
+        } else {
+            total += meta.len();
+        }
+    }
+    total
 }
 
 #[tauri::command]
@@ -53,13 +74,24 @@ fn instances_list(state: State<AppState>) -> Result<Vec<InstanceView>, String> {
     Ok(instances
         .into_iter()
         .map(|instance| InstanceView {
+            size_bytes: folder_bytes(&db::instance_dir(&instance.id)),
             id: instance.id,
             name: instance.name,
             version: instance.version,
             loader: instance.loader,
+            loader_version: instance.loader_version,
+            created_at: instance.created_at,
             last_played: instance.last_played,
+            java_major: instance.java_major,
         })
         .collect())
+}
+
+/// Where the installed versions live on this machine, so the Versions screen can name
+/// the real folder instead of a path out of a mockup.
+#[tauri::command]
+fn instances_root() -> String {
+    aclient_core::paths::instances().to_string_lossy().to_string()
 }
 
 #[tauri::command]
@@ -697,6 +729,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             instances_list,
+            instances_root,
             instance_create,
             instance_delete,
             versions_list,

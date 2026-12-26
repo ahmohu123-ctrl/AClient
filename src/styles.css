@@ -417,7 +417,9 @@ body {
   color: rgba(226, 236, 246, 0.84);
   text-shadow: 0 1px 10px rgba(0, 0, 0, 0.75);
   display: -webkit-box;
-  -webkit-line-clamp: 3;
+  /* Two lines is what the 144px card leaves under a two-line caption; a third line was
+     sliced by the card's bottom edge. */
+  -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
@@ -726,6 +728,7 @@ body {
 }
 
 .page-sub { margin: 0; font-size: 12px; color: #8d9bab; }
+.page-titles .page-sub { white-space: nowrap; }
 
 .toolbar { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
 
@@ -1853,3 +1856,179 @@ body:not(.selftest) .stage-status { max-width: 560px; }
 
 /* the two card pages scale with the window instead of stretching */
 .page-settings, .page-profile { --page-scale: 1; }
+
+/* --------------------------------------------------------------- versions */
+
+/* His Versions Manager (37718): the panel fills the column, the cards run two to a
+   row, and the bar along the bottom names the folder and launches the selected one. */
+.page-versions { gap: 0; }
+
+.versions-head-actions { display: flex; align-items: center; gap: 8px; }
+/* His install control is a quiet outlined button, not the screen's one loud primary:
+   the loud button on this screen is PLAY SELECTED along the bottom. */
+.versions-head-actions .add-mod {
+  margin-left: 0; height: 32px; padding: 0 13px;
+  font-size: 12px; font-weight: 600; letter-spacing: 0;
+  color: #dceaf4; white-space: nowrap;
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  background: rgba(255, 255, 255, 0.05);
+  box-shadow: none;
+}
+.versions-head-actions .add-mod.is-hover { background: rgba(87, 247, 249, 0.12); border-color: rgba(87, 247, 249, 0.4); }
+
+.versions-refresh {
+  width: 32px; height: 32px; border-radius: 9px;
+  display: inline-grid; place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  background: rgba(255, 255, 255, 0.045);
+  color: #cfe6ee; cursor: pointer;
+}
+.versions-refresh.busy { opacity: 0.6; }
+
+.versions-search-row { margin-bottom: 12px; }
+.versions-search { height: 34px; }
+
+.versions-chips { margin-bottom: 12px; }
+
+.versions-panel {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 12px;
+  background: rgba(9, 15, 23, 0.55);
+  padding: 12px 14px 10px;
+}
+
+/* The head holds the count, the update check and the storage pill on one line at his
+   width, and lets the tools drop to a second line in a narrow window instead of
+   cutting the pill's text off at the panel's edge. */
+.versions-panel-head {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap; row-gap: 8px;
+  padding-bottom: 10px; margin-bottom: 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+.versions-count { font-size: 13.5px; font-weight: 700; color: #eaf4fa; white-space: nowrap; }
+.versions-tools { display: flex; align-items: center; gap: 10px; margin-left: auto; flex-wrap: wrap; row-gap: 6px; }
+.versions-tools .footer-check { margin-left: 0; white-space: nowrap; }
+.versions-storage {
+  display: inline-flex; align-items: center; height: 26px; padding: 0 11px;
+  border-radius: 7px; border: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(255, 255, 255, 0.035);
+  font-size: 11.5px; color: #b9c6d4; white-space: nowrap;
+}
+
+.version-grid {
+  flex: 1; min-height: 0;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  align-content: start;
+  padding-right: 2px;
+}
+.versions-empty { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 4px; padding: 26px 4px; }
+.versions-empty strong { color: #dbe8f1; font-size: 13px; }
+
+.version-card {
+  display: flex; gap: 12px;
+  padding: 11px 12px;
+  border-radius: 11px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  background: linear-gradient(180deg, rgba(20, 29, 41, 0.92), rgba(14, 21, 31, 0.92));
+  cursor: pointer;
+  transition: border-color 140ms ease, box-shadow 140ms ease, background 140ms ease;
+}
+.version-card:hover { border-color: rgba(87, 247, 249, 0.28); }
+.version-card.selected {
+  border-color: rgba(131, 65, 220, 0.85);
+  box-shadow: 0 0 0 1px rgba(131, 65, 220, 0.45), 0 8px 22px rgba(101, 58, 200, 0.22);
+  background: linear-gradient(180deg, rgba(28, 30, 54, 0.95), rgba(17, 20, 34, 0.95));
+}
+
+.version-mark {
+  flex: none; width: 52px; height: 52px; border-radius: 10px;
+  display: grid; place-items: center;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+.version-mark.small { width: 34px; height: 34px; border-radius: 8px; }
+.version-mark svg { width: 34px; height: 34px; }
+.version-mark.small svg { width: 22px; height: 22px; }
+
+.version-body { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 5px; }
+.version-name { font-size: 14.5px; font-weight: 700; color: #f2f8fc; }
+.version-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.vchip {
+  height: 18px; padding: 0 7px; border-radius: 5px;
+  display: inline-flex; align-items: center;
+  font-size: 10.5px; font-weight: 600; letter-spacing: 0.01em;
+  color: #9fb0c0; background: rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+.vchip.installed { color: #8ffcff; background: rgba(41, 201, 223, 0.13); border-color: rgba(41, 201, 223, 0.35); }
+.vchip.modded { color: #c9a7ff; background: rgba(131, 65, 220, 0.16); border-color: rgba(131, 65, 220, 0.4); }
+.version-meta { font-size: 11.5px; color: #8d9bab; }
+
+.version-actions { display: flex; align-items: center; gap: 7px; margin-top: 2px; }
+.vplay, .vghost, .vdanger {
+  height: 26px; padding: 0 12px; border-radius: 7px;
+  font: inherit; font-size: 11.5px; font-weight: 700; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 5px;
+}
+.vplay { border: 0; color: #06231b; background: linear-gradient(96deg, #58e39a, #35c98a); }
+.vplay.busy { opacity: 0.7; }
+.vghost { border: 1px solid rgba(255, 255, 255, 0.12); background: rgba(255, 255, 255, 0.05); color: #cfe0ec; }
+.vdanger { border: 1px solid rgba(255, 120, 120, 0.30); background: rgba(255, 90, 90, 0.10); color: #ffb0b0; }
+
+.versions-bottom {
+  flex: none;
+  display: flex; align-items: center; gap: 12px;
+  margin-top: 10px; padding: 9px 12px;
+  border-radius: 11px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(10, 17, 25, 0.92);
+}
+.versions-folder {
+  display: inline-flex; align-items: center; gap: 7px;
+  height: 26px; padding: 0 11px; border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(255, 255, 255, 0.04);
+  color: #b9c6d4; font-size: 11.5px;
+  flex: 0 1 auto; max-width: 60%; overflow: hidden;
+}
+.versions-folder-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.versions-selected { font-size: 12px; color: #cfe0ec; margin: 0 auto; white-space: nowrap; }
+.versions-selected-label { color: #8d9bab; }
+.versions-selected-label.bad { color: #ff9b9b; }
+.play-selected {
+  height: 30px; padding: 0 16px; border-radius: 8px; border: 0;
+  font: inherit; font-size: 12px; font-weight: 800; letter-spacing: 0.03em;
+  color: #06231b; cursor: pointer; white-space: nowrap;
+  background: linear-gradient(96deg, #58e39a, #35c98a);
+}
+.play-selected.off { opacity: 0.45; cursor: default; }
+
+.install-panel {
+  flex: none; margin-bottom: 12px;
+  border: 1px solid rgba(87, 247, 249, 0.22);
+  border-radius: 12px;
+  background: rgba(9, 16, 25, 0.9);
+  padding: 10px 12px;
+  max-height: 34%;
+  display: flex; flex-direction: column;
+}
+.install-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; }
+.install-head strong { font-size: 13px; color: #eaf4fa; }
+.install-hint { font-size: 11.5px; color: #8d9bab; }
+.install-list { overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+.install-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 6px 8px; border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: rgba(255, 255, 255, 0.03);
+}
+.install-text { flex: 1; min-width: 0; }
+.install-name { font-size: 12.5px; font-weight: 700; color: #eaf4fa; }
+.install-meta { font-size: 11px; color: #8d9bab; }

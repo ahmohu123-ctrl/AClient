@@ -13,7 +13,12 @@ export type Instance = {
   name: string;
   version: string;
   loader: string;
+  loader_version?: string | null;
+  created_at?: string;
   last_played?: string | null;
+  java_major?: number | null;
+  /** Bytes the instance occupies on disk, measured by the Rust side. */
+  size_bytes?: number;
 };
 
 export type LaunchResult = {
@@ -111,6 +116,8 @@ export const api = {
     callStrict<string>("instance_create", { name, version, loader }),
   deleteInstance: (id: string) => callStrict<void>("instance_delete", { id }),
   versions: () => call<{ versions: { id: string; type: string; releaseTime: string }[] }>("versions_list"),
+  /** The folder the installed versions live in, for the Versions screen's footer. */
+  instancesRoot: () => call<string>("instances_root"),
   java: () => call<{ path: string; major: number; vendor: string }[]>("java_list"),
   activeAccount: () => call<{ name: string; kind: string } | null>("account_active"),
   offlineAccount: (name: string) => call<{ name: string; kind: string }>("account_offline", { name }),

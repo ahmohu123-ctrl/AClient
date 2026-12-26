@@ -19,7 +19,7 @@ import { cosmeticRender } from "./player3d";
 
 type McVersion = { id: string; type: string; releaseTime: string };
 type ModHit = {
-  project_id: string; title: string; author: string; downloads: number;
+  project_id: string; slug?: string; title: string; author: string; downloads: number;
   icon_url: string; description: string; categories?: string[];
 };
 type ServerStatus = {
@@ -27,7 +27,7 @@ type ServerStatus = {
   version?: string; motd?: string; latency?: number; icon?: string;
 };
 
-type Screen = "Home" | "Mods" | "Servers" | "Cosmetics" | "Settings" | "Profile";
+type Screen = "Home" | "Versions" | "Mods" | "Servers" | "Cosmetics" | "Settings" | "Profile";
 
 const state = {
   versions: [] as McVersion[],
@@ -217,6 +217,8 @@ function logoMark(): HTMLElement {
 
 const NAV: [Screen, string][] = [
   ["Home", "M4 11.2 12 4.5l8 6.7V20a1 1 0 0 1-1 1h-4.6v-5.6H9.6V21H5a1 1 0 0 1-1-1z"],
+  // His Versions Manager's own mark (37718): a stack of three plates.
+  ["Versions", "M12 3.2 21.4 8.6 12 14 2.6 8.6zM4.4 12.1l7.6 4.4 7.6-4.4 1.8 1-9.4 5.4-9.4-5.4zM4.4 16l7.6 4.4 7.6-4.4 1.8 1-9.4 5.4-9.4-5.4z"],
   ["Mods", "M9.5 3.5a2 2 0 0 1 4 0V5H17a1 1 0 0 1 1 1v3.2h1.4a2 2 0 0 1 0 4H18V18a1 1 0 0 1-1 1h-3.4v1.4a2 2 0 0 1-4 0V19H6a1 1 0 0 1-1-1v-3.6H3.6a2 2 0 0 1 0-4H5V6a1 1 0 0 1 1-1h3.5z"],
   ["Servers", "M3.5 5.5h17a1 1 0 0 1 1 1v4h-19v-4a1 1 0 0 1 1-1zm0 8h17a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-17a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1z"],
   ["Cosmetics", "M7.5 8h9a4 4 0 0 1 4 4v1a4 4 0 0 1-4 4h-.6a3 3 0 0 1-2.4-1.2h-3A3 3 0 0 1 8.1 17H7.5a4 4 0 0 1-4-4v-1a4 4 0 0 1 4-4zm.5 3v2.5H5.5V13H8v2.5h1.5V13H12v-1.5H9.5V11z"],
@@ -442,38 +444,53 @@ function homeCards(): HTMLElement {
   // the picture is the instance's own screenshot (the same artwork the stage uses),
   // and the caption sits on it over a scrim. The one line of real detail under the
   // caption is what the card is actually about.
-  const card = (index: number, caption: string, detail: string, meta: string) => {
+  const card = (index: number, caption: string, detail: string, meta: string, open: () => void) => {
     const node = el("article", `card card-${index + 1}`);
     const text = el("div", "card-text");
     text.append(el("div", "card-caption", caption), el("div", "card-detail", detail));
     node.append(text);
     node.title = `${caption} · ${meta}`;
-    interactive(node, { kind: "card", label: `${caption}. ${detail}` });
+    // A card is a control, so it goes somewhere: the news opens the project it is
+    // about, the patch notes open the version it names, the server card opens Servers.
+    interactive(node, { kind: "card", label: `${caption}. ${detail}`, onActivate: open });
     return node;
   };
+  const openOutside = (url: string) => {
+    if (inTauri()) void import("@tauri-apps/plugin-opener").then((mod) => mod.openUrl(url));
+  };
+  const goTo = (screen: Screen) => () => {
+    state.screen = screen;
+    location.hash = screen;
+    render();
+  };
 
-  const released = release
-    ? `Minecraft ${state.selectedVersion} came out on ${new Date(release.releaseTime).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}.`
-    : "Mojang's release manifest is not loaded yet.";
+  const releasedShort = release
+    ? new Date(release.releaseTime).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })
+    : "";
 
   row.append(
     card(0, "Latest news",
-      // Two lines at 11.5px in a card this wide is about sixty characters; a longer
-      // budget made the clamp cut the last word in half ("providin..."), which is the
-      // one thing the caption may never do. The clamp stays as a safety, the summary
-      // ends on a word.
-      news ? summarise(news.description, 58) : "No Modrinth project loaded yet.",
-      news ? `${news.title} · ${compact(news.downloads)} downloads` : "Modrinth"),
+      // The card is 144px tall, which is two lines of detail under a caption that can
+      // itself take two: a longer summary was cut through the middle of its third line
+      // by the card's own bottom edge. Forty-six characters ends on a word and fits.
+      news ? summarise(news.description, 46) : "No Modrinth project loaded yet.",
+      news ? `${news.title} · ${compact(news.downloads)} downloads` : "Modrinth",
+      () => {
+        if (news) openOutside(`https://modrinth.com/mod/${news.slug || news.project_id}`);
+      }),
     card(1, `Patch notes ${state.selectedVersion}`,
-      released,
-      `What this instance runs · Fabric ${state.selectedVersion}`),
+      // The date alone fits beside the caption; the sentence it came from did not.
+      release ? releasedShort : "Mojang's release manifest is not loaded yet.",
+      `What this instance runs · ${loaderName()} ${state.selectedVersion}`,
+      goTo("Versions")),
     card(2, "Community server",
       server
         ? (server.online
           ? `${server.players ?? 0} of ${server.max ?? 0} players are on right now.`
           : "This server is offline right now.")
         : "No server checked yet.",
-      server ? `${server.host} · ${server.latency ?? 0} ms` : "Servers ping from the Servers screen"),
+      server ? `${server.host} · ${server.latency ?? 0} ms` : "Servers ping from the Servers screen",
+      goTo("Servers")),
   );
   return row;
 }
@@ -482,8 +499,15 @@ function home(): HTMLElement {
   const main = el("main", "main");
   // The bundled drawing is the hero's fallback, not a screenshot: when it is what is
   // set, the cards keep their own captures of the game's world instead of repeating it.
+  // The live game frame when there is one, and the bundled world drawing when there is
+  // not: the stage is artwork in his drawing, so a flat gradient is a missing screen,
+  // not a quiet one. Mods already falls back this way; Home did not, and its stage went
+  // flat in every build that had no screenshot to show.
+  main.style.setProperty(
+    "--stage-image",
+    state.screenshot && state.screenshot !== stageArt ? `url(${state.screenshot})` : `url(${worldArt})`,
+  );
   if (state.screenshot && state.screenshot !== stageArt) {
-    main.style.setProperty("--stage-image", `url(${state.screenshot})`);
     main.style.setProperty("--card-image", `url(${state.screenshot})`);
   }
   main.append(homeStage(), homeCards());
@@ -963,6 +987,424 @@ const FEATURED = [
   "play.pika-network.net",
   "play.manacube.com",
 ];
+
+// ---------------------------------------------------------------- Versions
+
+/// The loader's own name, taken from an instance row rather than from the picker.
+function loaderLabel(loader: string): string {
+  const key = (loader || "vanilla").toLowerCase();
+  if (key === "neoforge") return "NeoForge";
+  if (key === "forge") return "Forge";
+  if (key === "fabric") return "Fabric";
+  return "Vanilla";
+}
+
+/// One isometric block, the same three faces every time, so a column of marks reads as
+/// one family. The colours are AClient's own: the shipped app carries no Mojang texture
+/// and no other project's logo, so each kind of version gets a drawing instead.
+function cubeMark(top: string, left: string, right: string): string {
+  return `<svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true">
+    <path d="M20 4 36.5 13 20 22 3.5 13z" fill="${top}"/>
+    <path d="M3.5 13 20 22v14L3.5 27z" fill="${left}"/>
+    <path d="M36.5 13 20 22v14l16.5-9z" fill="${right}"/></svg>`;
+}
+
+function versionMark(loader: string, version: string): string {
+  const key = (loader || "vanilla").toLowerCase();
+  if (key === "fabric") {
+    // A woven square: cloth on a frame, so a modded version is told apart from vanilla
+    // at a glance without borrowing anyone's logo.
+    return `<svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true">
+      <rect x="5" y="6" width="30" height="28" rx="4" fill="#efe6cf"/>
+      <path d="M5 13h30M5 21h30M5 29h30M12 6v28M20 6v28M28 6v28" stroke="#c9bda0" stroke-width="1.5"/>
+      <path d="M5 17h30" stroke="#8f7f5f" stroke-width="2"/></svg>`;
+  }
+  if (key === "forge" || key === "neoforge") {
+    const accent = key === "neoforge" ? "#ff9d4d" : "#9aa3ad";
+    return `<svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true">
+      <path d="M9 10h22v4h-5l-2.4 5H27v3H13v-3h3.4L14 14H9z" fill="#b9c3cf"/>
+      <path d="M9 10h22v2.2H9z" fill="${accent}"/>
+      <path d="M12 24h16l2.2 6H9.8z" fill="#8b95a1"/></svg>`;
+  }
+  const snapshot = /snapshot|pre|rc|^\d\d[a-z]\d\d[a-z]$/i.test(version);
+  return snapshot
+    ? cubeMark("#9aa3ad", "#7d858f", "#5d646c")
+    : cubeMark("#6fbf5f", "#7a5334", "#5b3d26");
+}
+
+/// Bytes as a player reads them. A fresh instance is 0 MB until the files land, and it
+/// says so rather than rounding up to something that was never downloaded.
+function bytesText(bytes: number): string {
+  if (!bytes || bytes <= 0) return "0 MB";
+  const mb = bytes / (1024 * 1024);
+  return mb >= 1024 ? `${(mb / 1024).toFixed(1)} GB` : `${Math.round(mb)} MB`;
+}
+
+function installedOn(value?: string | null): string {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+}
+
+// His Versions Manager (37718-*.jpg): the title and breadcrumb, the install and refresh
+// controls, one search row, five filter chips, a panel header that counts the installed
+// versions and measures the storage, two columns of version cards, and a bar along the
+// bottom that names the folder and launches the selected one. Every row here is a real
+// instance in the launcher's database and every size is the folder measured on disk.
+function versions(): HTMLElement {
+  const main = el("main", "page page-fill page-versions");
+  main.style.setProperty(
+    "--stage-image",
+    state.screenshot && state.screenshot !== stageArt ? `url(${state.screenshot})` : `url(${worldArt})`,
+  );
+
+  const head = el("div", "page-head page-head-fill");
+  const titles = el("div", "page-titles");
+  titles.append(el("h1", "page-title", "Versions"), el("p", "page-sub", "Home › Versions Manager"));
+  const headActions = el("div", "versions-head-actions");
+  const installButton = el("button", "add-mod", "+  Install New Version");
+  const refreshButton = el("button", "versions-refresh");
+  refreshButton.setAttribute("aria-label", "Refresh the list");
+  refreshButton.innerHTML = `<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+    <path d="M13.2 8a5.2 5.2 0 1 1-1.7-3.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M13.2 2.4v3h-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  headActions.append(installButton, refreshButton);
+  head.append(titles, headActions);
+
+  const bar = el("div", "toolbar versions-search-row");
+  const search = el("input", "search versions-search") as HTMLInputElement;
+  search.type = "search";
+  search.placeholder = "Search versions (e.g. 1.21, 1.20.4, snapshot)…";
+  bar.append(search);
+
+  const chips = el("div", "chips versions-chips");
+  const panel = el("section", "versions-panel");
+  const panelHead = el("div", "versions-panel-head");
+  const count = el("span", "versions-count", "");
+  const tools = el("div", "versions-tools");
+  const check = el("button", "footer-check", "⟳  Check for Updates");
+  const answer = el("span", "footer-answer", "");
+  const storage = el("span", "versions-storage", "");
+  tools.append(check, storage);
+  panelHead.append(count, tools);
+
+  const grid = el("div", "version-grid");
+  panel.append(panelHead, grid);
+
+  const bottom = el("div", "versions-bottom");
+  const folder = el("span", "versions-folder-text", "");
+  const folderBox = el("span", "versions-folder");
+  folderBox.innerHTML = `<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
+    <path d="M1.8 4.2h4l1.2 1.4h7.2v6.6a1 1 0 0 1-1 1H2.8a1 1 0 0 1-1-1z" fill="currentColor" opacity="0.85"/></svg>`;
+  folderBox.append(folder);
+  const selectedText = el("span", "versions-selected", "");
+  const playSelected = el("button", "play-selected", "▶  PLAY SELECTED");
+  bottom.append(folderBox, selectedText, playSelected);
+
+  let kind = "All";
+  let query = "";
+  let selectedId = state.instances[0]?.id ?? "";
+  let installing = false;
+
+  const matchesKind = (instance: Instance): boolean => {
+    const loader = (instance.loader || "vanilla").toLowerCase();
+    const isModded = loader !== "vanilla";
+    const isSnapshot = /snapshot|pre|rc|^\d\d[a-z]\d\d[a-z]$/i.test(instance.version);
+    if (kind === "Releases") return !isSnapshot && !isModded;
+    if (kind === "Snapshots") return isSnapshot;
+    if (kind === "Modded") return isModded;
+    return true;
+  };
+
+  const matchesQuery = (instance: Instance): boolean => {
+    if (!query) return true;
+    const haystack = `${instance.name} ${instance.version} ${loaderLabel(instance.loader)}`.toLowerCase();
+    return haystack.includes(query);
+  };
+
+  const paintBottom = () => {
+    const chosen = state.instances.find((instance) => instance.id === selectedId);
+    if (!chosen) {
+      selectedText.textContent = state.instances.length
+        ? "Nothing selected"
+        : "No version installed yet";
+      playSelected.classList.add("off");
+      return;
+    }
+    selectedText.innerHTML = `<span class="versions-selected-label">Selected:</span> ${loaderLabel(chosen.loader)} ${chosen.version} <span class="sep">•</span> Ready to launch`;
+    playSelected.classList.remove("off");
+  };
+
+  const launch = async (instance: Instance, where: HTMLElement) => {
+    where.classList.add("busy");
+    try {
+      const result = await api.launch(instance.id);
+      where.classList.remove("busy");
+      selectedText.innerHTML = `<span class="versions-selected-label">Running:</span> ${loaderLabel(instance.loader)} ${instance.version} <span class="sep">•</span> pid ${result.pid}`;
+    } catch (error) {
+      where.classList.remove("busy");
+      const message = error instanceof Error ? error.message : String(error);
+      selectedText.innerHTML = `<span class="versions-selected-label bad">Not launched:</span> ${message}`;
+    }
+  };
+
+  const cardFor = (instance: Instance): HTMLElement => {
+    const card = el("article", "version-card" + (instance.id === selectedId ? " selected" : ""));
+    const mark = el("div", "version-mark");
+    mark.innerHTML = versionMark(instance.loader, instance.version);
+    const body = el("div", "version-body");
+    const name = el("div", "version-name", `${loaderLabel(instance.loader)} ${instance.version}`);
+    const row = el("div", "version-chips");
+    row.append(el("span", "vchip installed", "Installed"));
+    row.append(el("span", "vchip", loaderLabel(instance.loader)));
+    if ((instance.loader || "vanilla").toLowerCase() !== "vanilla") {
+      row.append(el("span", "vchip modded", "Modded"));
+    }
+    const metaBits = [installedOn(instance.created_at) ? `Installed on: ${installedOn(instance.created_at)}` : "",
+      bytesText(instance.size_bytes ?? 0)].filter(Boolean);
+    const meta = el("div", "version-meta", metaBits.join("  ·  "));
+    const actions = el("div", "version-actions");
+    const play = el("button", "vplay", "▶  PLAY");
+    interactive(play, {
+      kind: "primary",
+      label: `Play ${name.textContent}`,
+      onActivate: () => { void launch(instance, play); },
+    });
+    const settingsButton = el("button", "vghost", "Settings");
+    interactive(settingsButton, {
+      kind: "secondary",
+      label: "Open the settings the game starts with",
+      onActivate: () => {
+        state.screen = "Settings";
+        location.hash = "Settings";
+        render();
+      },
+    });
+    const uninstall = el("button", "vdanger", "Uninstall");
+    interactive(uninstall, {
+      kind: "secondary",
+      label: `Uninstall ${name.textContent}`,
+      onActivate: () => {
+        // One press asks, the second press removes: the folder and the row go together.
+        if (uninstall.dataset.armed !== "1") {
+          uninstall.dataset.armed = "1";
+          uninstall.textContent = "Remove?";
+          selectedText.innerHTML = `<span class="versions-selected-label">Uninstall:</span> press Remove? to delete ${loaderLabel(instance.loader)} ${instance.version} and its folder`;
+          return;
+        }
+        void (async () => {
+          try {
+            await api.deleteInstance(instance.id);
+            state.instances = (await api.instances()) ?? state.instances.filter((i) => i.id !== instance.id);
+            if (selectedId === instance.id) selectedId = state.instances[0]?.id ?? "";
+            draw();
+          } catch (error) {
+            const message = error instanceof Error ? error.message : String(error);
+            selectedText.innerHTML = `<span class="versions-selected-label bad">Not removed:</span> ${message}`;
+          }
+        })();
+      },
+    });
+    actions.append(play, settingsButton, uninstall);
+    body.append(name, row, meta, actions);
+    card.append(mark, body);
+    card.addEventListener("click", (event) => {
+      if ((event.target as HTMLElement).closest("button")) return;
+      selectedId = instance.id;
+      grid.querySelectorAll(".version-card").forEach((node) => node.classList.remove("selected"));
+      card.classList.add("selected");
+      paintBottom();
+    });
+    return card;
+  };
+
+  // The install list is the launcher's own version list, filtered by the same search
+  // box: picking a row creates the instance with the loader the Home pill is set to,
+  // and the game files land the first time it is played.
+  const installPanel = el("div", "install-panel");
+  installPanel.hidden = true;
+
+  const paintInstall = () => {
+    installPanel.innerHTML = "";
+    const title = el("div", "install-head");
+    title.append(el("strong", "", `Install a version · ${loaderName()}`),
+      el("span", "install-hint", "Files download on first play"));
+    installPanel.append(title);
+    const list = el("div", "install-list");
+    const candidates = state.versions
+      .filter((v) => (state.settings.show_snapshots === "1" ? v.type !== "old_alpha" && v.type !== "old_beta" : v.type === "release"))
+      .filter((v) => !query || v.id.toLowerCase().includes(query))
+      .slice(0, 24);
+    if (!candidates.length) {
+      list.append(el("div", "panel-empty", "No version matches that search."));
+    }
+    candidates.forEach((version) => {
+      const row = el("div", "install-row");
+      const mark = el("div", "version-mark small");
+      mark.innerHTML = versionMark(state.loader, version.id);
+      const text = el("div", "install-text");
+      text.append(el("div", "install-name", version.id),
+        el("div", "install-meta", `${version.type === "release" ? "Release" : version.type === "snapshot" ? "Snapshot" : version.type} · ${new Date(version.releaseTime).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}`));
+      const button = el("button", "vghost", "Install");
+      interactive(button, {
+        kind: "secondary",
+        label: `Install ${version.id}`,
+        onActivate: () => {
+          void (async () => {
+            button.textContent = "Installing…";
+            try {
+              const id = await api.createInstance(`${loaderName()} ${version.id}`, version.id, state.loader);
+              state.instances = (await api.instances()) ?? state.instances;
+              selectedId = id;
+              installing = false;
+              installPanel.hidden = true;
+              installButton.textContent = "+  Install New Version";
+              draw();
+            } catch (error) {
+              button.textContent = "Install";
+              const message = error instanceof Error ? error.message : String(error);
+              selectedText.innerHTML = `<span class="versions-selected-label bad">Not installed:</span> ${message}`;
+            }
+          })();
+        },
+      });
+      row.append(mark, text, button);
+      list.append(row);
+    });
+    installPanel.append(list);
+  };
+
+  const draw = () => {
+    const shown = state.instances.filter((instance) => matchesKind(instance) && matchesQuery(instance));
+    count.textContent = `Installed Versions (${state.instances.length})`;
+
+    const total = state.instances.reduce((sum, instance) => sum + (instance.size_bytes ?? 0), 0);
+    const majors = [...new Set(state.instances.map((i) => i.java_major).filter((m): m is number => typeof m === "number"))]
+      .sort((a, b) => a - b);
+    const javaShown = majors.length ? majors.join(", ") : state.java.length
+      ? [...new Set(state.java.map((j) => j.major))].sort((a, b) => a - b).join(", ")
+      : "";
+    storage.textContent = javaShown
+      ? `Minecraft Storage: ${bytesText(total)} / Java ${javaShown}`
+      : `Minecraft Storage: ${bytesText(total)}`;
+
+    grid.innerHTML = "";
+    if (!state.instances.length) {
+      const empty = el("div", "panel-empty versions-empty");
+      empty.append(el("strong", "", "No version installed yet"),
+        el("span", "", "Install one from the button above, and it appears here with its real size on disk."));
+      grid.append(empty);
+    } else if (!shown.length) {
+      grid.append(el("div", "panel-empty versions-empty", "Nothing matches that search or filter."));
+    } else {
+      shown.forEach((instance) => grid.append(cardFor(instance)));
+    }
+    if (installing) paintInstall();
+    paintBottom();
+  };
+
+  ["All", "Releases", "Snapshots", "Modded", "Installed"].forEach((label, index) => {
+    const chip = el("button", "filter-chip" + (index === 0 ? " active" : ""), label);
+    interactive(chip, {
+      kind: "chip",
+      label,
+      onActivate: () => {
+        chips.querySelectorAll(".filter-chip").forEach((node) => node.classList.remove("active"));
+        chip.classList.add("active");
+        kind = label;
+        draw();
+      },
+    });
+    chips.append(chip);
+  });
+
+  search.addEventListener("input", () => {
+    query = search.value.trim().toLowerCase();
+    draw();
+  });
+
+  interactive(installButton, {
+    kind: "primary",
+    label: "Install a new version",
+    onActivate: () => {
+      installing = !installing;
+      installPanel.hidden = !installing;
+      installButton.textContent = installing ? "×  Close" : "+  Install New Version";
+      if (installing) {
+        paintInstall();
+        if (!installPanel.isConnected) panel.before(installPanel);
+      }
+    },
+  });
+
+  interactive(refreshButton, {
+    kind: "secondary",
+    label: "Refresh the installed versions",
+    onActivate: () => {
+      void (async () => {
+        refreshButton.classList.add("busy");
+        if (inTauri()) state.instances = (await api.instances()) ?? state.instances;
+        refreshButton.classList.remove("busy");
+        draw();
+      })();
+    },
+  });
+
+  interactive(check, {
+    kind: "secondary",
+    label: "Check for updates",
+    onActivate: () => {
+      answer.classList.remove("bad");
+      const newest = state.versions.find((v) => v.type === "release");
+      if (!newest) {
+        answer.textContent = "the version list is not loaded yet";
+        answer.classList.add("bad");
+        return;
+      }
+      const behind = state.instances.filter((instance) => instance.version !== newest.id);
+      answer.textContent = behind.length === 0
+        ? `everything is on ${newest.id}`
+        : `${behind.length} of ${state.instances.length} behind ${newest.id}`;
+    },
+  });
+
+  interactive(playSelected, {
+    kind: "primary",
+    label: "Play the selected version",
+    onActivate: () => {
+      const chosen = state.instances.find((instance) => instance.id === selectedId);
+      if (!chosen) return;
+      void launch(chosen, playSelected);
+    },
+  });
+
+  // The folder comes from the launcher itself, so it names the path on this machine and
+  // not a path out of a drawing.
+  void (async () => {
+    const root = await api.instancesRoot();
+    folder.textContent = root ? `Local Folder: ${root}` : "Local Folder: shown in the packaged app";
+    if (!inTauri()) {
+      // The dev server has no Rust process, so nothing can be listed here; say so
+      // instead of drawing an empty manager that looks broken.
+      count.textContent = "Installed Versions (0)";
+      storage.textContent = "Minecraft Storage: not readable in this window";
+    }
+  })();
+
+  draw();
+  main.append(head, bar, chips, panel, bottom);
+  // Dev only: #Versions?install opens the install list for a photograph of it. The
+  // packaged app never takes this path.
+  if (import.meta.env.DEV && location.search.includes("install")) {
+    installing = true;
+    installPanel.hidden = false;
+    installButton.textContent = "×  Close";
+    paintInstall();
+    panel.before(installPanel);
+  }
+  return main;
+}
 
 function servers(): HTMLElement {
   const main = el("main", "page");
@@ -2320,6 +2762,7 @@ function railPanel(): HTMLElement {
 
 function mainFor(screen: Screen): HTMLElement {
   if (screen === "Home") return home();
+  if (screen === "Versions") return versions();
   if (screen === "Mods") return mods();
   if (screen === "Servers") return servers();
   if (screen === "Cosmetics") return cosmetics();

@@ -263,7 +263,7 @@ jobs:
           # working area, so the shot is the whole app and never a neighbouring
           # window bleeding through the DWM frame.
           $screen = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
-          $screens = @("Home", "Mods", "Servers", "Cosmetics", "Settings", "Profile")
+          $screens = @("Home", "Versions", "Mods", "Servers", "Cosmetics", "Settings", "Profile")
 
           foreach ($name in $screens) {
             Get-Process AClient -ErrorAction SilentlyContinue | Stop-Process -Force
