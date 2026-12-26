@@ -270,7 +270,10 @@ jobs:
           # working area, so the shot is the whole app and never a neighbouring
           # window bleeding through the DWM frame.
           $screen = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
-          $screens = @("Home", "Versions", "Mods", "Servers", "Cosmetics", "Settings", "Profile")
+          # Mods/installed is the same screen with the Installed chip chosen: the list of
+          # mods actually in the instance, which is a different answer from Modrinth's
+          # browse list and needs its own frame.
+          $screens = @("Home", "Versions", "Mods", "Mods/installed", "Servers", "Cosmetics", "Settings", "Profile")
 
           foreach ($name in $screens) {
             Get-Process AClient -ErrorAction SilentlyContinue | Stop-Process -Force
@@ -284,7 +287,7 @@ jobs:
             [NativeWindow]::ShowWindow($handle, 3) | Out-Null
             Start-Sleep -Seconds 3
 
-            $file = if ($name -eq "Home") { "$PWD\aclient-window.png" } else { "$PWD\aclient-window-$name.png" }
+            $file = if ($name -eq "Home") { "$PWD\aclient-window.png" } else { "$PWD\aclient-window-$($name -replace '/', '-').png" }
             # The webview can be black for a moment after the window is maximised, so a
             # shot that is nearly one flat colour is retaken rather than shipped.
             for ($attempt = 1; $attempt -le 4; $attempt++) {

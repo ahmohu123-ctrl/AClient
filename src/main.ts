@@ -872,6 +872,15 @@ function mods(): HTMLElement {
   };
   fillBrowse(grid, footer);
 
+  // #Mods/installed opens this screen with the Installed chip already chosen. The
+  // packaged window is what the runner photographs, and the installed list is a
+  // different question from Modrinth's browse list, so it gets its own frame.
+  if (hashView === "installed") {
+    chips.querySelectorAll(".filter-chip").forEach((node) => node.classList.remove("active"));
+    installedChip?.classList.add("active");
+    void showInstalled(grid, footer);
+  }
+
   // A chip is a real question to Modrinth: the list behind it is that query's answer,
   // and when Modrinth cannot be reached the grid says so instead of showing the
   // previous chip's mods as if they were this one's.
@@ -2851,8 +2860,12 @@ function render() {
 
 // The hash picks the screen so each one can be opened, photographed and linked
 // directly: #Mods, #Servers, #Cosmetics, #Settings, #Profile.
+let hashView = "";
 function screenFromHash(): Screen {
-  const name = decodeURIComponent(location.hash.replace(/^#/, ""));
+  // A hash may carry a view after the screen - #Mods/installed - so a screen that
+  // holds two different lists can be opened on either one of them.
+  const [name, view] = decodeURIComponent(location.hash.replace(/^#/, "")).split("/");
+  hashView = (view ?? "").toLowerCase();
   const match = NAV.find(([label]) => label.toLowerCase() === name.toLowerCase());
   return match ? match[0] : "Home";
 }
