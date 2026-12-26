@@ -979,6 +979,16 @@ jobs:
             & $shot "$PWD\aclient-ingame-mods-off.png"
             Write-Host "mods folder after the switch:"
             if (Test-Path $mods) { Get-ChildItem $mods -Name | Write-Host }
+            # The game holds its own jar open, so the switch is written down for the
+            # launcher to perform at the next start. The file is the evidence that the
+            # press was recorded rather than dropped.
+            $pending = Join-Path (Split-Path $mods -Parent) "config\aclient-pending-mods.properties"
+            if (Test-Path $pending) {
+              Write-Host "pending mod switches:"
+              Get-Content $pending | Write-Host
+            } else {
+              Write-Host "no pending switch was written"
+            }
             if (Test-Path $log) { Get-Content $log -Tail 20 | Select-String "AClient" | Write-Host }
             [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
             Start-Sleep -Seconds 3

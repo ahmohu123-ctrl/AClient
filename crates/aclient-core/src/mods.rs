@@ -6,7 +6,7 @@
 //! holds nothing open - applies it a moment before the game starts. That is why a row
 //! says "next launch" rather than pretending the mod is off in the running game.
 
-use crate::{paths, Error, Result};
+use crate::{paths, Result};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
@@ -88,11 +88,6 @@ pub fn describe(changed: &[String]) -> Option<String> {
         return None;
     }
     Some(format!("mods switched before launch: {}", changed.join(", ")))
-}
-
-#[allow(dead_code)]
-fn unused(error: Error) -> Error {
-    error
 }
 
 #[cfg(test)]
