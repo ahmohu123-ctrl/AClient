@@ -2535,3 +2535,46 @@ body { font-size: 12px; }
   color: var(--text-2);
 }
 .acct-card .acct-go { width: 100%; }
+
+/* ---- Mod library ---------------------------------------------------------------- */
+
+/* The page carried the hero drawing behind it, which is the painted slab he rejected.
+   A library is a list, so the page is their flat surface. */
+.page-mods {
+  background-image: none;
+  background: var(--color-page);
+}
+
+/* One primary on the screen: Add Mod. Saving the library as a profile is a secondary
+   action and takes their surface, not the accent. */
+.profile-save {
+  background: var(--surface-2);
+  color: var(--text-1);
+  border-color: transparent;
+}
+.profile-save:hover { background: var(--surface-3); }
+
+/* A selected tab is state, not a button: their selected chip is a surface with the
+   accent on the label, not a filled accent block. */
+.filter-chip.active {
+  background: var(--surface-3);
+  color: var(--color-accent-bright);
+  font-weight: 600;
+}
+.filter-chip { background: transparent; color: var(--text-2); }
+.filter-chip:hover { background: var(--surface-2); color: var(--text-1); }
+
+/* Empty structural strips are not boxes on the page: with no profiles saved and no
+   footer line, neither element exists on screen. */
+.profiles-strip:empty,
+.page-footer:empty,
+.mod-grid:empty { display: none; }
+
+/* The Add Mod button carried the old cyan glow; the accent is the only colour now. */
+.add-mod {
+  box-shadow: 0 8px 22px rgba(43, 75, 255, 0.32);
+  background: var(--color-accent);
+  color: #fff;
+  border-color: transparent;
+}
+.add-mod:hover { background: color-mix(in srgb, var(--color-accent) 87%, #000); }
