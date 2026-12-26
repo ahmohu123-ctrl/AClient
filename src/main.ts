@@ -1204,9 +1204,15 @@ function versions(): HTMLElement {
     if ((instance.loader || "vanilla").toLowerCase() !== "vanilla") {
       row.append(el("span", "vchip modded", "Modded"));
     }
+    // The folder is the instance's identity on disk: the launcher names every instance
+    // of a version the same, so two installs of 26.4.1 read as one duplicated row
+    // until the card says which folder it is. The full id is the tooltip.
+    const folderId = instance.id ? instance.id.slice(0, 8) : "";
     const metaBits = [installedOn(instance.created_at) ? `Installed on: ${installedOn(instance.created_at)}` : "",
-      bytesText(instance.size_bytes ?? 0)].filter(Boolean);
+      bytesText(instance.size_bytes ?? 0),
+      folderId ? `Folder ${folderId}` : ""].filter(Boolean);
     const meta = el("div", "version-meta", metaBits.join("  ·  "));
+    if (instance.id) meta.title = `instances\\${instance.id}`;
     const actions = el("div", "version-actions");
     const play = el("button", "vplay", "▶  PLAY");
     interactive(play, {
