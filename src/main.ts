@@ -484,9 +484,18 @@ function homeCards(): HTMLElement {
   // the picture is the instance's own screenshot (the same artwork the stage uses),
   // and the caption sits on it over a scrim. The one line of real detail under the
   // caption is what the card is actually about.
-  const card = (index: number, caption: string, detail: string, meta: string, open: () => void) => {
+  const card = (index: number, caption: string, detail: string, meta: string, open: () => void, icon?: string) => {
     const node = el("article", `card card-${index + 1}`);
     const text = el("div", "card-text");
+    // A real icon when the card is about a real project: it fills the top of the
+    // surface with something true instead of leaving the middle of the card empty.
+    if (icon) {
+      const art = el("img", "card-icon") as HTMLImageElement;
+      art.src = icon;
+      art.alt = "";
+      art.loading = "lazy";
+      text.append(art);
+    }
     text.append(el("div", "card-caption", caption), el("div", "card-detail", detail), el("div", "card-meta", meta));
     node.append(text);
     node.title = `${caption} · ${meta}`;
@@ -517,7 +526,7 @@ function homeCards(): HTMLElement {
       news ? `${news.title} · ${compact(news.downloads)} downloads` : "Modrinth",
       () => {
         if (news) openOutside(`https://modrinth.com/mod/${news.slug || news.project_id}`);
-      }),
+      }, news?.icon_url),
     card(1, `Patch notes ${state.selectedVersion}`,
       // The date alone fits beside the caption; the sentence it came from did not.
       release ? releasedShort : "Mojang's release manifest is not loaded yet.",

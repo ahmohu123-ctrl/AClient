@@ -2591,3 +2591,13 @@ body { font-size: 12px; }
 
 /* The Java block's count sits at the end of its head, the way their rail heads do. */
 .rail-count { margin-left: auto; font-size: 11px; color: var(--text-2); }
+
+/* The card's project icon: a real mark at the top of the surface, so the card is not a
+   caption over a hole. */
+.card-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  margin-bottom: 10px;
+  object-fit: cover;
+}
