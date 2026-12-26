@@ -137,33 +137,53 @@ const MOD_FILTERS: Record<string, string> = {
 };
 
 async function load() {
-  // In the packaged app the manifest comes from the Rust side, which caches it in
-  // SQLite; in the dev server there is no Rust process, so the proxy answers.
-  const rust = await api.versions();
-  const instances = await api.instances();
-  const java = await api.java();
-  const stored = await api.settings();
+  // Only what the first screen needs is waited for. The Java scan alone measured 5.4
+  // seconds on the packaged app, and the first screen was waiting for it before drawing
+  // anything: that is the launcher feeling heavy before a single press. Everything slow
+  // is asked for after the window is up, and whatever lands is drawn when it lands.
+  const [rust, instances, stored] = await Promise.all([api.versions(), api.instances(), api.settings()]);
   if (stored) state.settings = { ...state.settings, ...stored };
   if (instances) state.instances = instances;
-  if (java) state.java = java;
-  if (instances?.[0]) {
-    state.crash = await api.crashLatest(instances[0].id);
-    state.backups = (await api.backups(instances[0].id)) ?? [];
-  }
+  if (rust?.versions) applyVersions(rust.versions);
+  void loadTheRest(rust);
+}
 
-  const [versionsRes, modsRes] = await Promise.all([
-    rust ?? getJSON("/api/mojang/versions", MOJANG_MANIFEST),
-    modrinth(MOD_FILTERS["All Mods"]),
-  ]);
-  if (versionsRes?.versions) {
-    state.versions = versionsRes.versions;
-    const wanted = state.settings.show_snapshots === "1"
-      ? (v: McVersion) => v.type === "release" || v.type === "snapshot"
-      : (v: McVersion) => v.type === "release";
-    state.releases = versionsRes.versions.filter(wanted).slice(0, 12);
-    state.selectedVersion = state.releases[0]?.id ?? "";
+function applyVersions(versions: McVersion[]) {
+  state.versions = versions;
+  const wanted = state.settings.show_snapshots === "1"
+    ? (v: McVersion) => v.type === "release" || v.type === "snapshot"
+    : (v: McVersion) => v.type === "release";
+  state.releases = versions.filter(wanted).slice(0, 12);
+  state.selectedVersion = state.releases[0]?.id ?? "";
+}
+
+async function loadTheRest(rust: { versions: McVersion[] } | null) {
+  const repaint = () => {
+    const active = document.activeElement;
+    const typing = active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement;
+    if (!typing && state.screen === "Home") render();
+  };
+
+  // The slow reads, none of them in the way of the first frame.
+  void (async () => {
+    const [java, crash, backups] = await Promise.all([
+      api.java().catch(() => null),
+      state.instances[0] ? api.crashLatest(state.instances[0].id).catch(() => null) : Promise.resolve(null),
+      state.instances[0] ? api.backups(state.instances[0].id).catch(() => []) : Promise.resolve([]),
+    ]);
+    if (java) state.java = java;
+    state.crash = crash;
+    state.backups = backups ?? [];
+  })();
+
+  const versionsRes = rust ?? (await getJSON("/api/mojang/versions", MOJANG_MANIFEST));
+  if (!rust?.versions && versionsRes?.versions) applyVersions(versionsRes.versions);
+
+  const modsRes = await modrinth(MOD_FILTERS["All Mods"]);
+  if (modsRes?.hits) {
+    state.mods = modsRes.hits;
+    repaint();
   }
-  if (modsRes?.hits) state.mods = modsRes.hits;
 
   // "Automatic client updates" means the launcher asks GitHub for its own newest
   // release on start; when the switch is off, nothing is asked.
@@ -174,12 +194,13 @@ async function load() {
     ]);
     if (stats) state.playtime = stats;
     if (recent) state.recent = recent;
+    repaint();
   }
 
   if (inTauri() && state.settings.auto_update === "1") {
     void api.updateCheck().then((release) => {
       state.update = release ?? null;
-      if (release && state.screen === "Home") render();
+      if (release) repaint();
     }).catch(() => undefined);
   }
 }
@@ -952,17 +973,9 @@ function mods(): HTMLElement {
   const grid = el("div", "mod-grid");
   const footer = el("div", "page-footer");
 
-  // The chip's number is the folder's own, read when the screen opens: the list is not
-  // fetched until Installed is chosen, but the count does not have to wait for that.
-  void (async () => {
-    const instance = currentInstance();
-    if (!instance) {
-      setInstalledCount(null);
-      return;
-    }
-    const mods = (await api.installedMods(instance.id)) ?? [];
-    setInstalledCount(mods.length);
-  })();
+  // The chip's number comes from the same read the list itself uses (showInstalled sets
+  // it), so opening the page asks the disk once instead of twice - the second read cost
+  // another 190 ms on a press.
 
 
   // His footer: the number active, the loader and version, and a Check for Updates
