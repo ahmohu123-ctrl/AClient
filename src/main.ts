@@ -1687,27 +1687,37 @@ function downloads(): HTMLElement {
       list.append(item);
     });
 
-    const kindsOf = (list: DownloadRow["kind"][]) => rows.filter((row) => list.includes(row.kind));
-    const sumOf = (list: DownloadRow[]) => list.reduce((sum, row) => sum + row.bytes, 0);
-    totals.innerHTML = "";
-    const tiles: [string, DownloadRow["kind"][], string][] = [
-      ["Versions", ["version"], "the game itself"],
-      ["Java", ["java"], "the runtime it starts on"],
-      ["Libraries & assets", ["libraries", "assets"], "shared by every version"],
-      ["Mods", ["mod"], "jars in your instances"],
+    const kindsOf = (wanted: DownloadRow["kind"][]) => rows.filter((row) => wanted.includes(row.kind));
+    const sumOf = (of: DownloadRow[]) => of.reduce((sum, row) => sum + row.bytes, 0);
+    // The space under the list is a storage bar in the proportions really on the disk,
+    // with one line naming each kind. Four tiles could not hold their own names at the
+    // packaged width - they came out "V...", "J...", "L..." - and a cut name is worse
+    // than no tile at all.
+    const shares: [string, DownloadRow["kind"][], string][] = [
+      ["Versions", ["version"], "#35e3f0"],
+      ["Java", ["java"], "#ffcf6b"],
+      ["Libraries & assets", ["libraries", "assets"], "#9fb0c4"],
+      ["Mods", ["mod"], "#b483ff"],
     ];
-    tiles.forEach(([label, list, note]) => {
-      const of = kindsOf(list);
-      const tile = el("div", "download-total");
-      const mark = el("span", "download-mark kind-" + list[0]);
-      mark.innerHTML = `<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="${markFor(list[0])}"/></svg>`;
-      const body = el("div", "download-total-body");
-      body.append(el("span", "download-total-name", label),
-        el("span", "download-total-note", of.length ? note : "nothing yet"));
-      tile.append(mark, body,
-        el("span", "download-total-value", of.length ? `${sizeLabel(sumOf(of))}` : "\u2014"));
-      totals.append(tile);
+    totals.innerHTML = "";
+    const bar = el("div", "download-bar");
+    const legend = el("div", "download-legend");
+    const whole = rows.reduce((sum, row) => sum + row.bytes, 0);
+    shares.forEach(([label, wanted, colour]) => {
+      const bytes = sumOf(kindsOf(wanted));
+      if (!bytes) return;
+      const piece = el("span", "download-bar-piece");
+      piece.style.background = colour;
+      piece.style.flex = `${Math.max(bytes, whole * 0.012)} 1 0`;
+      bar.append(piece);
+      const item = el("span", "download-legend-item");
+      const dot = el("span", "download-legend-dot");
+      dot.style.background = colour;
+      item.append(dot, el("span", "download-legend-name", label),
+        el("span", "download-legend-value", sizeLabel(bytes)));
+      legend.append(item);
     });
+    if (bar.childElementCount) totals.append(bar, legend);
 
     const total = shown.reduce((sum, row) => sum + row.bytes, 0);
     footer.innerHTML = "";
@@ -1717,7 +1727,8 @@ function downloads(): HTMLElement {
       el("span", "", `${sizeLabel(total)} on disk`),
     );
     if (root) {
-      const where = el("span", "download-root", root);
+      const parts = root.split(/[\\/]/).filter(Boolean);
+      const where = el("span", "download-root", parts.length > 1 ? parts.slice(-2).join("\\") : root);
       where.title = root;
       footer.append(el("span", "sep", "•"), where);
     }

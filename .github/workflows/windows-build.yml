@@ -708,9 +708,12 @@ jobs:
           # The pause step turned AClient's title screen off so it could drive the game's
           # own menu; this is the step that photographs AClient's, so it goes back on in
           # the instance the launch will use.
-          $titleInstance = Get-ChildItem "$env:APPDATA\AClient\instances" -Directory -ErrorAction SilentlyContinue |
-                           Sort-Object LastWriteTime -Descending | Select-Object -First 1
-          if ($titleInstance) {
+          # Every instance, not only the newest: the launch asks for the 1.21.11 instance
+          # and the newest folder is not always that one. A run that set only the newest
+          # got the game's own title screen, and the keys meant for AClient's card landed
+          # on the game's Quit Game button.
+          $titleInstances = Get-ChildItem "$env:APPDATA\AClient\instances" -Directory -ErrorAction SilentlyContinue
+          foreach ($titleInstance in $titleInstances) {
             $titleConfig = Join-Path $titleInstance.FullName "config"
             New-Item -ItemType Directory -Force -Path $titleConfig | Out-Null
             Set-Content -Path (Join-Path $titleConfig "aclient-companion.properties") -Value @(
@@ -798,13 +801,30 @@ jobs:
             Move-Item $frame "$PWD\aclient-title-screen-unconfirmed.png" -Force
             Write-Host "The window never drew anything: the frame is named unconfirmed"
           }
-          # The mod library sits four tabs down the title card, and it is photographed
-          # from the title screen the frame above shows.
+          # The mod library sits four tabs down AClient's title card. The game is put in
+          # front first, and the mod's own log line says when the card is up: keys sent
+          # to a window that is not in front land on whatever is, and a run that pressed
+          # Enter blind hit the game's Quit Game button and photographed the launcher.
           if ($bright -ge 12) {
-            for ($i = 0; $i -lt 4; $i++) { [System.Windows.Forms.SendKeys]::SendWait("{TAB}") }
+            [Microsoft.VisualBasic.Interaction]::AppActivate($game.Id) | Out-Null
+            Start-Sleep -Seconds 2
+            for ($i = 0; $i -lt 4; $i++) {
+              [System.Windows.Forms.SendKeys]::SendWait("{TAB}")
+              Start-Sleep -Milliseconds 250
+            }
             [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
-            Start-Sleep -Seconds 3
+            $library = $false
+            for ($i = 0; $i -lt 10; $i++) {
+              Start-Sleep -Seconds 2
+              if ((Test-Path $log) -and ((Get-Content $log -Tail 80) -match "MOD LIBRARY opened with")) {
+                $library = $true
+                break
+              }
+            }
+            Write-Host "Mod library in the log: $library"
+            Start-Sleep -Seconds 1
             & $shot "$PWD\aclient-ingame-mods.png"
+            if (Test-Path $log) { Get-Content $log -Tail 40 | Select-String "AClient|MOD LIBRARY" | Write-Host }
             [System.Windows.Forms.SendKeys]::SendWait("{ESC}")
             Start-Sleep -Seconds 2
           }
