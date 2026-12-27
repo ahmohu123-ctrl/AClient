@@ -1,8 +1,11 @@
 use freya::prelude::*;
+use freya::query::MutationStateData;
 use oneclient_auth::MinecraftAccount;
 
-use crate::components::{Avatar, Button, Icon, IconType, use_microsoft_login};
-use crate::hooks::{try_default_account, use_current_account};
+use crate::components::{Avatar, Button, Icon, IconType, TextInput, use_microsoft_login};
+use crate::hooks::{
+    AddOfflineAccountKeys, try_default_account, use_add_offline_account, use_current_account,
+};
 use crate::i18n::t;
 use crate::routes::Route;
 use crate::theme::{colors, text_size};
@@ -17,9 +20,19 @@ impl Component for OnboardingAccount {
     fn render(&self) -> impl IntoElement {
         let account_query = use_current_account();
         let msa = use_microsoft_login();
+        let add_offline = use_add_offline_account();
 
         let account = try_default_account(&account_query);
         let has_account = account.is_some();
+
+        let mut offline_name = use_state(String::new);
+        let offline_error = match &*add_offline.read().state() {
+            MutationStateData::Settled { res: Err(err), .. } => Some(err.to_string()),
+            MutationStateData::Loading {
+                res: Some(Err(err)),
+            } => Some(err.to_string()),
+            _ => None,
+        };
 
         let content = rect()
             .vertical()
@@ -33,8 +46,23 @@ impl Component for OnboardingAccount {
                 Some(account) => account_preview(account).into_element(),
                 None => {
                     let start = msa.clone();
-                    sign_in_card(msa.pending, msa.error.clone(), move |_| start.start())
-                        .into_element()
+                    let add = add_offline;
+                    let mut name = offline_name;
+                    sign_in_card(
+                        msa.pending,
+                        msa.error.clone(),
+                        offline_name,
+                        offline_error,
+                        move |_| start.start(),
+                        move |_| {
+                            let chosen = name.peek().trim().to_string();
+                            if chosen.is_empty() {
+                                return;
+                            }
+                            add.mutate(AddOfflineAccountKeys { username: chosen });
+                        },
+                    )
+                    .into_element()
                 }
             })
             .into_element();
@@ -97,7 +125,10 @@ fn account_preview(account: &MinecraftAccount) -> impl IntoElement {
 fn sign_in_card(
     pending: bool,
     error: Option<String>,
+    offline_name: State<String>,
+    offline_error: Option<String>,
     on_add: impl FnMut(Event<PressEventData>) + 'static,
+    on_offline: impl FnMut(Event<PressEventData>) + 'static,
 ) -> impl IntoElement {
     rect()
         .vertical()
@@ -133,6 +164,37 @@ fn sign_in_card(
                         .color(colors::danger()),
                 )
                 .into_element()
+        }))
+        .child(
+            label()
+                .text(t("oneclient.onboarding.account.offline_label"))
+                .font_size(text_size(13.))
+                .color(colors::fg_secondary()),
+        )
+        .child(
+            rect()
+                .horizontal()
+                .spacing(8.)
+                .cross_align(Alignment::Center)
+                .child(
+                    rect()
+                        .width(Size::px(200.))
+                        .child(TextInput::new(offline_name).placeholder(t(
+                            "oneclient.onboarding.account.offline_placeholder",
+                        ))),
+                )
+                .child(
+                    Button::new()
+                        .secondary()
+                        .on_press(on_offline)
+                        .text(t("oneclient.onboarding.account.offline_confirm")),
+                ),
+        )
+        .maybe_child(offline_error.map(|message| {
+            label()
+                .text(message)
+                .font_size(text_size(12.))
+                .color(colors::danger())
         }))
         .into_element()
 }

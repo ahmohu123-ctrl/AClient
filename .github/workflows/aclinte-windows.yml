@@ -217,19 +217,23 @@ jobs:
             Shoot ("aclinte-firstrun-0" + $i)
           }
 
-          # The account step waits for a name, so a machine clicking Next stops there. A name
-          # is typed into the field the step puts in the middle of the page, and the walk
-          # continues to the summary and into the launcher.
-          [Win2]::Click($rect.Left + [int]($w * 0.66), $rect.Top + [int]($h * 0.42))
-          Start-Sleep -Milliseconds 500
+          # The account step waits for an account, so a machine clicking Next stops there. The
+          # step offers a name for offline play under the sign-in button: the field sits left of
+          # that row and the button that accepts it sits beside it. After that the walk goes on
+          # through the cluster step and the summary and into the launcher.
+          [Win2]::Click($rect.Left + [int]($w * 0.588), $rect.Top + [int]($h * 0.665))
+          Start-Sleep -Milliseconds 600
           [System.Windows.Forms.SendKeys]::SendWait("Ahmed")
           Start-Sleep -Seconds 1
-          [Win2]::Click($rect.Right - 120, $rect.Bottom - 56)
-          Start-Sleep -Seconds 6
           Shoot "aclinte-firstrun-08"
-          [Win2]::Click($rect.Right - 120, $rect.Bottom - 56)
-          Start-Sleep -Seconds 8
+          [Win2]::Click($rect.Left + [int]($w * 0.700), $rect.Top + [int]($h * 0.665))
+          Start-Sleep -Seconds 5
           Shoot "aclinte-firstrun-09"
+          foreach ($i in 10..13) {
+            [Win2]::Click($rect.Right - 120, $rect.Bottom - 56)
+            Start-Sleep -Seconds 8
+            Shoot ("aclinte-firstrun-" + $i)
+          }
 
           Get-Process -Id $app.Id -ErrorAction SilentlyContinue | Stop-Process -Force
           Start-Sleep -Seconds 3
@@ -418,8 +422,13 @@ jobs:
           $installer = Get-ChildItem target\release -Recurse -Include *setup.exe | Select-Object -First 1
           if (-not $installer) { throw "no installer was built" }
           $version = (Select-String -Path packages\oneclient_app\Cargo.toml -Pattern '^version = "(.+)"' | Select-Object -First 1).Matches.Groups[1].Value
-          Write-Host "publishing $version from $($installer.FullName)"
-          gh release create "v$version" $installer.FullName --title "AClinte $version" --notes @"
+          # cargo-packager names the file after the crate, so the download would arrive as
+          # oneclient_app_... . The name on the file is the first thing a player sees, so the
+          # file is renamed to the product name before it is published.
+          $published = Join-Path $installer.Directory "AClinte_${version}_x64-setup.exe"
+          Move-Item -Force $installer.FullName $published
+          Write-Host "publishing $version from $published"
+          gh release create "v$version" $published --title "AClinte $version" --notes @"
           AClinte $version, built from $env:GITHUB_SHA.
 
           This is the first build that installs on a normal Windows machine. It sets itself up,
