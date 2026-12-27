@@ -20,7 +20,7 @@ use crate::components::{
 use crate::hooks::{
     ClusterAction, available_bundles, java_runtimes, load_is_shared, load_setting_files,
     load_sync_left_out, loader_versions, mutation_is_running, query_error, settled_or_loading,
-    try_game_profile, use_available_bundles, use_cloud_sync, use_cluster_mutation, use_clusters,
+    try_game_profile, use_available_bundles, use_cluster_mutation, use_clusters,
     use_dispatch, use_game_profile, use_game_snapshot, use_graphics_backend, use_has_game_options,
     use_installs_snapshot, use_is_migration_source, use_java_runtimes, use_launcher,
     use_loader_versions, use_migratable_routes, use_release_migration_checking,
@@ -258,13 +258,6 @@ impl Component for ClusterSettings {
                     .child(section_header(t(
                         "oneclient.cluster.settings.section.sharing",
                     )))
-                    .child(
-                        CloudSyncRow {
-                            cluster_id,
-                            name: cluster.name.clone(),
-                        }
-                        .into_element(),
-                    )
                     .child(
                         ExportRow {
                             cluster_id,
@@ -1810,146 +1803,6 @@ impl Component for LoaderRow {
             control,
         )
         .into_element()
-    }
-}
-
-#[derive(PartialEq)]
-struct CloudSyncRow {
-    cluster_id: i64,
-    name: String,
-}
-
-impl Component for CloudSyncRow {
-    fn render(&self) -> impl IntoElement {
-        let cluster_id = self.cluster_id;
-        let name = self.name.clone();
-        let dispatch = use_dispatch();
-        let cloud = use_cloud_sync();
-        let status = cloud.statuses.get(&cluster_id).cloned();
-        let mut choosing = use_state(|| false);
-
-        if !cloud.signed_in {
-            return settings_row_disabled(
-                IconType::DownloadCloud02,
-                t("oneclient.cluster.settings.cloud_sync.title"),
-                t("oneclient.cluster.settings.cloud_sync.signed_out"),
-                toggle_controlled(false, (|()| {}).into()),
-            )
-            .into_element();
-        }
-
-        let on = status.is_some();
-        let service_off = cloud.service_off;
-        let busy = matches!(status, Some(SyncStatus::Syncing));
-        let description = match &status {
-            _ if service_off => t("oneclient.cluster.settings.cloud_sync.unavailable").to_string(),
-            None => t("oneclient.cluster.settings.cloud_sync.off").to_string(),
-            Some(SyncStatus::Synced) => {
-                t("oneclient.cluster.settings.cloud_sync.synced").to_string()
-            }
-            Some(SyncStatus::Pending) => {
-                t("oneclient.cluster.settings.cloud_sync.pending").to_string()
-            }
-            Some(SyncStatus::Syncing) => {
-                t("oneclient.cluster.settings.cloud_sync.syncing").to_string()
-            }
-            Some(SyncStatus::Conflict { .. }) => {
-                t("oneclient.cluster.settings.cloud_sync.conflict").to_string()
-            }
-            Some(SyncStatus::Error { message }) => {
-                tf("oneclient.cluster.settings.cloud_sync.error", &[message])
-            }
-        };
-
-        let toggle = {
-            let dispatch = dispatch.clone();
-            toggle_controlled(
-                on,
-                (move |()| {
-                    if !busy {
-                        dispatch.set_cloud_sync(cluster_id, !on);
-                    }
-                })
-                .into(),
-            )
-            .disabled(service_off)
-        };
-
-        let action = match &status {
-            _ if service_off => None,
-            Some(SyncStatus::Conflict { .. }) => {
-                let dispatch = dispatch.clone();
-                Some(
-                    Button::new()
-                        .small()
-                        .secondary()
-                        .on_press(move |_| {
-                            dispatch.resolve_cloud_conflict(cluster_id, name.clone())
-                        })
-                        .text(t("oneclient.cluster.settings.cloud_sync.resolve"))
-                        .into_element(),
-                )
-            }
-            Some(SyncStatus::Error { .. }) => {
-                let dispatch = dispatch.clone();
-                Some(
-                    Button::new()
-                        .small()
-                        .secondary()
-                        .on_press(move |_| dispatch.sync_cluster_now(cluster_id))
-                        .text(t("oneclient.common.retry"))
-                        .into_element(),
-                )
-            }
-            _ => None,
-        };
-
-        let files = (on && !busy).then(|| {
-            Button::new()
-                .small()
-                .ghost()
-                .on_press(move |_| choosing.set(true))
-                .text(t("oneclient.cluster.settings.cloud_sync.files"))
-                .into_element()
-        });
-
-        let trailing = rect()
-            .horizontal()
-            .cross_align(Alignment::Center)
-            .spacing(10.)
-            .maybe_child(files)
-            .maybe_child(action)
-            .child(toggle);
-
-        let row = if service_off {
-            settings_row_disabled(
-                IconType::DownloadCloud02,
-                t("oneclient.cluster.settings.cloud_sync.title"),
-                description,
-                trailing,
-            )
-            .into_element()
-        } else {
-            settings_row(
-                IconType::DownloadCloud02,
-                t("oneclient.cluster.settings.cloud_sync.title"),
-                description,
-                trailing,
-            )
-            .into_element()
-        };
-
-        rect()
-            .width(Size::fill())
-            .child(row)
-            .maybe_child(choosing.read().then(|| {
-                SyncFilesModal {
-                    cluster_id,
-                    on_close: (move |()| choosing.set(false)).into(),
-                }
-                .into_element()
-            }))
-            .into_element()
     }
 }
 
