@@ -220,7 +220,14 @@ pub(crate) fn onboarding_page(
 }
 
 pub(crate) fn onboarding_illustration(icon: IconType) -> impl IntoElement {
-    Icon::new(icon).size(240.).color(colors::fg_strong())
+    // The artwork is a square picture with its own background. Rounded corners and a hairline
+    // border make it a picture the page means to show, instead of a lighter square sitting on
+    // the background.
+    rect()
+        .corner_radius(rounded(20.))
+        .overflow(Overflow::Clip)
+        .border(border_all_color(1., colors::component_border()))
+        .child(Icon::new(icon).size(240.).color(colors::fg_strong()))
 }
 
 pub(crate) fn onboarding_nav(

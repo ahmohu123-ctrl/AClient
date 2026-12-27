@@ -2,13 +2,13 @@ use freya::prelude::*;
 use freya::query::MutationStateData;
 use oneclient_auth::MinecraftAccount;
 
-use crate::components::{Avatar, Button, Icon, IconType, TextInput, use_microsoft_login};
+use crate::components::{Button, Icon, IconType, TextInput, use_microsoft_login};
 use crate::hooks::{
     AddOfflineAccountKeys, try_default_account, use_add_offline_account, use_current_account,
 };
 use crate::i18n::t;
 use crate::routes::Route;
-use crate::theme::{colors, text_size};
+use crate::theme::{colors, rounded, text_size};
 use crate::view::onboarding::{
     onboarding_illustration, onboarding_nav, onboarding_page, step_heading,
 };
@@ -71,8 +71,8 @@ impl Component for OnboardingAccount {
             onboarding_illustration(IconType::IconLogo),
             content,
             onboarding_nav(
-                Some(Route::OnboardingLanguage {}),
-                Route::OnboardingBundlePicker {},
+                Some(Route::OnboardingMigration {}),
+                Route::OnboardingSummary {},
                 has_account,
             ),
         );
@@ -86,6 +86,21 @@ impl Component for OnboardingAccount {
 }
 
 fn account_preview(account: &MinecraftAccount) -> impl IntoElement {
+    // The card says what the account is in words a player reads. An offline account has no
+    // skin to show, so its first letter stands in for a picture; the identifier behind it is
+    // for the settings screen and the log, not for here.
+    let initial = account
+        .username
+        .chars()
+        .next()
+        .map(|c| c.to_uppercase().to_string())
+        .unwrap_or_default();
+    let kind = if account.is_microsoft() {
+        t("oneclient.onboarding.account.microsoft")
+    } else {
+        t("oneclient.onboarding.account.offline")
+    };
+
     rect()
         .horizontal()
         .width(Size::fill())
@@ -96,9 +111,19 @@ fn account_preview(account: &MinecraftAccount) -> impl IntoElement {
                 .spacing(12.)
                 .cross_align(Alignment::Center)
                 .child(
-                    Avatar::new(account.id.to_string())
+                    rect()
                         .width(Size::px(48.))
-                        .height(Size::px(48.)),
+                        .height(Size::px(48.))
+                        .center()
+                        .corner_radius(rounded(24.))
+                        .background(colors::page_elevated())
+                        .child(
+                            label()
+                                .text(initial)
+                                .font_size(text_size(20.))
+                                .font_weight(FontWeight::SEMI_BOLD)
+                                .color(colors::fg_primary()),
+                        ),
                 )
                 .child(
                     rect()
@@ -113,7 +138,7 @@ fn account_preview(account: &MinecraftAccount) -> impl IntoElement {
                         )
                         .child(
                             label()
-                                .text(account.id.to_string())
+                                .text(kind)
                                 .font_size(text_size(12.))
                                 .color(colors::fg_secondary()),
                         ),

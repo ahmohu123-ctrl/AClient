@@ -32,7 +32,7 @@ pub(super) fn summary_view(
     let SummaryView {
         items,
         selected,
-        language,
+        language: _language,
         theme,
         reduce_motion,
         parallax,
@@ -63,24 +63,21 @@ pub(super) fn summary_view(
         .collect();
 
     let migration_section: Element = match migration {
-        Some((source, folder, target)) => {
-            let mut rows = vec![
-                summary_line(t("oneclient.onboarding.summary.migration.from"), &source),
-                summary_line(t("oneclient.onboarding.summary.migration.files"), &folder),
-            ];
-            if !target.is_empty() {
-                rows.push(summary_line(
+        Some((_source, _folder, _target)) => summary_section(
+            t("oneclient.onboarding.summary.migration.title"),
+            None,
+            vec![
+                summary_line(
+                    t("oneclient.onboarding.summary.migration.from"),
+                    t("oneclient.onboarding.summary.migration.from.value"),
+                ),
+                summary_line(
                     t("oneclient.onboarding.summary.migration.destination"),
-                    &target,
-                ));
-            }
-            summary_section(
-                t("oneclient.onboarding.summary.migration.title"),
-                None,
-                rows,
-            )
-            .into_element()
-        }
+                    t("oneclient.onboarding.summary.migration.destination.value"),
+                ),
+            ],
+        )
+        .into_element(),
         None => rect().into_element(),
     };
 
@@ -104,41 +101,12 @@ pub(super) fn summary_view(
                 .child(summary_section(
                     t("oneclient.onboarding.summary.general.title"),
                     None,
-                    vec![
-                        summary_line(t("oneclient.onboarding.summary.general.language"), language),
-                        summary_line(
-                            t("oneclient.onboarding.summary.general.account"),
-                            &account_name,
-                        ),
-                    ],
+                    vec![summary_line(
+                        t("oneclient.onboarding.summary.general.account"),
+                        &account_name,
+                    )],
                 ))
                 .child(migration_section)
-                .child(summary_section(
-                    t("oneclient.onboarding.summary.accessibility.title"),
-                    None,
-                    vec![
-                        summary_line(
-                            t("oneclient.onboarding.summary.accessibility.theme"),
-                            &theme,
-                        ),
-                        summary_line(
-                            t("oneclient.onboarding.summary.accessibility.animations"),
-                            if reduce_motion {
-                                t("oneclient.common.off")
-                            } else {
-                                t("oneclient.common.on")
-                            },
-                        ),
-                        summary_line(
-                            t("oneclient.onboarding.summary.accessibility.parallax"),
-                            if parallax {
-                                t("oneclient.common.on")
-                            } else {
-                                t("oneclient.common.off")
-                            },
-                        ),
-                    ],
-                ))
                 .child(summary_section(
                     t("oneclient.onboarding.summary.packages.title"),
                     Some(t("oneclient.onboarding.summary.packages.note")),
@@ -205,7 +173,7 @@ pub(super) fn summary_view(
                         .width(Size::px(128.))
                         .enabled(!finishing)
                         .on_press(move |_| {
-                            let _ = RouterContext::get().replace(Route::OnboardingPreferences {});
+                            let _ = RouterContext::get().replace(Route::OnboardingAccount {});
                         })
                         .text(t("oneclient.common.back"))
                         .into_element()

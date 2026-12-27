@@ -16,7 +16,11 @@ pub fn default_selection(
 
     for cb in items {
         for archive in &cb.archives {
-            if !is_default_bundle(archive) && !category_opted_in(archive, opted_in_categories) {
+            // The first run installs the performance set and nothing else: the player has
+            // never played anything here and cannot judge a mod list. Everything else in the
+            // catalogue stays where it is, off, for anyone who goes looking for it.
+            let performance = archive.manifest.category.trim().eq_ignore_ascii_case("performance");
+            if !performance && !category_opted_in(archive, opted_in_categories) {
                 continue;
             }
             for file in &archive.manifest.files {
