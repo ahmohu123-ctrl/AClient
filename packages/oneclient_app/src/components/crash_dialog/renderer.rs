@@ -79,6 +79,12 @@ impl RendererOffer {
         )
     }
 
+    fn targets(&self) -> &[RendererTarget] {
+        match self {
+            Self::TurnOff(targets) | Self::TurnOn(targets) => targets,
+        }
+    }
+
     pub(super) fn height(&self) -> f32 {
         CARD_PADDING * 2.
             + KIND_LABEL_H
@@ -124,19 +130,28 @@ pub(super) fn use_renderer_offer(crash: &GameCrash) -> Option<RendererOffer> {
         }
     }
 
-    if targets.is_empty() {
-        return None;
-    }
-
     if renderer_installed {
-        return mentions_renderer(crash).then_some(RendererOffer::TurnOff(targets));
+        if targets.is_empty() || !mentions_renderer(crash) {
+            return None;
+        }
+        return Some(RendererOffer::TurnOff(targets));
     }
 
-    settings
+    // The way back needs no catalogue: the jars we switched off are recorded, and that is
+    // exactly what has to go back on.
+    let recorded: Vec<RendererTarget> = settings
         .settings
-        .renderer_off_clusters
-        .contains(&cluster_id)
-        .then_some(RendererOffer::TurnOn(targets))
+        .renderer_off
+        .iter()
+        .filter(|jar| jar.cluster_id == cluster_id)
+        .map(|jar| RendererTarget {
+            bundle_name: jar.bundle_name.clone(),
+            package_id: jar.package_id.clone(),
+            manifest_default: jar.manifest_default,
+        })
+        .collect();
+
+    (!recorded.is_empty()).then_some(RendererOffer::TurnOn(recorded))
 }
 
 /// Whether the crash is about the render path. The mod list is the reliable half: a
@@ -203,6 +218,17 @@ impl Component for RendererCard {
         let cluster_id = self.cluster_id;
         let action = self.offer.action(cluster_id);
         let turning_off = matches!(self.offer, RendererOffer::TurnOff(_));
+        let switched: Vec<oneclient_core::settings::RendererOffJar> = self
+            .offer
+            .targets()
+            .iter()
+            .map(|target| oneclient_core::settings::RendererOffJar {
+                cluster_id,
+                bundle_name: target.bundle_name.clone(),
+                package_id: target.package_id.clone(),
+                manifest_default: target.manifest_default,
+            })
+            .collect();
 
         card()
             .spacing(CARD_SPACING)
@@ -223,12 +249,20 @@ impl Component for RendererCard {
                     .small()
                     .on_press(move |_| {
                         mutation.mutate(action.clone());
-                        // The overrides carry the state; this is only the memory that it was
-                        // our switch, so the other direction is offered on a later crash.
-                        dispatch.edit_settings(|settings| {
-                            settings.renderer_off_clusters.retain(|id| *id != cluster_id);
+                        // The overrides carry the state. This is only the memory of what we
+                        // switched off and on which driver, so both the crash dialog and the
+                        // settings row can offer it back after a driver update.
+                        let jars = switched.clone();
+                        let driver = oneclient_core::gpu::detect_cached().driver;
+                        dispatch.edit_settings(move |settings| {
+                            settings
+                                .renderer_off
+                                .retain(|jar| jar.cluster_id != cluster_id);
                             if turning_off {
-                                settings.renderer_off_clusters.push(cluster_id);
+                                settings.renderer_off.extend(jars);
+                                settings.renderer_off_driver = driver;
+                            } else if settings.renderer_off.is_empty() {
+                                settings.renderer_off_driver = None;
                             }
                         });
                     })

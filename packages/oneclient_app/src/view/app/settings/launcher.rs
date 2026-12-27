@@ -12,9 +12,9 @@ use crate::components::{
     Button, Dropdown, Icon, IconType, OverlayPopup, onedrive_warning, open_folder_button, toggle,
 };
 use crate::hooks::{
-    Actions, DiscardLeftoversKeys, mutation_error, mutation_is_running, try_leftovers,
-    use_cloud_sync, use_discard_leftovers, use_dispatch, use_launcher, use_leftovers,
-    use_settings_snapshot,
+    Actions, ClusterAction, DiscardLeftoversKeys, mutation_error, mutation_is_running,
+    try_leftovers, use_cloud_sync, use_cluster_mutation, use_discard_leftovers, use_dispatch,
+    use_launcher, use_leftovers, use_settings_snapshot,
 };
 use crate::i18n::{t, tf};
 use crate::layout::{SearchItem, replace_route};
@@ -227,6 +227,10 @@ impl Component for SettingsLauncher {
 fn graphics_row() -> Element {
     let mut graphics = use_state(oneclient_core::gpu::detect_cached);
     let current = graphics.read().clone();
+    let settings = use_settings_snapshot();
+    let dispatch = use_dispatch();
+    let mutation = use_cluster_mutation();
+
     let card = current
         .adapter
         .clone()
@@ -236,16 +240,58 @@ fn graphics_row() -> Element {
     } else {
         t("oneclient.settings.launcher.graphics.safe")
     };
+
+    // The renderer we switched off in the crash dialog is only worth mentioning again when
+    // the driver underneath it has changed and the new one would run it. One line in a row
+    // that already exists, and it goes as soon as the jars are back on.
+    let switched_off = !settings.settings.renderer_off.is_empty();
+    let driver_changed =
+        settings.settings.renderer_off_driver.as_deref() != current.driver.as_deref();
+    let offer_back = switched_off && driver_changed && current.renderer.allows_renderer_mods();
+
+    if !offer_back {
+        return settings_row(
+            IconType::Cube01,
+            t("oneclient.settings.launcher.graphics.title"),
+            format!("{card} - {set}"),
+            Button::new()
+                .small()
+                .on_press(move |_| {
+                    graphics.set(oneclient_core::gpu::refresh());
+                })
+                .text(t("oneclient.settings.launcher.graphics.check")),
+        )
+        .into_element();
+    }
+
+    let jars = settings.settings.renderer_off.clone();
     settings_row(
         IconType::Cube01,
         t("oneclient.settings.launcher.graphics.title"),
-        format!("{card} - {set}"),
+        format!(
+            "{card} - {}",
+            t("oneclient.settings.launcher.graphics.driver_now")
+        ),
         Button::new()
             .small()
             .on_press(move |_| {
-                graphics.set(oneclient_core::gpu::refresh());
+                mutation.mutate(ClusterAction::Batch(
+                    jars.iter()
+                        .map(|jar| ClusterAction::SetBundlePackageEnabled {
+                            cluster_id: jar.cluster_id,
+                            bundle_name: jar.bundle_name.clone(),
+                            package_id: jar.package_id.clone(),
+                            enabled: true,
+                            manifest_default: jar.manifest_default,
+                        })
+                        .collect(),
+                ));
+                dispatch.edit_settings(|settings| {
+                    settings.renderer_off.clear();
+                    settings.renderer_off_driver = None;
+                });
             })
-            .text(t("oneclient.settings.launcher.graphics.check")),
+            .text(t("oneclient.settings.launcher.graphics.turn_back")),
     )
     .into_element()
 }

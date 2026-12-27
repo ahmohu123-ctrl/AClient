@@ -59,6 +59,16 @@ const PRE_V3_MIN_DEFAULT_MEM_MAX: u32 = 2048;
 /// whole session. The full log is always on disk either way
 pub const DEFAULT_LIVE_LOG_LINES: usize = 20_000;
 
+/// One jar the crash assistant switched off, named the way the bundle override table
+/// names it. Kept only so the launcher can put it back without asking the catalogue.
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq)]
+pub struct RendererOffJar {
+    pub cluster_id: i64,
+    pub bundle_name: String,
+    pub package_id: String,
+    pub manifest_default: bool,
+}
+
 #[derive(Debug, Serialize, Deserialize, Clone)]
 #[serde(default)]
 pub struct LauncherSettings {
@@ -101,10 +111,13 @@ pub struct LauncherSettings {
     pub custom_meta_url_base: Option<String>,
     pub custom_plus_endpoint: Option<String>,
     pub nightly_bundles: bool,
-    /// Clusters where the fast renderer was turned off from the crash assistant.
-    /// It is only so the assistant can offer it back: the state itself lives in the
-    /// bundle overrides, this is the memory that we were the ones who turned it off.
-    pub renderer_off_clusters: Vec<i64>,
+    /// The jars the crash assistant switched off, so it can offer them back later.
+    /// The state itself lives in the bundle overrides; this is only the memory of what
+    /// we turned off, for which cluster, and which driver version was in place then.
+    pub renderer_off: Vec<RendererOffJar>,
+    /// The driver version that was installed when we turned the renderer off. A later
+    /// start that reads a different one has something new to say about it.
+    pub renderer_off_driver: Option<String>,
     pub cloud_sync: Option<bool>,
     pub data_dir: Option<PathBuf>,
     pub previous_data_dir: Option<PathBuf>,
@@ -192,7 +205,8 @@ impl Default for LauncherSettings {
             custom_meta_url_base: None,
             custom_plus_endpoint: None,
             nightly_bundles: false,
-            renderer_off_clusters: Vec::new(),
+            renderer_off: Vec::new(),
+            renderer_off_driver: None,
             cloud_sync: None,
             data_dir: None,
             previous_data_dir: None,
