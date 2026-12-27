@@ -82,6 +82,25 @@ they are a button that opens nothing.
   application, so a player would show somebody else's app on their profile. Off by default,
   and it stays a switch for when AClinte has its own.
 
+
+## The list, as it stands: everything that still leaves our project
+
+What it is | Where it goes | What happens without it | Decision
+---|---|---|---
+Version metadata (the list the Versions screen and the version picker read) | `meta.polyfrost.org` | Installing and launching still work; the curated list and its art do not | Keep for now, replace with our own copy of Mojang's list when there is time
+News, warning list, chat metadata | `data-v2.polyfrost.org` | Nothing breaks; those extras are empty | Replace or drop later
+Bundles (SkyBlock and the rest) | `data-v2.polyfrost.org` | Nothing: the first run no longer uses them, and New instance does not need them | Candidate for removal
+Community translations | `translations.r2.polyfrost.org` | English is bundled and unaffected; other locales stop updating | Bundle the ones we ship, when we ship them
+Share a cluster / cloud clusters | their instances API and `polyfrost.org/share` | The upload fails and the link resolves on their site | Remove, recommended
+Plus cosmetics (the Wardrobe section) | `plus.polyfrost.org` | Empty section | Wardrobe is out of the nav already; the section goes with it
+Crash remedy data | `github.com/Polyfrost/CrashData` | The crash assistant still explains the crash, without the known-fix list | Public data; mirror it when the crash assistant gets its own pass
+Discord presence | their Discord application | Nothing: it is off by default now | Ours when AClinte has its own application
+Service status indicator | `status.polyfrost.org` | Nothing: it watches a service of theirs | Remove in the next pass
+Terms and privacy | were theirs, now bundled | - | Done, ours
+Sentry crash reporting | was their project | - | Done, off unless a build sets its own
+Changelog and updater | were a repository that does not exist | - | Done: ours, updater off until we sign a release
+Help, report, crash dialog links | were their Discord and their tracker | - | Done: ours
+
 ## Still to walk
 Home, Clusters, Cluster (each tab), Browser, Settings (each section), Stats, Wardrobe,
 Chat, Console. For each: every control, what it does now, and what it should do.
