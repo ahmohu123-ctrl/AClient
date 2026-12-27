@@ -207,7 +207,9 @@ jobs:
 
           # The wizard left a half-set-up profile behind; it is cleared so the launch proof and
           # the screens start from the same clean machine the wizard did.
-          foreach ($dir in @("$env:LOCALAPPDATA\AClinte\AClinte", "$env:LOCALAPPDATA\Polyfrost\AClinte")) {
+          # Roaming is where the launcher keeps its settings; Local is where older builds did.
+          foreach ($dir in @("$env:APPDATA\AClinte\AClinte", "$env:APPDATA\Polyfrost\AClinte",
+                             "$env:LOCALAPPDATA\AClinte\AClinte", "$env:LOCALAPPDATA\Polyfrost\AClinte")) {
             if (Test-Path $dir) { Remove-Item -Recurse -Force $dir; Write-Host "cleared $dir" }
           }
 
