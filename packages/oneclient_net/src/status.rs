@@ -8,7 +8,6 @@ use crate::service::RequestClient;
 
 const CONNECTIVITY_URL: &str = "https://cp.cloudflare.com/generate_204";
 const MC_AUTH_URL: &str = "https://api.minecraftservices.com/";
-const POLYFROST_STATUS_URL: &str = "https://status.polyfrost.org/index.json";
 
 const PROBE_TIMEOUT: Duration = Duration::from_secs(8);
 
@@ -16,7 +15,6 @@ const PROBE_TIMEOUT: Duration = Duration::from_secs(8);
 pub struct ServiceStatus {
     pub online: bool,
     pub mc_auth_up: bool,
-    pub polyfrost_up: bool,
 }
 
 impl Default for ServiceStatus {
@@ -24,7 +22,6 @@ impl Default for ServiceStatus {
         Self {
             online: true,
             mc_auth_up: true,
-            polyfrost_up: true,
         }
     }
 }
@@ -120,40 +117,17 @@ async fn reachable(client: &reqwest::Client, url: &str) -> bool {
 pub async fn check_service_status(requester: &RequestClient) -> ServiceStatus {
     let client = requester.http();
 
-    let (connectivity_up, mc_auth_up, polyfrost) = tokio::join!(
+    // Only the two things that decide whether a player can play are watched: whether the
+    // internet is there, and whether Minecraft's own sign-in is answering. The status page
+    // of the project this was forked from says nothing about our product.
+    let (connectivity_up, mc_auth_up) = tokio::join!(
         reachable(client, CONNECTIVITY_URL),
         reachable(client, MC_AUTH_URL),
-        polyfrost_status(client),
     );
 
-    let online = connectivity_up || mc_auth_up || polyfrost.is_some();
-
     ServiceStatus {
-        online,
+        online: connectivity_up || mc_auth_up,
         mc_auth_up,
-        polyfrost_up: polyfrost.unwrap_or(false),
     }
 }
 
-async fn polyfrost_status(client: &reqwest::Client) -> Option<bool> {
-    let resp = client
-        .get(POLYFROST_STATUS_URL)
-        .timeout(PROBE_TIMEOUT)
-        .send()
-        .await
-        .ok()?;
-
-    Some(
-        resp.json::<serde_json::Value>()
-            .await
-            .ok()
-            .and_then(|json| {
-                json.get("data")?
-                    .get("attributes")?
-                    .get("aggregate_state")?
-                    .as_str()
-                    .map(|s| s == "operational")
-            })
-            .unwrap_or(true),
-    )
-}

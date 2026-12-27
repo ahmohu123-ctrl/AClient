@@ -1053,7 +1053,6 @@ const STATUS_PRESETS: [(&str, IconType, ServiceStatus); 4] = [
         ServiceStatus {
             online: false,
             mc_auth_up: false,
-            polyfrost_up: false,
         },
     ),
     (
@@ -1062,7 +1061,6 @@ const STATUS_PRESETS: [(&str, IconType, ServiceStatus); 4] = [
         ServiceStatus {
             online: true,
             mc_auth_up: false,
-            polyfrost_up: true,
         },
     ),
     (
@@ -1071,7 +1069,6 @@ const STATUS_PRESETS: [(&str, IconType, ServiceStatus); 4] = [
         ServiceStatus {
             online: true,
             mc_auth_up: true,
-            polyfrost_up: false,
         },
     ),
     (
@@ -1080,7 +1077,6 @@ const STATUS_PRESETS: [(&str, IconType, ServiceStatus); 4] = [
         ServiceStatus {
             online: true,
             mc_auth_up: false,
-            polyfrost_up: false,
         },
     ),
 ];

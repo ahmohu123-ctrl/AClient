@@ -24,7 +24,6 @@ enum Issue {
     NoInternet,
     SignedOut,
     McAuthDown,
-    PolyfrostDown,
 }
 
 /// What the bar reacts to the network probe plus whether the active account
@@ -42,7 +41,6 @@ impl Issue {
             Self::NoInternet => !s.online,
             Self::SignedOut => c.signed_out_as.is_some(),
             Self::McAuthDown => s.online && !s.mc_auth_up,
-            Self::PolyfrostDown => s.online && !s.polyfrost_up,
         }
     }
 
@@ -54,7 +52,6 @@ impl Issue {
                 None => t("oneclient.components.status_bar.signed_out_unknown").to_string(),
             },
             Self::McAuthDown => t("oneclient.components.status_bar.mc_auth_down").to_string(),
-            Self::PolyfrostDown => t("oneclient.components.status_bar.polyfrost_down").to_string(),
         }
     }
 
@@ -63,14 +60,13 @@ impl Issue {
             Self::NoInternet => IconType::Globe01,
             Self::SignedOut => IconType::Users01,
             Self::McAuthDown => IconType::AlertTriangle,
-            Self::PolyfrostDown => IconType::AlertCircle,
         }
     }
 
     fn background(self) -> Color {
         match self {
             Self::NoInternet | Self::SignedOut => colors::danger(),
-            Self::McAuthDown | Self::PolyfrostDown => AMBER,
+            Self::McAuthDown => AMBER,
         }
     }
 
@@ -89,7 +85,6 @@ fn active_issues(c: &Conditions) -> Vec<Issue> {
         Issue::NoInternet,
         Issue::SignedOut,
         Issue::McAuthDown,
-        Issue::PolyfrostDown,
     ]
     .into_iter()
     .filter(|i| i.is_active(c))
