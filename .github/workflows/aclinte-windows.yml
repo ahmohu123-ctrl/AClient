@@ -112,6 +112,44 @@ jobs:
           if (-not (Test-Path out\AClinte.exe)) { Get-ChildItem target\release\*.exe | Select-Object Name,Length }
           Get-ChildItem out | Format-Table Name,Length
 
+      # The promise is one button into a running game, so the launch path is exercised for
+      # real here: an offline account, a real Minecraft version, a real install and launch.
+      # It is allowed to fail so the screens are still photographed, and every word of it
+      # is kept in out\launch-proof.log so a failure can be read instead of guessed at.
+      - name: Prove the launch path
+        shell: pwsh
+        continue-on-error: true
+        timeout-minutes: 30
+        run: |
+          $log = Join-Path $PWD "out\launch-proof.log"
+          function Say($text) { $text | Tee-Object -FilePath $log -Append }
+          $cli = Resolve-Path out\aclinte-cli.exe
+
+          Say "== offline account"
+          Say ((& $cli account login --offline Ahmed 2>&1) -join "`n")
+          Say "exit: $LASTEXITCODE"
+          Say ((& $cli account list 2>&1) -join "`n")
+
+          Say "== clusters before"
+          Say ((& $cli clusters list 2>&1) -join "`n")
+
+          Say "== create a real cluster and download the game"
+          Say ((& $cli clusters create Play --version 1.21.5 --loader fabric --install 2>&1) -join "`n")
+          Say "exit: $LASTEXITCODE"
+
+          Say "== launch"
+          Say ((& $cli clusters launch --last --detach 2>&1) -join "`n")
+          Say "exit: $LASTEXITCODE"
+
+          Start-Sleep -Seconds 25
+          Say "== running games"
+          Say ((& $cli ps 2>&1) -join "`n")
+
+          Say "== logs"
+          Say ((& $cli cluster Play logs 2>&1 | Select-Object -Last 60) -join "`n")
+
+          & $cli clusters stop --all 2>&1 | Out-Null
+
       # The picture has to be of the real app, so the app is started here and the screen
       # is captured, not drawn anywhere else. First run shows the setup wizard, which is
       # what a player sees first, so that is the honest first frame.
