@@ -103,9 +103,14 @@ pub fn set_performance_selected(
     archive: &BundleArchive,
     selected: &mut HashSet<String>,
 ) {
-    for file in archive.manifest.files.iter().filter(|f| {
-        is_default_file(f) && is_performance_project(&f.kind.package_id())
-    }) {
+    // A jar on our list goes in even when the catalogue hides it: a required library is
+    // shipped hidden, and a game missing one does not start.
+    for file in archive
+        .manifest
+        .files
+        .iter()
+        .filter(|f| f.enabled && is_performance_project(&f.kind.package_id()))
+    {
         selected.insert(pkg_key(cluster_id, &archive.manifest.name, &file.kind.package_id()));
     }
 }

@@ -28,10 +28,15 @@ pub fn default_selection(
             // into keeps everything it ships, because that is their choice and not ours.
             let curated = performance && !opted_in;
             for file in &archive.manifest.files {
-                if curated && !is_performance_project(&file.kind.package_id()) {
-                    continue;
-                }
-                if is_default_file(file) {
+                // On our own list a jar goes in even when the catalogue hides it from the
+                // list, because that is how a required library is shipped: Fabric API is
+                // hidden, and a game without it does not start.
+                let wanted = if curated {
+                    file.enabled && is_performance_project(&file.kind.package_id())
+                } else {
+                    is_default_file(file)
+                };
+                if wanted {
                     selected.insert(pkg_key(
                         cb.cluster.id,
                         &archive.manifest.name,
