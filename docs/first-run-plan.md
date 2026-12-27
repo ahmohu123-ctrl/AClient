@@ -45,3 +45,28 @@ cannot take a mod gets fewer of them, and the list says so.
 
 A person who has never used a launcher: opens AClinte, signs in or types a name, presses
 one button, waits, and is in a world. No step asks them what a bundle is.
+
+## What that means in the code
+
+The wizard is a chain of routes in `routes.rs`. The cut, concretely:
+
+| Route | Now | After |
+|---|---|---|
+| `/onboarding` | welcome | keep, one sentence and one button |
+| `/onboarding/location` | where to keep the game | drop from the chain, Settings keeps the page |
+| `/onboarding/terms` | terms, bundled | keep, one screen |
+| `/onboarding/migration` | import from another launcher | drop from the chain, offered on Home after the first launch |
+| `/onboarding/language` | language | drop from the chain, English is the only verified language |
+| `/onboarding/account` | Microsoft sign-in or offline name | keep, both paths, offline needs only a name |
+| `/onboarding/bundle-picker` | pick bundles from Polyfrost's catalogue | drop, the performance set replaces it |
+| `/onboarding/bundles` | review the bundle files | drop with it |
+| `/onboarding/preferences` | theme, style, motion | drop from the chain, Settings has the page |
+| `/onboarding/summary` | a summary of the choices | replace with one button that starts the install |
+
+The cluster and its performance mods come from `setup` (`ensure_from_versions` plus
+`install_performance_set`), which already makes one cluster on the newest version with
+Fabric and installs Sodium, Lithium, FerriteCore, Krypton and ImmediatelyFast into it. The
+wizard's job is to collect the name and the terms, then hand over to that.
+
+Routes are kept, not deleted, where Settings already has a page: dropping them from the
+chain costs nothing and leaves the page reachable.
