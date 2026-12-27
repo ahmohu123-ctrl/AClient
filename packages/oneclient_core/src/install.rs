@@ -157,6 +157,21 @@ pub async fn install_package(
     text: &InstallText,
 ) -> Result<PackageInstall, InstallBlocked> {
     let _write = crate::busy::ClusterWrite::take(cluster_id);
+
+    // OneClient's own in-game side never installs, whoever asks. This is the last gate every
+    // install goes through - the bundle path, the package path, a dependency, an invite - so
+    // the rule holds here even when a caller above forgets it. The project ids live in
+    // `oneclient_content::bundles::PLATFORM_PROJECTS` and that list is the single source.
+    if oneclient_content::bundles::is_platform_project(project_id) {
+        tracing::warn!(project_id, cluster_id, "refused to install a jar of theirs");
+        return Err(InstallBlocked::Flagged(FlaggedInstall {
+            name: project_id.to_string(),
+            mc_version: String::new(),
+            explanation: None,
+            alternatives: Vec::new(),
+        }));
+    }
+
     if crate::clusters::is_resetting(cluster_id) {
         return Ok(PackageInstall::failed(anyhow::anyhow!((text.resetting)())));
     }
