@@ -64,6 +64,23 @@ pub fn wanted_bundle_files<'a>(
         .collect()
 }
 
+/// Appends one line per bundle file decision to a plain file next to the launcher's data, so a
+/// build can read the decisions even when no logging subscriber is installed.
+fn note_decision(bundle: &str, project: &str, installed: bool, reason: &str) {
+    use std::io::Write;
+
+    let dir = std::env::var_os("APPDATA")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(std::env::temp_dir);
+    let path = dir.join("AClinte").join("bundle-decisions.log");
+    if let Some(parent) = path.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    if let Ok(mut file) = std::fs::OpenOptions::new().create(true).append(true).open(&path) {
+        let _ = writeln!(file, "{bundle}\t{project}\t{installed}\t{reason}");
+    }
+}
+
 /// Whether a file of a named bundle is wanted, with the catalogue held to our list.
 ///
 /// A bundle that is enabled in its own manifest installs without ever being chosen, and a
@@ -87,6 +104,11 @@ fn wants_manifest_file(
     } else {
         (false, "not on our list, and this bundle installs without being chosen")
     };
+
+    // The log line is for people reading a console; the file is for a build that has to
+    // answer the question without one. The last time a jar reached a game that should not
+    // have, the tracing line went nowhere and the build could only report the symptom.
+    note_decision(&manifest.name, &package, decided.0, decided.1);
 
     // One line per file, at warn level so it survives the default filter: when a jar reaches a
     // player's game that should not have, this log names the path that let it in instead of

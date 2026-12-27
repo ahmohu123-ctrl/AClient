@@ -339,13 +339,14 @@ jobs:
 
           # The install path logs one line per bundle file with the decision and the reason.
           # It goes to the app's own log, not to this console, so it is read from there.
-          $logs = Get-ChildItem "$env:APPDATA\AClinte" -Recurse -Include "*.log" -ErrorAction SilentlyContinue
-          $lines = $logs | ForEach-Object { Get-Content $_.FullName -ErrorAction SilentlyContinue | Where-Object { $_ -match 'bundle file' } }
-          if ($lines) {
-            Write-Host "bundle decisions:"
-            $lines | Select-Object -First 200 | ForEach-Object { Write-Host "  $_" }
+          $decisions = Join-Path $env:APPDATA "AClinte\bundle-decisions.log"
+          if (Test-Path $decisions) {
+            $lines = Get-Content $decisions -ErrorAction SilentlyContinue
+            Write-Host "bundle decisions: $($lines.Count)"
+            $lines | Where-Object { $_ -match '\tTrue\t' -or $_ -match 'polyplus|oneconfig|polydium|ixeris|polycompose' } |
+              Select-Object -First 200 | ForEach-Object { Write-Host "  $_" }
           } else {
-            Write-Host "no bundle decisions logged"
+            Write-Host "no bundle decisions file - the install path never asked the rule"
           }
 
       # The picture has to be of the real app, so the app is started here and the screen
