@@ -1088,23 +1088,6 @@ fn options_view(
             .child(Icon::new(IconType::Download01).size(16.))
             .text(t("oneclient.clusters.export.save_file"))
             .into_element(),
-        Button::new()
-            .primary()
-            .enabled(!checking)
-            .on_press(move |_| match (collaborating, settings_only) {
-                (true, true) => share_dispatch
-                    .share_as_collaborator(cluster_id, LinkedPush::SettingsOnly(picks.choice())),
-                (true, false) => share_dispatch
-                    .share_as_collaborator(cluster_id, LinkedPush::Everything(picks.options())),
-                (false, true) => share_dispatch.share_settings_only(cluster_id, picks.choice()),
-                (false, false) => share_dispatch.share_cluster(cluster_id, picks.options()),
-            })
-            .text(match (&shared_ready, settings_only) {
-                (None, _) => t("oneclient.clusters.export.get_code"),
-                (Some(_), true) => t("oneclient.clusters.export.update_settings"),
-                (Some(_), false) => t("oneclient.clusters.export.update_share"),
-            })
-            .into_element(),
     ];
 
     let left = shared_ready.filter(|_| !collaborating).map(|ready| {
