@@ -16,7 +16,7 @@ pub fn default_selection(
     let mut selected = HashSet::new();
     // Read once per selection: a card below the fast renderer's line gets the safe set, and
     // so does a card that could not be read at all.
-    let renderer = oneclient_core::gpu::detect().renderer.allows_renderer_mods();
+    let renderer = oneclient_core::gpu::detect_cached().renderer.allows_renderer_mods();
 
     for cb in items {
         for archive in &cb.archives {

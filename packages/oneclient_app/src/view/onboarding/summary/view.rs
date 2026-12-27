@@ -107,6 +107,7 @@ pub(super) fn summary_view(
                     )],
                 ))
                 .child(migration_section)
+                .maybe_child(graphics_note())
                 .child(summary_section(
                     t("oneclient.onboarding.summary.packages.title"),
                     Some(t("oneclient.onboarding.summary.packages.note")),
@@ -272,6 +273,42 @@ fn summary_section(title: &str, note: Option<&str>, rows: Vec<Element>) -> impl 
                 .children(rows),
         )
         .into_element()
+}
+
+/// When the card is below the fast renderer's line the summary says so, in one sentence, and
+/// says what would change it. A player whose driver is out of date can fix that and get the
+/// full set back; being quietly locked into five mods forever is not a fix.
+fn graphics_note() -> Option<Element> {
+    let graphics = oneclient_core::gpu::detect_cached();
+    if graphics.renderer.allows_renderer_mods() {
+        return None;
+    }
+    let detail = graphics
+        .adapter
+        .clone()
+        .unwrap_or_else(|| t("oneclient.onboarding.summary.graphics.unknown").to_string());
+    Some(
+        rect()
+            .vertical()
+            .width(Size::fill())
+            .spacing(4.)
+            .child(
+                label()
+                    .text(tf(
+                        "oneclient.onboarding.summary.graphics.safe",
+                        &[&detail],
+                    ))
+                    .font_size(text_size(12.))
+                    .color(colors::fg_secondary()),
+            )
+            .child(
+                label()
+                    .text(t("oneclient.onboarding.summary.graphics.driver"))
+                    .font_size(text_size(12.))
+                    .color(colors::fg_secondary()),
+            )
+            .into_element(),
+    )
 }
 
 fn summary_line(label_text: &str, value: &str) -> Element {

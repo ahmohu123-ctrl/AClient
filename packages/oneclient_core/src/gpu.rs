@@ -48,6 +48,38 @@ impl Graphics {
     }
 }
 
+/// The answer, read once. Reading the registry on every redraw of a screen that updates as
+/// the first run provisions would be a read per frame for a fact that does not change while
+/// the launcher is open. Settings has a button that calls [`refresh`] when a driver has
+/// been updated.
+pub fn detect_cached() -> Graphics {
+    use std::sync::{OnceLock, RwLock};
+    static CACHE: OnceLock<RwLock<Option<Graphics>>> = OnceLock::new();
+    let lock = CACHE.get_or_init(|| RwLock::new(None));
+    if let Ok(read) = lock.read()
+        && let Some(found) = read.as_ref()
+    {
+        return found.clone();
+    }
+    let found = detect();
+    if let Ok(mut write) = lock.write() {
+        *write = Some(found.clone());
+    }
+    found
+}
+
+/// Read the card again, for the button that follows a driver update.
+pub fn refresh() -> Graphics {
+    use std::sync::{OnceLock, RwLock};
+    static CACHE: OnceLock<RwLock<Option<Graphics>>> = OnceLock::new();
+    let lock = CACHE.get_or_init(|| RwLock::new(None));
+    let found = detect();
+    if let Ok(mut write) = lock.write() {
+        *write = Some(found.clone());
+    }
+    found
+}
+
 #[cfg(windows)]
 pub use windows_impl::detect;
 

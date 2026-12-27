@@ -121,7 +121,7 @@ pub fn set_performance_selected(
     // A jar on our list goes in even when the catalogue hides it: a required library is
     // shipped hidden, and a game missing one does not start. A card below the fast
     // renderer's line gets the safe set, and so does one that could not be read.
-    let renderer = crate::gpu::detect().renderer.allows_renderer_mods();
+    let renderer = crate::gpu::detect_cached().renderer.allows_renderer_mods();
     for file in archive.manifest.files.iter().filter(|f| {
         let project = f.kind.package_id();
         f.enabled && is_performance_project(&project) && (renderer || !is_renderer_project(&project))
