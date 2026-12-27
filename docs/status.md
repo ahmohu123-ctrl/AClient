@@ -23,10 +23,12 @@ showed; anything not yet proven by a build is marked as such.
 
 ## Not yet proven
 
-- A game staying open. It starts and exits on the CI runner, which has no GPU. That is the
-  expected cause and it is not yet read from the game's log.
-- Anything on a real player's machine with a graphics card, which is the only place the
-  answer to the above matters.
+- A game staying open. It starts and exits on the CI runner: the log says "Failed to create
+  backend Vulkan - Vulkan is not supported" and then aborts on the OpenGL path with "No
+  context is current". The runner has no graphics driver; that is the cause, read rather
+  than assumed.
+- Anything on a real player's machine with a graphics card, which is the only place a game
+  frame can come from.
 - Anything on a machine other than a CI runner: no GPU, no second machine, no Windows
   version other than the runner's.
 
@@ -37,7 +39,9 @@ showed; anything not yet proven by a build is marked as such.
   unless a build sets one; every support link points at our repository.
 - Offline accounts need only a name.
 - The first run makes one cluster on the newest version with Fabric and installs the
-  performance set into it, instead of seven clusters and a bundle picker.
+  performance set into it, instead of seven clusters and a bundle picker. The cluster is a
+  plain modded one, so it does not pull the upstream bundle's mods (OneConfig, ChatTweaks,
+  their voice chat) into a new player's game.
 - Wardrobe, the APIs settings tab, the skin drop handler, the Discord invite, the
   updater's upstream key and the Polyfrost status dependency are gone or off.
 - The command line is `aclinte`, and every hint it prints matches.

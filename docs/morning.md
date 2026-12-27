@@ -21,8 +21,10 @@ still wrong.
 
 ## What is still wrong or unproven
 
-- The game starts and exits on the CI runner within thirty seconds. The runner has no GPU;
-  the game's own log is captured from the next run so the reason is read, not assumed.
+- The game starts and exits on the CI runner within thirty seconds. Read from its own log:
+  "Failed to create backend Vulkan - Vulkan is not supported", then an OpenGL abort with "No
+  context is current". The runner has no graphics driver. No frame of Minecraft on screen
+  can come from it.
 - No frame of a game actually rendering, for the same reason. That needs a machine with a
   graphics card.
 - The notification bell shows a count while the panel says "No notifications".
