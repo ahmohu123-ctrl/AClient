@@ -220,7 +220,7 @@ impl Component for OnboardingLocation {
         };
 
         onboarding_page(
-            onboarding_illustration(IconType::OnboardingFolder),
+            onboarding_illustration(IconType::IconLogo),
             content.into_element(),
             onboarding_nav_action(
                 Some(Route::OnboardingWelcome {}),

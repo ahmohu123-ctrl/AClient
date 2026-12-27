@@ -126,7 +126,7 @@ impl Component for OnboardingPreferences {
             .child(
                 rect()
                     .layer(Layer::Relative(1))
-                    .child(onboarding_illustration(IconType::OnboardingPreferences)),
+                    .child(onboarding_illustration(IconType::IconLogo)),
             );
 
         onboarding_page(

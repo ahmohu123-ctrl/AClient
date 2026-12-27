@@ -68,7 +68,7 @@ impl Component for OnboardingAccount {
             .into_element();
 
         let page = onboarding_page(
-            onboarding_illustration(IconType::OnboardingAccount),
+            onboarding_illustration(IconType::IconLogo),
             content,
             onboarding_nav(
                 Some(Route::OnboardingLanguage {}),
@@ -140,7 +140,6 @@ fn sign_in_card(
                 .large()
                 .enabled(!pending)
                 .on_press(on_add)
-                .child(Icon::new(IconType::Globe01).size(16.))
                 .text(if pending {
                     t("oneclient.onboarding.account.signing_in")
                 } else {

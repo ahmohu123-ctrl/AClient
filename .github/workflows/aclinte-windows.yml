@@ -431,10 +431,14 @@ jobs:
           gh release create "v$version" $published --title "AClinte $version" --notes @"
           AClinte $version, built from $env:GITHUB_SHA.
 
-          This is the first build that installs on a normal Windows machine. It sets itself up,
+          This is the build to run. It installs on a normal Windows machine, sets itself up,
           makes one cluster on the newest Minecraft version with Fabric, installs the performance
           mods that fit, and plays with one button. Bring your worlds over from .minecraft in the
           first-run step and they come with you; your own folder is left as it is.
+
+          The first run no longer stops at the account step: a Microsoft sign-in is the main
+          path, and a name for offline play sits under it for anyone who does not want to sign
+          in yet. Every illustration in the setup steps is the AClinte mark.
           "@
 
       - uses: actions/upload-artifact@v4

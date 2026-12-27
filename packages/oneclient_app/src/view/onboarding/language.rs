@@ -67,7 +67,7 @@ impl Component for OnboardingLanguage {
             .into_element();
 
         onboarding_page(
-            onboarding_illustration(IconType::OnboardingLanguage),
+            onboarding_illustration(IconType::IconLogo),
             content,
             onboarding_nav(Some(back), Route::OnboardingAccount {}, true),
         )

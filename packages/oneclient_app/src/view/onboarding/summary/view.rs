@@ -171,7 +171,7 @@ pub(super) fn summary_view(
                         .height(Size::fill())
                         .center()
                         .padding(Gaps::new_all(48.))
-                        .child(onboarding_illustration(IconType::OnboardingComplete)),
+                        .child(onboarding_illustration(IconType::IconLogo)),
                 )
                 .child(
                     rect()
