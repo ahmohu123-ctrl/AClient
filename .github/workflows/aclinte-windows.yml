@@ -147,7 +147,7 @@ jobs:
           $exe = Resolve-Path out\AClinte.exe
           $app = Start-Process -FilePath $exe -PassThru
           Start-Sleep -Seconds 40
-          if ($app.HasExited) { throw "AClinte exited with code $($app.ExitCode) on a fresh machine" }
+          if ($app.HasExited) { Diagnose "AClinte exited with code $($app.ExitCode) on a fresh machine"; throw "AClinte exited with code $($app.ExitCode) on a fresh machine" }
           $handle = (Get-Process -Id $app.Id).MainWindowHandle
           if ($handle -eq 0) { throw "AClinte started but opened no window" }
           [Win2]::ShowWindow($handle, 9) | Out-Null
@@ -168,6 +168,29 @@ jobs:
             $bmp.Save("$PWD\$name.png", [System.Drawing.Imaging.ImageFormat]::Png)
             $g.Dispose(); $bmp.Dispose()
             Write-Host "shot $name"
+          }
+
+          function Diagnose($why) {
+            Write-Host "== $why"
+            $data = "$env:APPDATA\AClinte\AClinte"
+            if (Test-Path $data) {
+              Get-ChildItem $data -Recurse -Include *.log -ErrorAction SilentlyContinue |
+                Sort-Object LastWriteTime | Select-Object -Last 1 |
+                ForEach-Object { Write-Host "log: $($_.FullName)"; Get-Content $_.FullName -Tail 80 }
+              Get-ChildItem $data -Recurse -Include *.txt -ErrorAction SilentlyContinue |
+                Where-Object { $_.Name -match "crash|error" } |
+                ForEach-Object { Write-Host "file: $($_.FullName)"; Get-Content $_.FullName -Tail 40 }
+            } else {
+              Write-Host "no data folder at $data"
+            }
+            # Whatever is on the screen at that moment, so a dialog is not missed
+            $screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $bmp = New-Object System.Drawing.Bitmap $screen.Width, $screen.Height
+            $g = [System.Drawing.Graphics]::FromImage($bmp)
+            $g.CopyFromScreen(0, 0, 0, 0, (New-Object System.Drawing.Size $screen.Width, $screen.Height))
+            $bmp.Save("$PWD\aclinte-desktop.png", [System.Drawing.Imaging.ImageFormat]::Png)
+            $g.Dispose(); $bmp.Dispose()
+            Write-Host "shot aclinte-desktop"
           }
 
           Shoot "aclinte-firstrun-01"
@@ -231,7 +254,7 @@ jobs:
           Say ((& $cli ps 2>&1) -join "`n")
 
           Say "== logs"
-          Say ((& $cli cluster Play logs 2>&1 | Select-Object -Last 60) -join "`n")
+          Say ((& $cli cluster Play log show 2>&1 | Select-Object -Last 60) -join "`n")
 
           & $cli clusters stop --all 2>&1 | Out-Null
 
@@ -279,7 +302,15 @@ jobs:
           $exe = Resolve-Path out\AClinte.exe
           $app = Start-Process -FilePath $exe -PassThru
           Start-Sleep -Seconds 35
-          if ($app.HasExited) { throw "AClinte exited with code $($app.ExitCode) on first run" }
+          if ($app.HasExited) {
+            $data = "$env:APPDATA\AClinte\AClinte"
+            if (Test-Path $data) {
+              Get-ChildItem $data -Recurse -Include *.log -ErrorAction SilentlyContinue |
+                Sort-Object LastWriteTime | Select-Object -Last 1 |
+                ForEach-Object { Write-Host "log: $($_.FullName)"; Get-Content $_.FullName -Tail 80 }
+            } else { Write-Host "no data folder at $data" }
+            throw "AClinte exited with code $($app.ExitCode) on first run"
+          }
 
           $handle = (Get-Process -Id $app.Id).MainWindowHandle
           if ($handle -eq 0) { throw "AClinte started but opened no window" }
