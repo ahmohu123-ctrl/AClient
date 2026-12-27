@@ -23,6 +23,39 @@ they are a button that opens nothing.
   in the app; whether the other locales keep coming from their CDN or get bundled too is
   a decision for later, and nothing breaks either way.
 
+
+## Found and fixed, second pass (legal text and support links)
+- **The terms a player accepts** were fetched from Polyfrost's server
+  (`data-v2.polyfrost.org/oneclient/tos.json`), so the app showed their legal document
+  under our name, and the document could change or vanish without us. The terms and the
+  privacy note are now bundled inside the program (`oneclient_core/assets/terms.json`,
+  same text in docs/TERMS.md and docs/PRIVACY.md) and the "read it online" links point
+  there.
+- **Crash reports** had Polyfrost's Sentry DSN compiled in, so our players' crashes would
+  have gone to their project. The default address is now empty and reporting stays off
+  until a build sets its own.
+- **Crash dialog** promised "Ask us on Discord" with `discord.gg/polyfrost`. Now it offers
+  our issues page, and the wording says GitHub.
+- **macOS report item** pointed at `github.com/Polyfrost/AClinte`, which does not exist
+  (the rebrand had rewritten their org name too). Now our issues page.
+- **First-party link list** (`link_confirm.rs`) trusted any polyfrost.org host; it now
+  trusts our repository and nothing else.
+- **Runtime-mismatch notice** told players to report to `discord.gg/polyfrost`; it points
+  at our issues page.
+
+## Found, needs a decision or removal (second pass)
+- **Wardrobe cosmetics.** `view/app/wardrobe/page.rs` reads the player's cosmetics from
+  Polyfrost's Plus subscription (`use_plus_cosmetics`, `PLUS_BACKEND_URL`). For our users
+  that section is empty or an error. The skin part of the page uses Mojang's own API and
+  works, so my recommendation is: keep the page, remove the cosmetics section.
+- **Settings > APIs** (`view/app/settings/apis.rs`) lets the player point the launcher at a
+  different metadata server and paste API keys. That is an upstream developer page, not
+  something a player of ours should meet; my recommendation is removal.
+- **Version metadata, the mod warning list and the news feed** all come from
+  `data-v2.polyfrost.org` and `meta.polyfrost.org`. They work today. If they stop, the
+  version picker and the warnings lose their extra data, but installing and launching do
+  not depend on them. Worth replacing with our own copies when there is time.
+
 ## Still to walk
 Home, Clusters, Cluster (each tab), Browser, Settings (each section), Stats, Wardrobe,
 Chat, Console. For each: every control, what it does now, and what it should do.
