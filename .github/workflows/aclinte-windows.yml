@@ -246,6 +246,22 @@ jobs:
           Say "== running games"
           Say ((& $cli ps 2>&1) -join "`n")
 
+          # The game starts and then is gone on a runner with no GPU. Its own log says why,
+          # and that is the difference between a cause and a guess.
+          Say "== the game's own log"
+          $latest = Get-ChildItem "$env:APPDATA\AClinte" -Recurse -Include latest.log, "*.log" -ErrorAction SilentlyContinue |
+            Sort-Object LastWriteTime | Select-Object -Last 1
+          if ($latest) {
+            Say "log: $($latest.FullName)"
+            Say ((Get-Content $latest.FullName -Tail 60) -join "`n")
+          } else {
+            Say "no game log found"
+          }
+          Say "== crash reports"
+          $crash = Get-ChildItem "$env:APPDATA\AClinte" -Recurse -Include "crash-*.txt" -ErrorAction SilentlyContinue |
+            Sort-Object LastWriteTime | Select-Object -Last 1
+          if ($crash) { Say "crash: $($crash.FullName)"; Say ((Get-Content $crash.FullName -Tail 40) -join "`n") } else { Say "no crash report" }
+
           & $cli clusters stop --all 2>&1 | Out-Null
 
       # The picture has to be of the real app, so the app is started here and the screen
