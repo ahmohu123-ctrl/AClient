@@ -82,10 +82,15 @@ impl Component for OnboardingMigration {
             // Say what was found, not that something was found: how many worlds and the name
             // of the newest one is the sentence that makes this step worth reading.
             let subtitle = match oneclient_core::migration::vanilla::world_summary() {
+                Some((1, Some(name))) => tf(
+                    "oneclient.onboarding.migration.vanilla.found_one_named",
+                    &[&name],
+                ),
                 Some((count, Some(name))) => tf(
                     "oneclient.onboarding.migration.vanilla.found_named",
                     &[&count.to_string(), &name],
                 ),
+                Some((1, None)) => t("oneclient.onboarding.migration.vanilla.found_one").to_string(),
                 Some((count, None)) => tf(
                     "oneclient.onboarding.migration.vanilla.found",
                     &[&count.to_string()],
