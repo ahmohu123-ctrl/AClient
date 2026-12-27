@@ -70,7 +70,7 @@ async fn print(mut replies: tokio::sync::mpsc::UnboundedReceiver<Reply>) -> i32 
 
 async fn locate() -> anyhow::Result<()> {
     if !oneclient_cli::is_set_up() {
-        bail!("AClinte is not set up yet, run `oneclient setup` or open AClinte");
+        bail!("AClinte is not set up yet, run `aclinte setup` or open AClinte");
     }
 
     let settings = oneclient_core::settings::store::load_settings(None).await;
@@ -90,7 +90,7 @@ async fn start() -> anyhow::Result<Arc<LauncherState>> {
     events::spawn(receiver);
 
     let state = LauncherState::new(bus).await.map_err(|err| {
-        anyhow::anyhow!("{err:#}, if the database is damaged try `oneclient recovery restore`")
+        anyhow::anyhow!("{err:#}, if the database is damaged try `aclinte recovery restore`")
     })?;
     oneclient_core::game::recover_sessions(&state).await;
     Ok(state)

@@ -128,8 +128,8 @@ impl Cli {
             if depth >= 2 {
                 let usage = built.clone().render_usage().to_string();
                 cmd = cmd.override_usage(usage.trim_start_matches("Usage: ").replacen(
-                    "oneclient cluster ",
-                    "oneclient cluster <CLUSTER> ",
+                    "aclinte cluster ",
+                    "aclinte cluster <CLUSTER> ",
                     1,
                 ));
             }
@@ -623,7 +623,7 @@ mod tests {
         };
         assert!(
             usage(&["oneclient", "cluster", "X", "bisect", "start", "--help"])
-                .contains("oneclient cluster <CLUSTER> bisect start")
+                .contains("aclinte cluster <CLUSTER> bisect start")
         );
         assert!(
             usage(&[
@@ -635,11 +635,11 @@ mod tests {
                 "add",
                 "--bogus"
             ])
-            .contains("oneclient cluster <CLUSTER> world datapack add")
+            .contains("aclinte cluster <CLUSTER> world datapack add")
         );
         assert!(
             usage(&["oneclient", "cluster", "--help"])
-                .contains("oneclient cluster [OPTIONS] <CLUSTER> <COMMAND>")
+                .contains("aclinte cluster [OPTIONS] <CLUSTER> <COMMAND>")
         );
     }
 

@@ -229,10 +229,10 @@ fn crash_report(crash: &GameCrash) -> String {
         for row in std::iter::once(&issue.target).chain(&issue.sources) {
             fixes.extend(row.action.as_ref().map(|action| match action {
                 CrashModAction::Enable { hash } => {
-                    format!("oneclient cluster {id} package enable {hash}")
+                    format!("aclinte cluster {id} package enable {hash}")
                 }
                 CrashModAction::Install { mod_id, .. } => {
-                    format!("oneclient cluster {id} package add {mod_id} --mod-id")
+                    format!("aclinte cluster {id} package add {mod_id} --mod-id")
                 }
             }));
         }
@@ -256,13 +256,13 @@ fn crash_report(crash: &GameCrash) -> String {
     }
 
     fixes.extend(crash.remedy.map(|remedy| match remedy {
-        CrashRemedy::VerifyFiles => format!("oneclient cluster {id} repair"),
-        CrashRemedy::RaiseMemory => format!("oneclient cluster {id} config set memory <MB>"),
-        CrashRemedy::OpenJavaSettings => "oneclient java list".to_string(),
-        CrashRemedy::OpenMods => format!("oneclient cluster {id} package list"),
+        CrashRemedy::VerifyFiles => format!("aclinte cluster {id} repair"),
+        CrashRemedy::RaiseMemory => format!("aclinte cluster {id} config set memory <MB>"),
+        CrashRemedy::OpenJavaSettings => "aclinte java list".to_string(),
+        CrashRemedy::OpenMods => format!("aclinte cluster {id} package list"),
     }));
-    fixes.push(format!("oneclient cluster {id} log show"));
-    fixes.push(format!("oneclient cluster {id} log upload"));
+    fixes.push(format!("aclinte cluster {id} log show"));
+    fixes.push(format!("aclinte cluster {id} log upload"));
     lines.push("Try:".to_string());
     lines.extend(
         fixes

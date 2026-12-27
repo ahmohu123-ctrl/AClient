@@ -200,7 +200,7 @@ async fn terms(state: &LauncherState, accept: bool, out: &Output) -> anyhow::Res
             let prompt = Prompt::new(
             "Terms of service",
             format!(
-                "Read them at {} or with `oneclient terms show`. Declining turns off Polyfrost's online services.",
+                "Read them at {} or with `aclinte terms show`. Declining turns off the online features that need a server.",
                 document.terms_url()
             ),
         )

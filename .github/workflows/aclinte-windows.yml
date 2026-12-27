@@ -108,7 +108,7 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force -Path out | Out-Null
           Copy-Item target\release\oneclient_app.exe out\AClinte.exe -ErrorAction SilentlyContinue
-          Copy-Item target\release\oneclient.exe out\aclinte-cli.exe -ErrorAction SilentlyContinue
+          Copy-Item target\release\aclinte.exe out\aclinte.exe -ErrorAction SilentlyContinue
           if (-not (Test-Path out\AClinte.exe)) { Get-ChildItem target\release\*.exe | Select-Object Name,Length }
           Get-ChildItem out | Format-Table Name,Length
 
@@ -199,7 +199,11 @@ jobs:
         run: |
           $log = Join-Path $PWD "out\launch-proof.log"
           function Say($text) { $text | Tee-Object -FilePath $log -Append }
-          $cli = Resolve-Path out\aclinte-cli.exe
+          $cli = Resolve-Path out\aclinte.exe
+
+          Say "== set the launcher up, as a player would on the first run"
+          Say ((& $cli setup --accept-terms --skip-import --skip-login 2>&1) -join "`n")
+          Say "exit: $LASTEXITCODE"
 
           Say "== offline account"
           Say ((& $cli account login --offline Ahmed 2>&1) -join "`n")
@@ -268,7 +272,7 @@ jobs:
           Stop-Process -Name explorer -Force -ErrorAction SilentlyContinue
           Start-Sleep -Seconds 2
 
-          $cli = Resolve-Path out\aclinte-cli.exe
+          $cli = Resolve-Path out\aclinte.exe
           & $cli setup --accept-terms --skip-import --skip-login
           Write-Host "setup exit: $LASTEXITCODE"
 
