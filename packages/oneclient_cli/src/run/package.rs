@@ -1489,7 +1489,7 @@ impl PackageRef {
 }
 
 #[allow(clippy::too_many_arguments)]
-async fn install(
+pub(super) async fn install(
     state: &Arc<LauncherState>,
     cluster: &str,
     id: &str,

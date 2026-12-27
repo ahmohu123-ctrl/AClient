@@ -122,8 +122,52 @@ pub(super) async fn run(
     if let Err(err) = state.bundles.sync(&content).await {
         tracing::warn!("bundle catalog sync failed: {err:#}");
     }
-    oneclient_core::ensure_from_versions(state).await?;
+    let provisioned = oneclient_core::ensure_from_versions(state).await?;
+    install_performance_set(state, &provisioned, out).await;
     clusters_changed(state);
+
+/// What makes Minecraft smooth on the machine a player has. Every one of them is on
+/// Modrinth, every one of them is a download and nothing else: no account, no choice to
+/// make, no server of ours in the way. The list is the same one the launcher shows on Home,
+/// so what was installed can be seen and undone.
+const PERFORMANCE_MODS: [&str; 5] = [
+    "sodium",
+    "lithium",
+    "ferrite-core",
+    "krypton",
+    "immediatelyfast",
+];
+
+async fn install_performance_set(
+    state: &Arc<LauncherState>,
+    provisioned: &[oneclient_cluster::Cluster],
+    out: &Output,
+) {
+    let Some(cluster) = provisioned.first() else {
+        return;
+    };
+
+    // Only the cluster the first run just made: a player who already has clusters asked
+    // for none of this.
+    out.line("Adding the performance mods");
+    for slug in PERFORMANCE_MODS {
+        match super::package::install(
+            state,
+            &cluster.name,
+            slug,
+            oneclient_content::packages::ProviderId::Modrinth,
+            None,
+            None,
+            false,
+            out,
+        )
+        .await
+        {
+            Ok(()) => out.line(format!("  {} added", slug)),
+            Err(err) => out.error(format!("  {} was not added: {err:#}", slug)),
+        }
+    }
+}
 
     if !args.skip_import
         && let Ok(Some(detection)) = oneclient_core::detect_migration().await

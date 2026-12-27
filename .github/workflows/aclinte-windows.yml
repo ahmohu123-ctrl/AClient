@@ -233,28 +233,16 @@ jobs:
           Say "exit: $LASTEXITCODE"
           Say ((& $cli account list 2>&1) -join "`n")
 
-          Say "== clusters before"
+          Say "== clusters after setup"
           Say ((& $cli clusters list 2>&1) -join "`n")
 
-          Say "== create a real cluster and download the game"
-          Say ((& $cli clusters create Play --version 1.21.5 --loader fabric --install 2>&1) -join "`n")
-          Say "exit: $LASTEXITCODE"
-
-          Say "== performance mods"
-          Say ((& $cli cluster Play pkg add sodium lithium ferrite-core krypton immediatelyfast 2>&1) -join "`n")
-          Say "exit: $LASTEXITCODE"
-          Say ((& $cli cluster Play pkg list 2>&1) -join "`n")
-
-          Say "== launch"
+          Say "== launch the cluster the first run made"
           Say ((& $cli clusters launch --last --detach 2>&1) -join "`n")
           Say "exit: $LASTEXITCODE"
 
-          Start-Sleep -Seconds 25
+          Start-Sleep -Seconds 30
           Say "== running games"
           Say ((& $cli ps 2>&1) -join "`n")
-
-          Say "== logs"
-          Say ((& $cli cluster Play log show 2>&1 | Select-Object -Last 60) -join "`n")
 
           & $cli clusters stop --all 2>&1 | Out-Null
 
