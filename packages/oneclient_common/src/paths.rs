@@ -6,7 +6,10 @@ use crate::domain::{ContentType, ProviderId};
 use crate::error::{PathsError, PathsResult};
 
 const QUALIFIER: &str = "org";
-const ORGANIZATION: &str = "Polyfrost";
+/// Our own name, not the upstream project's: a launcher should not put its files in a
+/// folder named after somebody else's organisation. Old OneClient folders are still
+/// found by `legacy_dir` and imported.
+const ORGANIZATION: &str = "AClinte";
 
 #[cfg(not(debug_assertions))]
 const APPLICATION: &str = "AClinte";

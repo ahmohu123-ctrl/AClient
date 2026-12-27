@@ -112,6 +112,82 @@ jobs:
           if (-not (Test-Path out\AClinte.exe)) { Get-ChildItem target\release\*.exe | Select-Object Name,Length }
           Get-ChildItem out | Format-Table Name,Length
 
+      # What a new player actually meets: the setup wizard, on a machine where nothing has
+      # been set up. It is photographed before anything configures the launcher, because the
+      # app's own first screen is the one nobody on the team ever sees twice.
+      - name: Photograph the first run
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          Add-Type -AssemblyName System.Windows.Forms
+          Add-Type -AssemblyName System.Drawing
+          Add-Type -TypeDefinition @"
+          using System;
+          using System.Runtime.InteropServices;
+          public class Win2 {
+            [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
+            [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
+            [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+            [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
+            [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
+            [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+            [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint x, uint y, uint d, int e);
+            public static void Click(int x, int y) {
+              SetCursorPos(x, y);
+              System.Threading.Thread.Sleep(120);
+              mouse_event(0x0002, 0, 0, 0, 0);
+              mouse_event(0x0004, 0, 0, 0, 0);
+            }
+          }
+          "@
+
+          Stop-Process -Name explorer -Force -ErrorAction SilentlyContinue
+          Start-Sleep -Seconds 2
+
+          $exe = Resolve-Path out\AClinte.exe
+          $app = Start-Process -FilePath $exe -PassThru
+          Start-Sleep -Seconds 40
+          if ($app.HasExited) { throw "AClinte exited with code $($app.ExitCode) on a fresh machine" }
+          $handle = (Get-Process -Id $app.Id).MainWindowHandle
+          if ($handle -eq 0) { throw "AClinte started but opened no window" }
+          [Win2]::ShowWindow($handle, 9) | Out-Null
+          [Win2]::SetWindowPos($handle, [IntPtr]::Zero, 0, 0, 1600, 900, 0x0040) | Out-Null
+          [Win2]::SetForegroundWindow($handle) | Out-Null
+          Start-Sleep -Seconds 4
+
+          $rect = New-Object Win2+RECT
+          [Win2]::GetWindowRect($handle, [ref]$rect) | Out-Null
+          $w = $rect.Right - $rect.Left
+          $h = $rect.Bottom - $rect.Top
+          Write-Host "wizard window: $($rect.Left),$($rect.Top) ${w}x${h}"
+
+          function Shoot($name) {
+            $bmp = New-Object System.Drawing.Bitmap $w, $h
+            $g = [System.Drawing.Graphics]::FromImage($bmp)
+            $g.CopyFromScreen($rect.Left, $rect.Top, 0, 0, (New-Object System.Drawing.Size $w, $h))
+            $bmp.Save("$PWD\$name.png", [System.Drawing.Imaging.ImageFormat]::Png)
+            $g.Dispose(); $bmp.Dispose()
+            Write-Host "shot $name"
+          }
+
+          Shoot "aclinte-firstrun-01"
+          # The wizard's way forward is its primary button in the bottom right corner; the
+          # steps are photographed as it moves, and any frame that is not a step is dropped.
+          foreach ($i in 2..7) {
+            [Win2]::Click($rect.Right - 120, $rect.Bottom - 56)
+            Start-Sleep -Seconds 6
+            Shoot ("aclinte-firstrun-0" + $i)
+          }
+
+          Get-Process -Id $app.Id -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Sleep -Seconds 3
+
+          # The wizard left a half-set-up profile behind; it is cleared so the launch proof and
+          # the screens start from the same clean machine the wizard did.
+          foreach ($dir in @("$env:LOCALAPPDATA\AClinte\AClinte", "$env:LOCALAPPDATA\Polyfrost\AClinte")) {
+            if (Test-Path $dir) { Remove-Item -Recurse -Force $dir; Write-Host "cleared $dir" }
+          }
+
       # The promise is one button into a running game, so the launch path is exercised for
       # real here: an offline account, a real Minecraft version, a real install and launch.
       # It is allowed to fail so the screens are still photographed, and every word of it
