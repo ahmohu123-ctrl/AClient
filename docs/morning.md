@@ -51,6 +51,14 @@ The bundle catalogue is still in the UI and the command line: that is the next r
 4. Focus Mode.
 5. Arabic, guarded.
 
+## The build he can run
+
+Version 0.2.0, published as a Windows installer from a v0.2.0 tag:
+https://github.com/ahmohu123-ctrl/AClient/releases/tag/v0.2.0
+
+It is unsigned, so Windows shows the unknown-publisher warning; it installs per user under
+AppData, so it needs no administrator. The installer metadata says AClinte, not Polyfrost.
+
 ## The frame set
 
 - `aclinte-firstrun-01..04`: the wizard - welcome with his artwork, data folder, terms,
