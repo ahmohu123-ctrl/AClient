@@ -227,23 +227,24 @@ jobs:
           # window at the row's height, not as fractions of a width that changes. The numbers
           # are read off a real frame of the app (Versions at 1457x788): Home -117, Versions
           # -44, Browse +35, Wardrobe +118 from centre, 36 pixels down.
+          # The nav is a centred row whose items move when an item is added or removed, so the
+          # capture walks a sweep of positions across the row and names each frame after the
+          # offset it was taken at. The frames that are the screens they claim are then picked
+          # out of the sweep, instead of guessing one position and hoping.
           $navY = $rect.Top + 36
           $mid = $rect.Left + [int]($w / 2)
-          $slots = @(
-            @{ n = "02-versions"; d = -44 },
-            @{ n = "03-browse";   d = 35 },
-            @{ n = "04-wardrobe"; d = 118 }
-          )
-          foreach ($s in $slots) {
-            [Win]::Click($mid + $s.d, $navY)
-            Start-Sleep -Seconds 7
-            Shoot ("aclinte-" + $s.n)
+          foreach ($o in @(-230, -190, -150, -110, -70, -30, 10, 50, 90, 130)) {
+            [Win]::Click($mid + $o, $navY)
+            Start-Sleep -Seconds 5
+            Shoot ("aclinte-nav" + $(if ($o -lt 0) { "$o" } else { "+$o" }))
           }
 
-          # The gear sits at the right of the same row, 212 pixels in from the edge.
-          [Win]::Click($rect.Right - 212, $navY)
-          Start-Sleep -Seconds 7
-          Shoot "aclinte-05-settings"
+          # The settings gear sits at the right of the same row.
+          foreach ($o in @(180, 215, 250)) {
+            [Win]::Click($rect.Right - $o, $navY)
+            Start-Sleep -Seconds 6
+            Shoot "aclinte-gear-$o"
+          }
 
           Get-Process -Id $app.Id -ErrorAction SilentlyContinue | Stop-Process -Force
 
