@@ -337,6 +337,17 @@ jobs:
           }
           Write-Host "no jar of theirs in any instance"
 
+          # The install path logs one line per bundle file with the decision and the reason.
+          # It goes to the app's own log, not to this console, so it is read from there.
+          $logs = Get-ChildItem "$env:APPDATA\AClinte" -Recurse -Include "*.log" -ErrorAction SilentlyContinue
+          $lines = $logs | ForEach-Object { Get-Content $_.FullName -ErrorAction SilentlyContinue | Where-Object { $_ -match 'bundle file' } }
+          if ($lines) {
+            Write-Host "bundle decisions:"
+            $lines | Select-Object -First 200 | ForEach-Object { Write-Host "  $_" }
+          } else {
+            Write-Host "no bundle decisions logged"
+          }
+
       # The picture has to be of the real app, so the app is started here and the screen
       # is captured, not drawn anywhere else. First run shows the setup wizard, which is
       # what a player sees first, so that is the honest first frame.

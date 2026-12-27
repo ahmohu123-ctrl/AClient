@@ -47,6 +47,8 @@ pub const PLATFORM_PROJECTS: &[(&str, &str)] = &[
     ("Iw9mZi4a", "PolyPlus - OneClient's HUD and menu layer"),
     ("99cGtHRy", "EclipseUI - OneClient's screen library"),
     ("Y8uFrUil", "ukulib - the library OneClient's HUD screens are built on"),
+    ("hbSfT032", "Polydium - their Vulkan/OpenGL backend shim"),
+    ("p8RJPJIC", "Ixeris - their render-thread and input patch"),
 ];
 
 pub fn is_platform_project(project_id: &str) -> bool {
