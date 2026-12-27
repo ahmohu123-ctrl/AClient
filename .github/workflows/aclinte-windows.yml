@@ -100,14 +100,15 @@ jobs:
           $after = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
           Write-Host "Display after: $($after.Width)x$($after.Height)"
 
-      - name: Build the launcher
-        run: cargo build --release -p oneclient_app
+      - name: Build the launcher and its CLI
+        run: cargo build --release -p oneclient_app -p oneclient_cli
 
       - name: Collect the binary
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path out | Out-Null
           Copy-Item target\release\oneclient_app.exe out\AClinte.exe -ErrorAction SilentlyContinue
+          Copy-Item target\release\oneclient.exe out\aclinte-cli.exe -ErrorAction SilentlyContinue
           if (-not (Test-Path out\AClinte.exe)) { Get-ChildItem target\release\*.exe | Select-Object Name,Length }
           Get-ChildItem out | Format-Table Name,Length
 
@@ -128,9 +129,16 @@ jobs:
           }
           "@
 
+          # Their CLI finishes the first-run setup headlessly - terms, data folder,
+          # no import, no sign-in - so the window that opens is the launcher itself and
+          # the picture is of a real screen, not of the wizard's first step.
+          $cli = Resolve-Path out\aclinte-cli.exe
+          & $cli setup --accept-terms --skip-import --skip-login
+          Write-Host "setup exit: $LASTEXITCODE"
+
           $exe = Resolve-Path out\AClinte.exe
           $app = Start-Process -FilePath $exe -PassThru
-          Start-Sleep -Seconds 25
+          Start-Sleep -Seconds 35
           if ($app.HasExited) { throw "AClinte exited with code $($app.ExitCode) on first run" }
 
           $handle = (Get-Process -Id $app.Id).MainWindowHandle
