@@ -69,20 +69,8 @@ pub fn pkg_key(cluster_id: i64, bundle_name: &str, package_id: &str) -> String {
 /// 26.4.1; most of them are not performance and several are somebody else's platform, so the
 /// launcher keeps its own list instead of inheriting one. `docs/performance-set.md` carries
 /// the same list for people who read the repository rather than the code.
-pub const PERFORMANCE_PROJECTS: &[(&str, &str)] = &[
-    ("AANobbMI", "Sodium - a new renderer, the single biggest frame rate gain"),
-    ("PtjYWJkn", "Sodium Extra - more of the same renderer settings, on top of Sodium"),
-    ("gvQqBUqZ", "Lithium - faster game logic, no change to what the game does"),
-    ("uXXizFIs", "FerriteCore - uses less memory for the same world"),
-    ("5ZwdcRci", "ImmediatelyFast - faster drawing of screens, text and particles"),
-    ("NNAgCjsB", "EntityCulling - skips drawing entities hidden behind blocks"),
-    ("TjSm1wrD", "ModernFix - faster startup and less memory"),
-    ("ayPU0OHc", "Structure Layout Optimizer - reuses structure layouts instead of rebuilding them"),
-    ("RSeLon5O", "Particle Core - cheaper particles"),
-    ("OsnvQwPM", "Faster Shadow Mapper - cheaper shadow pass under Sodium"),
-    ("zvNzKfGF", "Async Logger - keeps log writing off the game thread"),
-    ("P7dR8mSH", "Fabric API - the library most of the above cannot start without"),
-];
+pub use oneclient_content::bundles::PERFORMANCE_PROJECTS;
+
 
 /// The jars that need a graphics card the fast renderer supports. On a machine below that
 /// line they are left out entirely: they do not degrade, they take the game down at startup.

@@ -58,10 +58,32 @@ pub fn wanted_bundle_files<'a>(
             let override_for = &override_for;
             manifest.files.iter().filter(move |file| {
                 let user_override = override_for(&manifest.name, &file.kind.package_id());
-                wants_file(file, user_override, taken)
+                wants_manifest_file(manifest, file, user_override, taken)
             })
         })
         .collect()
+}
+
+/// Whether a file of a named bundle is wanted, with the catalogue held to our list.
+///
+/// A bundle that is enabled in its own manifest installs without ever being chosen, and a
+/// file added to it after a cluster was made has no override recording the player's answer,
+/// so `wants_file` alone would take it on the manifest's word. Our curated list is the rule
+/// instead: a visible jar that is not on it does not arrive, while one that was deliberately
+/// enabled, and any hidden library, still does.
+fn wants_manifest_file(
+    manifest: &BundleManifest,
+    file: &BundleFile,
+    user_override: Option<OverrideType>,
+    taken: bool,
+) -> bool {
+    if !wants_file(file, user_override, taken) {
+        return false;
+    }
+    if !manifest.enabled || file.hidden || user_override == Some(OverrideType::Enabled) {
+        return true;
+    }
+    super::is_curated_project(&file.kind.package_id())
 }
 
 fn wants_file(file: &BundleFile, user_override: Option<OverrideType>, taken: bool) -> bool {
@@ -1287,7 +1309,8 @@ pub async fn install_enabled_bundle_files(
         .iter()
         .filter(|file| {
             let package_id = file.kind.package_id();
-            wants_file(
+            wants_manifest_file(
+                &archive.manifest,
                 file,
                 find_override(&overrides, &bundle_name, &package_id)
                     .or_else(|| find_user_suppression(&suppressors, &package_id)),
@@ -1553,7 +1576,8 @@ pub async fn enabled_bundle_bytes(
         let taken = takes_bundle(archive, &accepted);
         for file in &archive.manifest.files {
             let package_id = file.kind.package_id();
-            if !wants_file(
+            if !wants_manifest_file(
+                &archive.manifest,
                 file,
                 find_override(&overrides, bundle_name, &package_id)
                     .or_else(|| find_user_suppression(&suppressors, &package_id)),
@@ -1778,7 +1802,8 @@ pub async fn enabled_bundle_projects(
             let BundleFileKind::Managed { project_id, .. } = &file.kind else {
                 continue;
             };
-            if wants_file(
+            if wants_manifest_file(
+                &archive.manifest,
                 file,
                 find_override(&overrides, bundle_name, project_id)
                     .or_else(|| find_user_suppression(&suppressors, project_id)),

@@ -9,6 +9,31 @@ mod types;
 mod updates;
 
 pub use error::BundleError;
+/// The jars AClinte installs without asking, by Modrinth project id.
+///
+/// The catalogue marks forty-four jars as the performance set and every bundle in it is
+/// enabled in its own manifest, so the manifest cannot be the rule: a jar that arrives in
+/// one of those bundles after a cluster was made would install on the manifest's word and
+/// appear in a game nobody asked for it in. This list is the rule instead - it is what the
+/// first run selects, and what the install path enforces afterwards.
+pub const PERFORMANCE_PROJECTS: &[(&str, &str)] = &[
+    ("AANobbMI", "Sodium - a new renderer, the single biggest frame rate gain"),
+    ("PtjYWJkn", "Sodium Extra - more of the same renderer settings, on top of Sodium"),
+    ("gvQqBUqZ", "Lithium - faster game logic, no change to what the game does"),
+    ("uXXizFIs", "FerriteCore - uses less memory for the same world"),
+    ("5ZwdcRci", "ImmediatelyFast - faster drawing of screens, text and particles"),
+    ("NNAgCjsB", "EntityCulling - skips drawing entities hidden behind blocks"),
+    ("TjSm1wrD", "ModernFix - faster startup and less memory"),
+    ("ayPU0OHc", "Structure Layout Optimizer - reuses structure layouts instead of rebuilding them"),
+    ("RSeLon5O", "Particle Core - cheaper particles"),
+    ("OsnvQwPM", "Faster Shadow Mapper - cheaper shadow pass under Sodium"),
+    ("zvNzKfGF", "Async Logger - keeps log writing off the game thread"),
+    ("P7dR8mSH", "Fabric API - the library most of the above cannot start without"),
+];
+
+pub fn is_curated_project(project_id: &str) -> bool {
+    PERFORMANCE_PROJECTS.iter().any(|(id, _)| *id == project_id)
+}
 /// The jars that belong to OneClient's own in-game side rather than to the game.
 ///
 /// OneConfig, its UI library and the screens built on it arrive inside every bundle in
