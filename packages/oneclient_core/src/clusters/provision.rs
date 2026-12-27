@@ -62,8 +62,6 @@ pub async fn ensure_from_bundles(state: &LauncherState) -> LauncherResult<Vec<Cl
                     "created cluster from bundle catalog"
                 );
                 created.push(cluster);
-                // The first entry is the newest, and one cluster is enough to start.
-                break;
             }
             Ok(None) => {}
             Err(err) => {
@@ -144,6 +142,8 @@ pub async fn ensure_from_versions(state: &LauncherState) -> LauncherResult<Vec<C
                     "created cluster from versions manifest"
                 );
                 created.push(cluster);
+                // The list is sorted newest first, and one cluster is enough to start.
+                break;
             }
             Ok(None) => {}
             Err(err) => {

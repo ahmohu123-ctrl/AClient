@@ -207,9 +207,8 @@ async fn install_performance_set(
         .into_iter()
         .filter(Cluster::uses_bundles)
         .collect();
-    for cluster in &clusters {
-        super::game::choose_bundles(state, cluster).await;
-    }
+    // No bundle prompts on a first run: those bundles are another project's catalogue and a
+    // new player should not be asked about them before they have played anything.
 
     let mut versions: Vec<String> = clusters.iter().map(|c| c.mc_version.clone()).collect();
     versions.sort();
