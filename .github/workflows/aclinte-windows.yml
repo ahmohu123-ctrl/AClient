@@ -339,9 +339,11 @@ jobs:
 
           # The install path logs one line per bundle file with the decision and the reason.
           # It goes to the app's own log, not to this console, so it is read from there.
-          $decisions = Join-Path $env:APPDATA "AClinte\bundle-decisions.log"
-          if (Test-Path $decisions) {
-            $lines = Get-Content $decisions -ErrorAction SilentlyContinue
+          $decisions = Get-ChildItem "$env:APPDATA\AClinte" -Recurse -Filter "bundle-decisions.log" -ErrorAction SilentlyContinue |
+            Select-Object -First 1
+          if ($decisions) {
+            Write-Host "decisions file: $($decisions.FullName)"
+            $lines = Get-Content $decisions.FullName -ErrorAction SilentlyContinue
             Write-Host "bundle decisions: $($lines.Count)"
             $lines | Where-Object { $_ -match '\tTrue\t' -or $_ -match 'polyplus|oneconfig|polydium|ixeris|polycompose' } |
               Select-Object -First 200 | ForEach-Object { Write-Host "  $_" }
