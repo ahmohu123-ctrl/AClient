@@ -65,6 +65,12 @@ pub fn wanted_bundle_files<'a>(
 }
 
 fn wants_file(file: &BundleFile, user_override: Option<OverrideType>, taken: bool) -> bool {
+    // OneClient's in-game side never installs, whatever the manifest says and however it
+    // is marked. It ships hidden inside every bundle, so the manifest is not a witness
+    // that the player asked for it: being on our deny list overrides every other rule.
+    if super::is_platform_project(&file.kind.package_id()) {
+        return false;
+    }
     if taken {
         effective_enabled(file, user_override)
     } else {

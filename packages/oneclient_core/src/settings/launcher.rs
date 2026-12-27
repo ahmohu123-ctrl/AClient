@@ -101,6 +101,10 @@ pub struct LauncherSettings {
     pub custom_meta_url_base: Option<String>,
     pub custom_plus_endpoint: Option<String>,
     pub nightly_bundles: bool,
+    /// Clusters where the fast renderer was turned off from the crash assistant.
+    /// It is only so the assistant can offer it back: the state itself lives in the
+    /// bundle overrides, this is the memory that we were the ones who turned it off.
+    pub renderer_off_clusters: Vec<i64>,
     pub cloud_sync: Option<bool>,
     pub data_dir: Option<PathBuf>,
     pub previous_data_dir: Option<PathBuf>,
@@ -188,6 +192,7 @@ impl Default for LauncherSettings {
             custom_meta_url_base: None,
             custom_plus_endpoint: None,
             nightly_bundles: false,
+            renderer_off_clusters: Vec::new(),
             cloud_sync: None,
             data_dir: None,
             previous_data_dir: None,

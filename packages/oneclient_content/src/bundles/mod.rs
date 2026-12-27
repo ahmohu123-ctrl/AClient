@@ -9,6 +9,24 @@ mod types;
 mod updates;
 
 pub use error::BundleError;
+/// The jars that belong to OneClient's own in-game side rather than to the game.
+///
+/// OneConfig, its UI library and the screens built on it arrive inside every bundle in
+/// the catalogue as a *hidden* file, and a hidden file installs with any bundle that is
+/// taken - so they reach a player without ever being offered. AClinte's in-game side is
+/// its own build, so none of these may install by any path, hidden or not. The list is
+/// by Modrinth project id, which is what the bundle manifests carry.
+pub const PLATFORM_PROJECTS: &[(&str, &str)] = &[
+    ("AibBIVmj", "OneConfig - OneClient's config mod and the screens it draws"),
+    ("eHe8QhtD", "PolyCompose - OneConfig's UI library"),
+    ("Iw9mZi4a", "PolyPlus - OneClient's HUD and menu layer"),
+    ("99cGtHRy", "EclipseUI - OneClient's screen library"),
+    ("Y8uFrUil", "ukulib - the library OneClient's HUD screens are built on"),
+];
+
+pub fn is_platform_project(project_id: &str) -> bool {
+    PLATFORM_PROJECTS.iter().any(|(id, _)| *id == project_id)
+}
 pub use install::{
     can_undo_artifact, clusters_sharing_artifact, clusters_sharing_global_folders, delete_artifact,
     detach_undo_artifacts, effective_enabled, enabled_bundle_bytes, enabled_bundle_projects,

@@ -154,7 +154,7 @@ mod windows_impl {
             return None;
         }
         // Only the numbered instance keys hold an adapter; the class key's own values do not.
-        if !name[..len as usize].iter().all(|c| c.is_ascii_digit()) {
+        if !name[..len as usize].iter().all(|c| matches!(*c, 0x30..=0x39)) {
             return None;
         }
         // The name the API wrote is not terminated, so it is copied into a wide string first.
