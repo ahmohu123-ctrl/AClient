@@ -145,7 +145,9 @@ fn groups() -> [SettingsGroup; 3] {
                 SettingsTab::Java,
                 SettingsTab::Storage,
                 SettingsTab::Appearance,
-                SettingsTab::Apis,
+                // The APIs tab points the launcher at someone else's metadata server and asks
+                // for provider keys: an upstream developer page, not something a player of ours
+                // should meet. The route stays in the code for support.
                 SettingsTab::Language,
             ],
         },
