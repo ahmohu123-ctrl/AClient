@@ -339,7 +339,7 @@ pub mod tray {
     #[cfg(target_os = "macos")]
     const HELP_URL: &str = "https://github.com/ahmohu123-ctrl/AClient/issues";
     #[cfg(target_os = "macos")]
-    const REPORT_URL: &str = "https://github.com/Polyfrost/AClinte/issues/new/choose";
+    const REPORT_URL: &str = "https://github.com/ahmohu123-ctrl/AClient/issues/new/choose";
 
     #[cfg(target_os = "macos")]
     const ICON: &[u8] = include_bytes!("../icons/tray.png");

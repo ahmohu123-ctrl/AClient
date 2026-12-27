@@ -14,19 +14,24 @@ pub const MCLOGS_API_URL: &str = "https://api.mclo.gs/1";
 pub const SKYCLIENT_BASE_URL: &str =
     "https://raw.githubusercontent.com/SkyblockClient/SkyblockClient-REPO/refs/heads/main/v1";
 pub const META_URL_BASE: &str = "https://data-v2.polyfrost.org";
-pub const TOS_URL: &str = "https://polyfrost.org/legal/terms";
-pub const PRIVACY_URL: &str = "https://polyfrost.org/legal/privacy";
+pub const TOS_URL: &str =
+    "https://github.com/ahmohu123-ctrl/AClient/blob/fork-base/docs/TERMS.md";
+pub const PRIVACY_URL: &str =
+    "https://github.com/ahmohu123-ctrl/AClient/blob/fork-base/docs/PRIVACY.md";
 pub const PLUS_BACKEND_URL: &str = "https://plus.polyfrost.org";
 pub const CRASH_DATA_URL: &str =
     "https://raw.githubusercontent.com/Polyfrost/CrashData/refs/heads/main/crashes.json";
 
-pub const DISCORD_URL: &str = "https://discord.com/invite/polyfrost";
+/// Where a player is sent when something goes wrong. It is our own tracker, not
+/// another project's chat: an inherited invite is a support promise we cannot keep.
+pub const ISSUES_URL: &str = "https://github.com/ahmohu123-ctrl/AClient/issues/new/choose";
 
+/// Crash reports only ever go to a project we own. Upstream ships their own DSN here,
+/// which would send our players' crashes to Polyfrost's Sentry project, so the default
+/// is empty and a build that wants reporting sets its own address.
 pub const SENTRY_DSN: &str = match option_env!("ACLIENT_SENTRY_DSN") {
     Some(dsn) => dsn,
-    None => {
-        "https://e7dff7e07427e1a28b9212cfcc8ddc1e@o4511714343124992.ingest.us.sentry.io/4511714354135040"
-    }
+    None => "",
 };
 
 pub const LAUNCHER_LABEL: &str = concat!(

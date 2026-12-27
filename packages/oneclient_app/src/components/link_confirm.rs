@@ -113,6 +113,8 @@ impl Component for ConfirmLinkOverlay {
     }
 }
 
+/// Links that are ours open without the "you are leaving" question. It used to be
+/// Polyfrost's domains; ours are the project's repository and nothing else.
 fn is_first_party(url: &str) -> bool {
     let host = url
         .split_once("://")
@@ -120,5 +122,5 @@ fn is_first_party(url: &str) -> bool {
         .split(['/', '?', '#', ':'])
         .next()
         .unwrap_or_default();
-    host == "polyfrost.org" || host.ends_with(".polyfrost.org")
+    host == "github.com" && url.contains("ahmohu123-ctrl/AClient")
 }

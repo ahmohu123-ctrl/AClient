@@ -102,7 +102,7 @@ identifier = "org.aclinte.launcher"
 category = "Game"
 publisher = "Polyfrost Inc."
 copyright = "© 2026 Polyfrost Inc."
-homepage = "https://polyfrost.org/projects/oneclient"
+homepage = "https://github.com/ahmohu123-ctrl/AClient"
 long-description = "Next-generation open source Minecraft launcher"
 formats = ["nsis", "app", "dmg", "deb", "appimage"]
 binaries = [{ path = "oneclient_app", main = true }]

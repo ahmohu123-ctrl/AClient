@@ -2,9 +2,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{LauncherError, LauncherResult};
 use oneclient_common::constants;
-use oneclient_common::paths;
 use oneclient_net::RequestClient;
-use oneclient_net::{EtagPolicy, fetch_cached};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TermsDocument {
@@ -48,18 +46,17 @@ impl TermsDocument {
     }
 }
 
+/// The terms a player accepts are AClinte's own, shipped inside the program, not
+/// fetched from anyone's server: a launcher that shows somebody else's terms under
+/// its own name is asking the player to agree to the wrong document, and a document
+/// that lives on another project's server can change or disappear without us knowing.
+const BUNDLED_TERMS: &str = include_str!("../assets/terms.json");
+
 #[tracing::instrument(level = "debug", skip(net))]
-pub async fn fetch_terms(net: &RequestClient) -> LauncherResult<TermsDocument> {
-    let url = format!("{}/oneclient/tos.json", net.config().meta_url_base);
-    let cache_path = paths::caches_dir()?.join("TERMS.json");
-
-    let fetched = fetch_cached(net, &url, &cache_path, EtagPolicy::CommitNow)
-        .await?
-        .ok_or_else(|| LauncherError::InvalidSettingsProfile {
-            reason: "terms are unavailable and not cached".to_string(),
-        })?;
-
-    Ok(fetched.json()?)
+pub async fn fetch_terms(_net: &RequestClient) -> LauncherResult<TermsDocument> {
+    serde_json::from_str(BUNDLED_TERMS).map_err(|error| LauncherError::InvalidSettingsProfile {
+        reason: format!("the bundled terms are not readable: {error}"),
+    })
 }
 
 #[cfg(test)]

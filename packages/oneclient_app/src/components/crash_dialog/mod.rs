@@ -5,7 +5,7 @@ use freya::prelude::*;
 use freya::router::*;
 
 use oneclient_cluster::logs::cluster_output_log;
-use oneclient_common::constants::DISCORD_URL;
+use oneclient_common::constants::ISSUES_URL;
 use oneclient_events::{CrashFix, CrashRemedy, GameCrash};
 
 use crate::Route;
@@ -510,7 +510,7 @@ fn discord_card(mut confirm: State<Option<String>>) -> impl IntoElement {
         .child(
             Button::new()
                 .primary()
-                .on_press(move |_| confirm.set(Some(DISCORD_URL.to_string())))
+                .on_press(move |_| confirm.set(Some(ISSUES_URL.to_string())))
                 .child(Icon::new(IconType::LinkExternal01).size(14.))
                 .text(t("oneclient.components.crash_dialog.discord.join")),
         )

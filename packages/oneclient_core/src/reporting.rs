@@ -51,6 +51,11 @@ pub fn init(enabled: bool) -> Option<ClientInitGuard> {
         return None;
     }
 
+    if SENTRY_DSN.trim().is_empty() {
+        tracing::debug!("crash reporting skipped: no reporting address is configured");
+        return None;
+    }
+
     if cfg!(debug_assertions) && option_env!("ACLIENT_SENTRY_DSN").is_none() {
         tracing::debug!("crash reporting skipped: debug build without an explicit DSN");
         return None;
