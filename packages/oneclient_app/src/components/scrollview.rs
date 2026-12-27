@@ -243,6 +243,13 @@ impl ScrollArea {
         self
     }
 
+    /// A child that may not exist, for a section the launcher only has something to say
+    /// about on some machines - a graphics card below the renderer's line, for instance.
+    pub fn maybe_child(mut self, child: Option<Element>) -> Self {
+        self.children.extend(child);
+        self
+    }
+
     pub fn append_children(mut self, children: impl IntoIterator<Item = Element>) -> Self {
         self.children.extend(children);
         self
