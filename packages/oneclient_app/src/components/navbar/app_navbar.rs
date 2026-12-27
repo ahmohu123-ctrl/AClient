@@ -98,12 +98,17 @@ fn navbar_left(show_logo: bool, over_art: bool) -> impl IntoElement {
         .maybe(!show_logo, |el| {
             el.padding(Gaps::new(0., NAV_LINK_SPACING_PX, 0., 0.))
         })
-        .child(
-            Icon::new(IconType::IconLogo)
-                .size(COMPACT_LOGO_PX)
-                .color(primary_color(over_art))
-                .into_element(),
-        )
+        // The wordmark already carries the mark, so drawing the icon as well put two marks
+        // side by side in the title bar. The icon is only for the narrow window, where the
+        // wordmark is hidden.
+        .maybe(!show_logo, |rect| {
+            rect.child(
+                Icon::new(IconType::IconLogo)
+                    .size(COMPACT_LOGO_PX)
+                    .color(primary_color(over_art))
+                    .into_element(),
+            )
+        })
         .maybe(show_logo, |rect| {
             rect.child(NavbarLogo { over_art }.into_element())
         })
