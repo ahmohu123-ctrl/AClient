@@ -4,6 +4,11 @@ on:
   push:
     branches: [fork-base]
   workflow_dispatch:
+    inputs:
+      release:
+        description: "Build the installer and publish it as a release"
+        type: boolean
+        default: false
 
 # One build at a time, and a new push waits rather than cancelling: the Skia compile is
 # the long pole, so cancelling it throws away the only thing that was costing time.
@@ -14,6 +19,8 @@ concurrency:
 jobs:
   build:
     runs-on: windows-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -390,6 +397,35 @@ jobs:
           }
 
           Get-Process -Id $app.Id -ErrorAction SilentlyContinue | Stop-Process -Force
+
+      # The installer, only when a release is asked for: it is the thing he runs on his own
+      # machine, and his machine has the graphics card the runner does not.
+      - name: Package the installer
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.release }}
+        shell: pwsh
+        run: |
+          cargo install cargo-packager --locked
+          cargo packager --release -p oneclient_app --formats nsis
+          Get-ChildItem target\release -Recurse -Include *setup.exe | ForEach-Object { Write-Host $_.FullName; Write-Host $_.Length }
+
+      - name: Publish the release
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.release }}
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $installer = Get-ChildItem target\release -Recurse -Include *setup.exe | Select-Object -First 1
+          if (-not $installer) { throw "no installer was built" }
+          $version = (Select-String -Path packages\oneclient_app\Cargo.toml -Pattern '^version = "(.+)"' | Select-Object -First 1).Matches.Groups[1].Value
+          Write-Host "publishing $version from $($installer.FullName)"
+          gh release create "v$version" $installer.FullName --title "AClinte $version" --notes @"
+          AClinte $version, built from $env:GITHUB_SHA.
+
+          This is the first build that installs on a normal Windows machine. It sets itself up,
+          makes one cluster on the newest Minecraft version with Fabric, installs the performance
+          mods that fit, and plays with one button. Bring your worlds over from .minecraft in the
+          first-run step and they come with you; your own folder is left as it is.
+          "@
 
       - uses: actions/upload-artifact@v4
         if: always()
