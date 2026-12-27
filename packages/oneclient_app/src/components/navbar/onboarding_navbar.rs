@@ -1,6 +1,6 @@
 use freya::prelude::*;
 
-use crate::components::{Icon, IconType, window_controls};
+use crate::components::window_controls;
 use crate::theme::{self, colors};
 
 #[derive(PartialEq)]
@@ -34,14 +34,11 @@ impl Component for OnboardingNavbar {
 }
 
 fn logo() -> impl IntoElement {
+    // The wordmark carries the mark already; drawing the icon beside it put two marks in
+    // the title bar of the wizard as well.
     rect()
         .horizontal()
         .cross_align(Alignment::Center)
         .spacing(18.)
-        .child(
-            Icon::new(IconType::IconLogo)
-                .size(32.)
-                .color(colors::fg_primary()),
-        )
         .child(theme::wordmark(170., 36., colors::fg_primary()))
 }
