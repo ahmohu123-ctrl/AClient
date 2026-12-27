@@ -209,6 +209,20 @@ jobs:
             Shoot ("aclinte-firstrun-0" + $i)
           }
 
+          # The account step waits for a name, so a machine clicking Next stops there. A name
+          # is typed into the field the step puts in the middle of the page, and the walk
+          # continues to the summary and into the launcher.
+          [Win2]::Click($rect.Left + [int]($w * 0.66), $rect.Top + [int]($h * 0.42))
+          Start-Sleep -Milliseconds 500
+          [System.Windows.Forms.SendKeys]::SendWait("Ahmed")
+          Start-Sleep -Seconds 1
+          [Win2]::Click($rect.Right - 120, $rect.Bottom - 56)
+          Start-Sleep -Seconds 6
+          Shoot "aclinte-firstrun-08"
+          [Win2]::Click($rect.Right - 120, $rect.Bottom - 56)
+          Start-Sleep -Seconds 8
+          Shoot "aclinte-firstrun-09"
+
           Get-Process -Id $app.Id -ErrorAction SilentlyContinue | Stop-Process -Force
           Start-Sleep -Seconds 3
 
