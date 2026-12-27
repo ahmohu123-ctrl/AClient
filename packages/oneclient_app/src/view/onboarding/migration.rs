@@ -150,7 +150,10 @@ impl Component for OnboardingMigration {
                         rect()
                             .width(Size::flex(1.0))
                             .height(Size::fill())
-                            .center()
+                            // The artwork sits beside the words rather than in the middle of
+                            // its own column, so the two halves read as one block.
+                            .main_align(Alignment::End)
+                            .cross_align(Alignment::Center)
                             .padding(Gaps::new_all(48.))
                             .child(onboarding_illustration(IconType::IconLogo)),
                     )
