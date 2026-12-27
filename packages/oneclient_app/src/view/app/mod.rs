@@ -127,4 +127,3 @@ pub(crate) use clusters::{
 pub use debug::Debug;
 pub use home::Home;
 pub use stats::Stats;
-pub use wardrobe::Wardrobe;
