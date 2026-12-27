@@ -314,6 +314,94 @@
     },
     {
       "fixtype": 1,
+      "fix": "Feather Client's mod is in your mods folder. It only works in the Feather launcher. If you aren't using Feather, remove it.",
+      "causes": [
+        {
+          "method": "contains",
+          "value": "mixins.feather.core.json"
+        }
+      ]
+    },
+    {
+      "name": "dawnpolydium",
+      "fixtype": 1,
+      "fix": "Dawn (Feather Client) is incompatible with Polydium. Remove either Dawn or Polydium from your mods folder:\n%pathindicator%%profileroot%/mods/%pathindicator%",
+      "causes": [
+        {
+          "method": "contains",
+          "value": "from mod dawn"
+        },
+        {
+          "method": "contains",
+          "value": "already redirected by mixins.polydium.json"
+        }
+      ]
+    },
+    {
+      "name": "dawnpolydiumsort",
+      "fixtype": 1,
+      "fix": "Dawn (Feather Client) is incompatible with Polydium. Remove either Dawn or Polydium from your mods folder:\n%pathindicator%%profileroot%/mods/%pathindicator%",
+      "causes": [
+        {
+          "method": "contains",
+          "value": "MixinSortSharedOrder from mod polydium"
+        },
+        {
+          "method": "contains",
+          "value": "merged by gg.dawn.feather"
+        }
+      ]
+    },
+    {
+      "name": "lunarpolydium",
+      "fixtype": 1,
+      "fix": "Lunar Client is incompatible with Polydium. Remove Polydium from your Lunar Client mods, or use OneClient (the Polyfrost modpack) instead.",
+      "causes": [
+        {
+          "method": "contains",
+          "value": "MixinKeepVulkanOptions from mod polydium failed injection check"
+        },
+        {
+          "method": "contains",
+          "value": "com.moonsworth.lunar"
+        }
+      ]
+    },
+    {
+      "name": "lunaroneconfigui",
+      "fixtype": 1,
+      "fix": "Lunar Client fails to load parts of OneConfig, so the OneConfig UI cannot open. This is a Lunar Client issue and cannot be fixed from your side. Use OneClient (the Polyfrost modpack) or another launcher to use OneConfig.",
+      "causes": [
+        {
+          "method": "contains",
+          "value": "FatalIchorError: [Genesis] Failed to write class org/polyfrost/"
+        }
+      ]
+    },
+    {
+      "name": "client-dawn",
+      "fixtype": 2,
+      "fix": "Using Polyfrost mods on clients like Dawn (Feather) is not supported. If you're having an issue, please check whether you can reproduce it on OneClient (the Polyfrost modpack) first.",
+      "causes": [
+        {
+          "method": "contains",
+          "value": "Client brand changed to 'Dawn"
+        }
+      ]
+    },
+    {
+      "name": "client-lunar",
+      "fixtype": 2,
+      "fix": "Using Polyfrost mods on clients like Lunar Client is not supported. If you're having an issue, please check whether you can reproduce it on OneClient (the Polyfrost modpack) first.",
+      "causes": [
+        {
+          "method": "contains",
+          "value": "com.moonsworth.lunar"
+        }
+      ]
+    },
+    {
+      "fixtype": 1,
       "fix": "Looks like you have a corrupted Forge installation.\nReinstall Forge <https://files.minecraftforge.net/net/minecraftforge/forge/index_1.8.9.html>",
       "causes": [
         {
@@ -1195,15 +1283,6 @@
       ]
     },
     {
-      "fix": "HyAddons is no longer supported by its developer as he has moved on to develop [X Y Z]. Additionally, during HyAddons' own lifetime, its features often overlapped with those of larger mods such as Skytils. Consider removing it from your mods folder.",
-      "causes": [
-        {
-          "method": "contains",
-          "value": "hyaddons"
-        }
-      ]
-    },
-    {
       "fixtype": 2,
       "fix": "SkyblockStats was found. Remove the mod and use `/pv` from NotEnoughUpdates instead.",
       "causes": [
@@ -1958,6 +2037,16 @@
         {
           "method": "contains",
           "value": "Critical injection failure"
+        }
+      ]
+    },
+    {
+      "fixtype": 2,
+      "fix": "You have a mod called \"Mod That Closes The Game When It Opens\" installed. This is why your game closes when you try to open it. Please remove the mod, and your game should open normally.",
+      "causes": [
+        {
+          "method": "contains",
+          "value": "modthatclosesthegamewhenitopens"
         }
       ]
     }

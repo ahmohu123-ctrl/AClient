@@ -19,8 +19,11 @@ pub const TOS_URL: &str =
 pub const PRIVACY_URL: &str =
     "https://github.com/ahmohu123-ctrl/AClient/blob/fork-base/docs/PRIVACY.md";
 pub const PLUS_BACKEND_URL: &str = "https://plus.polyfrost.org";
+/// The known-crash list the assistant reads. The same file ships inside the launcher, so a
+/// crash is explained with or without a network; this URL only refreshes it, and it points at
+/// our own repository rather than another project's.
 pub const CRASH_DATA_URL: &str =
-    "https://raw.githubusercontent.com/Polyfrost/CrashData/refs/heads/main/crashes.json";
+    "https://raw.githubusercontent.com/ahmohu123-ctrl/AClient/fork-base/packages/oneclient_core/assets/crashes.json";
 
 /// Where a player is sent when something goes wrong. It is our own tracker, not
 /// another project's chat: an inherited invite is a support promise we cannot keep.
