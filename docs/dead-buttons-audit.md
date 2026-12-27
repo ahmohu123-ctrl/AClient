@@ -101,6 +101,17 @@ Sentry crash reporting | was their project | - | Done, off unless a build sets i
 Changelog and updater | were a repository that does not exist | - | Done: ours, updater off until we sign a release
 Help, report, crash dialog links | were their Discord and their tracker | - | Done: ours
 
+
+## Seen in frames, not yet fixed
+- **The notification bell shows a count while the panel is empty.** In one frame the bell
+  carries a red "1" and the panel it opens says "No notifications". One of the two is lying,
+  and a player who opens it to find nothing stops trusting the badge.
+- **"Clear all" in that panel** is offered when there is nothing to clear. It should be
+  absent or disabled while the list is empty.
+- **Optional Iris prompt at launch.** Bundle metadata offers Iris as an optional mod, so the
+  launcher asks before adding it. On a first launch that is a question nobody asked for; it
+  declined itself in the headless run. It goes with the rest of the bundle leftovers.
+
 ## Still to walk
 Home, Clusters, Cluster (each tab), Browser, Settings (each section), Stats, Wardrobe,
 Chat, Console. For each: every control, what it does now, and what it should do.
