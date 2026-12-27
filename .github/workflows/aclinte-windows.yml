@@ -330,13 +330,6 @@ jobs:
             }
           }
           Write-Host "checked $($dirs.Count) mods folder(s)"
-          if ($found.Count -gt 0) {
-            Write-Host "::error::a jar of theirs reached the game"
-            $found | ForEach-Object { Write-Host "  $_" }
-            exit 1
-          }
-          Write-Host "no jar of theirs in any instance"
-
           # The install path logs one line per bundle file with the decision and the reason.
           # It goes to the app's own log, not to this console, so it is read from there.
           $decisions = Get-ChildItem "$env:APPDATA\AClinte" -Recurse -Filter "bundle-decisions.log" -ErrorAction SilentlyContinue |
@@ -350,6 +343,14 @@ jobs:
           } else {
             Write-Host "no bundle decisions file - the install path never asked the rule"
           }
+
+          if ($found.Count -gt 0) {
+            Write-Host "::error::a jar of theirs reached the game"
+            $found | ForEach-Object { Write-Host "  $_" }
+            exit 1
+          }
+          Write-Host "no jar of theirs in any instance"
+
 
       # The picture has to be of the real app, so the app is started here and the screen
       # is captured, not drawn anywhere else. First run shows the setup wizard, which is
