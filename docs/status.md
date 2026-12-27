@@ -8,16 +8,21 @@ showed; anything not yet proven by a build is marked as such.
 - The launcher compiles and runs on Windows from `fork-base`, as a Skia/Freya app.
 - Home, Versions and the cluster row render with our mark and wordmark in the title bar,
   real Mojang art, and the real version list.
-- Setup accepts the bundled terms, syncs versions, and creates clusters.
+- Setup accepts the bundled terms and creates exactly one cluster ("AClinte is ready with 1
+  cluster(s)").
+- An offline account is added with nothing but a name ("Added offline account Ahmed").
 - A cluster can be created and its game files downloaded: "Play is ready to play".
 - The five performance mods install from Modrinth with real versions: Sodium, Lithium,
   FerriteCore, Krypton, ImmediatelyFast.
+- The setup wizard renders on a clean machine, with our own terms and privacy text inside
+  the program, and the launcher's data folder under our own organisation name.
 
 ## Not yet proven
 
-- A game actually starting from the launcher. The last attempt stopped at the account
-  step; the run in flight is the first one that can get past it.
-- The setup wizard's screens. Photographed for the first time in the run in flight.
+- A game actually starting from the launcher. The last attempt got as far as the launcher
+  deciding it needed a Java runtime, asking a question with nobody to answer it, and
+  cancelling. The Java download is now marked safe to take alone, so the next run is the
+  first that can reach the game.
 - Anything on a machine other than a CI runner: no GPU, no second machine, no Windows
   version other than the runner's.
 
