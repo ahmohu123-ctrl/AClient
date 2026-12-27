@@ -19,6 +19,8 @@ impl PartialEq for EssentialPackage {
 
 impl Eq for EssentialPackage {}
 
+/// Poly+, kept only so the code that names it still compiles while the guard around it is
+/// unwound. It is not in [`ESSENTIAL_PACKAGES`], so nothing guards it and nothing offers it.
 pub const POLYPLUS: EssentialPackage = EssentialPackage {
     provider: ProviderId::Modrinth,
     project_id: "Iw9mZi4a",
@@ -27,7 +29,14 @@ pub const POLYPLUS: EssentialPackage = EssentialPackage {
     remove_body: || t("oneclient.essential.polyplus.remove_body"),
 };
 
-pub const ESSENTIAL_PACKAGES: &[EssentialPackage] = &[POLYPLUS];
+/// Nothing is essential in AClinte.
+///
+/// This list held Poly+, OneClient's cosmetics and playtime mod, and the launcher guarded it:
+/// it warned before switching it off and explained what would break. That mod is theirs, it
+/// ships their HUD and their config library with it, and Ahmed's rule is that anything of
+/// theirs inside our game is a bug. So the list is empty, and the guard code that reads it
+/// never finds anything to guard.
+pub const ESSENTIAL_PACKAGES: &[EssentialPackage] = &[];
 
 pub fn lookup(provider: ProviderId, package_id: &str) -> Option<&'static EssentialPackage> {
     ESSENTIAL_PACKAGES
@@ -40,13 +49,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn polyplus_is_essential_on_modrinth_only() {
-        assert_eq!(
-            lookup(ProviderId::Modrinth, "Iw9mZi4a").map(|p| p.name),
-            Some("Poly+")
-        );
+    fn nothing_is_essential() {
+        // Their mods are not dependencies of ours. The list stays empty on purpose.
+        assert!(lookup(ProviderId::Modrinth, "Iw9mZi4a").is_none());
         assert!(lookup(ProviderId::CurseForge, "Iw9mZi4a").is_none());
-        assert!(lookup(ProviderId::Local, "Iw9mZi4a").is_none());
     }
 
     #[test]
