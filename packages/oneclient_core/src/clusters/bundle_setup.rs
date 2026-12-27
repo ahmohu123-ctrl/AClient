@@ -84,6 +84,21 @@ pub const PERFORMANCE_PROJECTS: &[(&str, &str)] = &[
     ("P7dR8mSH", "Fabric API - the library most of the above cannot start without"),
 ];
 
+/// The jars that need a graphics card the fast renderer supports. On a machine below that
+/// line they are left out entirely: they do not degrade, they take the game down at startup.
+pub const RENDERER_PROJECTS: &[&str] = &[
+    "AANobbMI", // Sodium
+    "PtjYWJkn", // Sodium Extra
+    "5ZwdcRci", // ImmediatelyFast
+    "NNAgCjsB", // EntityCulling
+    "RSeLon5O", // Particle Core
+    "OsnvQwPM", // Faster Shadow Mapper
+];
+
+pub fn is_renderer_project(project_id: &str) -> bool {
+    RENDERER_PROJECTS.contains(&project_id)
+}
+
 /// Whether a jar from the catalogue is one AClinte chose to install.
 pub fn is_performance_project(project_id: &str) -> bool {
     PERFORMANCE_PROJECTS.iter().any(|(id, _)| *id == project_id)
@@ -104,13 +119,13 @@ pub fn set_performance_selected(
     selected: &mut HashSet<String>,
 ) {
     // A jar on our list goes in even when the catalogue hides it: a required library is
-    // shipped hidden, and a game missing one does not start.
-    for file in archive
-        .manifest
-        .files
-        .iter()
-        .filter(|f| f.enabled && is_performance_project(&f.kind.package_id()))
-    {
+    // shipped hidden, and a game missing one does not start. A card below the fast
+    // renderer's line gets the safe set, and so does one that could not be read.
+    let renderer = crate::gpu::detect().renderer.allows_renderer_mods();
+    for file in archive.manifest.files.iter().filter(|f| {
+        let project = f.kind.package_id();
+        f.enabled && is_performance_project(&project) && (renderer || !is_renderer_project(&project))
+    }) {
         selected.insert(pkg_key(cluster_id, &archive.manifest.name, &file.kind.package_id()));
     }
 }

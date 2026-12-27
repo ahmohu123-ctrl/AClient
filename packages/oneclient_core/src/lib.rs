@@ -11,6 +11,7 @@ pub mod clusters;
 pub mod disable_warnings;
 mod error;
 pub mod game;
+pub mod gpu;
 pub mod images;
 pub mod install;
 mod java_store;

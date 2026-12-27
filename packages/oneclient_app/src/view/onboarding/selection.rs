@@ -2,7 +2,8 @@ use std::collections::HashSet;
 
 use oneclient_core::BundleArchive;
 pub(crate) use oneclient_core::clusters::{
-    is_default_bundle, is_default_file, is_performance_project, set_archive_selected,
+    is_default_bundle, is_default_file, is_performance_project, is_renderer_project,
+    set_archive_selected,
 };
 
 use crate::hooks::ClusterBundles;
@@ -13,6 +14,9 @@ pub fn default_selection(
     opted_in_categories: Option<&[String]>,
 ) -> HashSet<String> {
     let mut selected = HashSet::new();
+    // Read once per selection: a card below the fast renderer's line gets the safe set, and
+    // so does a card that could not be read at all.
+    let renderer = oneclient_core::gpu::detect().renderer.allows_renderer_mods();
 
     for cb in items {
         for archive in &cb.archives {
@@ -31,8 +35,11 @@ pub fn default_selection(
                 // On our own list a jar goes in even when the catalogue hides it from the
                 // list, because that is how a required library is shipped: Fabric API is
                 // hidden, and a game without it does not start.
+                let project = file.kind.package_id();
                 let wanted = if curated {
-                    file.enabled && is_performance_project(&file.kind.package_id())
+                    file.enabled
+                        && is_performance_project(&project)
+                        && (renderer || !is_renderer_project(&project))
                 } else {
                     is_default_file(file)
                 };

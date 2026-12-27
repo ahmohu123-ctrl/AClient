@@ -14,7 +14,8 @@ mod unlink_legacy;
 
 pub use bundle_setup::{
     UNCREATED_CLUSTER, bundle_plan, bundle_taken, is_default_bundle, is_default_file, pkg_key,
-    is_performance_project, set_archive_selected, set_performance_selected, set_up_bundles,
+    is_performance_project, is_renderer_project, set_archive_selected, set_performance_selected,
+    set_up_bundles,
 };
 pub use java_override::{JavaInUse, apply_bundle_java_override, java_runtime_in_use};
 pub use last_account::{
