@@ -20,9 +20,11 @@ use crate::utils::format_durations;
 
 mod markup;
 mod mods;
+mod renderer;
 
 use markup::{SegmentStyle, display_line, host_of, links_in, resolve_placeholders, segments};
 use mods::{mods_card, mods_height};
+use renderer::{RendererCard, RendererOffer, use_renderer_offer};
 
 const MAX_LINK_CHIPS: usize = 3;
 
@@ -71,6 +73,7 @@ impl Component for CrashDialog {
 
         let log_path =
             use_cluster(cluster_id).and_then(|cluster| cluster_output_log(&cluster).ok());
+        let renderer_offer = use_renderer_offer(&crash);
 
         let close = dispatch.clone();
         let outside_close = dispatch.clone();
@@ -88,7 +91,7 @@ impl Component for CrashDialog {
                         rect()
                             .vertical()
                             .width(Size::px(DIALOG_W))
-                            .height(Size::px(dialog_height(&crash)))
+                            .height(Size::px(dialog_height(&crash, renderer_offer.clone())))
                             .max_height(Size::window_percent(92.))
                             .content(Content::Flex)
                             .overflow(Overflow::Clip)
@@ -100,7 +103,7 @@ impl Component for CrashDialog {
                             .on_press(|e: Event<PressEventData>| e.stop_propagation())
                             .child(header(&crash))
                             .child(subtitle(&crash))
-                            .child(body(&crash, confirm))
+                            .child(body(&crash, renderer_offer, confirm))
                             .child(discord_card(confirm))
                             .child(actions(&crash, dispatch, log_path.clone(), upload_confirm)),
                     ),
@@ -157,6 +160,7 @@ fn subtitle(crash: &GameCrash) -> impl IntoElement {
 }
 
 enum Block<'a> {
+    Renderer(RendererOffer),
     Suspects,
     Cause(&'a str),
     Mods,
@@ -167,6 +171,7 @@ enum Block<'a> {
 impl Block<'_> {
     fn height(&self, crash: &GameCrash) -> f32 {
         match self {
+            Self::Renderer(offer) => offer.height(),
             Self::Suspects => suspects_height(crash),
             Self::Cause(cause) => CARD_PADDING * 2. + wrapped_lines(cause) * CAUSE_LINE_H,
             Self::Mods => mods_height(crash),
@@ -177,6 +182,11 @@ impl Block<'_> {
 
     fn element(&self, crash: &GameCrash, confirm: State<Option<String>>) -> Element {
         match self {
+            Self::Renderer(offer) => RendererCard {
+                cluster_id: crash.cluster_id,
+                offer: offer.clone(),
+            }
+            .into_element(),
             Self::Suspects => suspects_card(crash),
             Self::Cause(cause) => cause_card(cause),
             Self::Mods => mods_card(crash),
@@ -186,8 +196,12 @@ impl Block<'_> {
     }
 }
 
-fn blocks(crash: &GameCrash) -> Vec<Block<'_>> {
+fn blocks<'a>(crash: &'a GameCrash, offer: Option<RendererOffer>) -> Vec<Block<'a>> {
     let mut blocks = Vec::new();
+
+    if let Some(offer) = offer {
+        blocks.push(Block::Renderer(offer));
+    }
 
     if !crash.suspects.is_empty() {
         blocks.push(Block::Suspects);
@@ -209,8 +223,12 @@ fn blocks(crash: &GameCrash) -> Vec<Block<'_>> {
     blocks
 }
 
-fn body(crash: &GameCrash, confirm: State<Option<String>>) -> impl IntoElement {
-    let elements = blocks(crash)
+fn body(
+    crash: &GameCrash,
+    offer: Option<RendererOffer>,
+    confirm: State<Option<String>>,
+) -> impl IntoElement {
+    let elements = blocks(crash, offer)
         .into_iter()
         .map(|block| block.element(crash, confirm));
 
@@ -222,8 +240,8 @@ fn body(crash: &GameCrash, confirm: State<Option<String>>) -> impl IntoElement {
         .children(elements)
 }
 
-fn dialog_height(crash: &GameCrash) -> f32 {
-    let blocks = blocks(crash);
+fn dialog_height(crash: &GameCrash, offer: Option<RendererOffer>) -> f32 {
+    let blocks = blocks(crash, offer);
     let body = blocks.iter().map(|block| block.height(crash)).sum::<f32>()
         + stacked(blocks.len(), BODY_SPACING);
 
@@ -673,14 +691,14 @@ mod tests {
             sources: Vec::new(),
         }];
 
-        let shown = blocks(&with_mods);
+        let shown = blocks(&with_mods, None);
         assert!(shown.iter().any(|block| matches!(block, Block::Mods)));
         assert!(!shown.iter().any(|block| matches!(block, Block::Cause(_))));
 
         let mut without_mods = crash();
         without_mods.cause = Some("The game asked for more memory.".to_string());
         assert!(
-            blocks(&without_mods)
+            blocks(&without_mods, None)
                 .iter()
                 .any(|block| matches!(block, Block::Cause(_)))
         );
@@ -688,23 +706,23 @@ mod tests {
 
     #[test]
     fn every_block_adds_to_the_measured_height() {
-        let bare = dialog_height(&crash());
+        let bare = dialog_height(&crash(), None);
 
         let mut with_cause = crash();
         with_cause.cause = Some("The game asked for more memory than it was allowed.".to_string());
-        assert!(dialog_height(&with_cause) > bare);
+        assert!(dialog_height(&with_cause, None) > bare);
 
         let mut with_fix = crash();
         with_fix.fixes = vec![fix("Raise the memory allocation")];
-        assert!(dialog_height(&with_fix) > bare);
+        assert!(dialog_height(&with_fix, None) > bare);
 
         let mut with_excerpt = crash();
         with_excerpt.excerpt = vec!["at net.minecraft.client.Minecraft.run".to_string(); 20];
-        assert!(dialog_height(&with_excerpt) > bare + 20. * EXCERPT_LINE_H);
+        assert!(dialog_height(&with_excerpt, None) > bare + 20. * EXCERPT_LINE_H);
 
         let mut with_suspects = crash();
         with_suspects.suspects = vec!["Biomes O' Plenty (biomesoplenty)".to_string()];
-        assert!(dialog_height(&with_suspects) > bare);
+        assert!(dialog_height(&with_suspects, None) > bare);
     }
 
     #[test]
@@ -737,9 +755,9 @@ mod tests {
         full.excerpt = vec!["at java.util.zip.ZipFile.open".to_string(); 27];
 
         assert!(
-            dialog_height(&full) > 552.,
+            dialog_height(&full, None) > 552.,
             "{} fits in the 800x600 minimum window, so the body would not scroll",
-            dialog_height(&full)
+            dialog_height(&full, None)
         );
     }
 }
