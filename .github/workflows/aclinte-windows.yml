@@ -170,6 +170,7 @@ jobs:
             [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
             [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
             [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
+            [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
             [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
             [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint x, uint y, uint d, int e);
             public static void Click(int x, int y) {
@@ -197,7 +198,11 @@ jobs:
 
           $handle = (Get-Process -Id $app.Id).MainWindowHandle
           if ($handle -eq 0) { throw "AClinte started but opened no window" }
-          [Win]::ShowWindow($handle, 3) | Out-Null
+          # ShowWindow(MAXIMIZE) is a request the app can ignore, and it did: the frames came
+          # out at the window's own size with the desktop showing around them. The window is
+          # placed at a size we choose instead, so the layout inside it is the same every run.
+          [Win]::ShowWindow($handle, 9) | Out-Null
+          [Win]::SetWindowPos($handle, [IntPtr]::Zero, 0, 0, 1600, 900, 0x0040) | Out-Null
           [Win]::SetForegroundWindow($handle) | Out-Null
           Start-Sleep -Seconds 4
 
@@ -216,26 +221,29 @@ jobs:
             Write-Host "shot $name"
           }
 
-          # The navbar is a row of text items across the top; their positions are taken as
-          # fractions of the window so the clicks land whatever the size.
           Shoot "aclinte-01-first-screen"
-          $navY = $rect.Top + [int]($h * 0.055)
+
+          # The nav is a centred row, so its items are placed in pixels from the middle of the
+          # window at the row's height, not as fractions of a width that changes. The numbers
+          # are read off a real frame of the app (Versions at 1457x788): Home -117, Versions
+          # -44, Browse +35, Wardrobe +118 from centre, 36 pixels down.
+          $navY = $rect.Top + 36
+          $mid = $rect.Left + [int]($w / 2)
           $slots = @(
-            @{ n = "02-home";     f = 0.355 },
-            @{ n = "03-versions"; f = 0.455 },
-            @{ n = "04-browse";   f = 0.560 },
-            @{ n = "05-stats";    f = 0.665 }
+            @{ n = "02-versions"; d = -44 },
+            @{ n = "03-browse";   d = 35 },
+            @{ n = "04-wardrobe"; d = 118 }
           )
           foreach ($s in $slots) {
-            [Win]::Click($rect.Left + [int]($w * $s.f), $navY)
-            Start-Sleep -Seconds 6
+            [Win]::Click($mid + $s.d, $navY)
+            Start-Sleep -Seconds 7
             Shoot ("aclinte-" + $s.n)
           }
 
-          # Settings is the gear at the right of the same row.
-          [Win]::Click($rect.Right - [int]($w * 0.175), $navY)
-          Start-Sleep -Seconds 6
-          Shoot "aclinte-06-settings"
+          # The gear sits at the right of the same row, 212 pixels in from the edge.
+          [Win]::Click($rect.Right - 212, $navY)
+          Start-Sleep -Seconds 7
+          Shoot "aclinte-05-settings"
 
           Get-Process -Id $app.Id -ErrorAction SilentlyContinue | Stop-Process -Force
 
