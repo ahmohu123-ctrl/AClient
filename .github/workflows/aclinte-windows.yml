@@ -213,6 +213,11 @@ jobs:
           Say ((& $cli clusters create Play --version 1.21.5 --loader fabric --install 2>&1) -join "`n")
           Say "exit: $LASTEXITCODE"
 
+          Say "== performance mods"
+          Say ((& $cli cluster Play pkg add sodium lithium ferrite-core krypton immediatelyfast 2>&1) -join "`n")
+          Say "exit: $LASTEXITCODE"
+          Say ((& $cli cluster Play pkg list 2>&1) -join "`n")
+
           Say "== launch"
           Say ((& $cli clusters launch --last --detach 2>&1) -join "`n")
           Say "exit: $LASTEXITCODE"
