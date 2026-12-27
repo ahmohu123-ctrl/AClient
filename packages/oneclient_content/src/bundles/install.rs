@@ -97,8 +97,8 @@ fn wants_manifest_file(
     let package = file.kind.package_id();
     let decided = if !wants_file(file, user_override, taken) {
         (false, "the manifest or an override says no")
-    } else if !manifest.enabled || file.hidden || user_override == Some(OverrideType::Enabled) {
-        (true, "the bundle was taken and nothing overrides this file")
+    } else if file.hidden || user_override == Some(OverrideType::Enabled) {
+        (true, "a hidden library, or a file somebody deliberately switched on")
     } else if super::is_curated_project(&package) {
         (true, "on our performance list")
     } else {
