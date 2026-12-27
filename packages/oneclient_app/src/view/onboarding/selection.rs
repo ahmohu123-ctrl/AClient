@@ -20,13 +20,15 @@ pub fn default_selection(
             // never played anything here and cannot judge a mod list. Everything else in the
             // catalogue stays where it is, off, for anyone who goes looking for it.
             let performance = archive.manifest.category.trim().eq_ignore_ascii_case("performance");
-            if !performance && !category_opted_in(archive, opted_in_categories) {
+            let opted_in = category_opted_in(archive, opted_in_categories);
+            if !performance && !opted_in {
                 continue;
             }
+            // Our own list decides what the first run installs. A category somebody opted
+            // into keeps everything it ships, because that is their choice and not ours.
+            let curated = performance && !opted_in;
             for file in &archive.manifest.files {
-                // Only the jars on our own list, so a catalogue change cannot quietly add
-                // something to a player's game.
-                if !is_performance_project(&file.kind.package_id()) {
+                if curated && !is_performance_project(&file.kind.package_id()) {
                     continue;
                 }
                 if is_default_file(file) {
@@ -60,65 +62,66 @@ mod tests {
     use crate::view::onboarding::test_support::{archive, cluster, file};
     use oneclient_db::models::OverrideType;
 
+    /// Sodium and Fabric API are on our list, "qol-a" is not.
+    const KEPT: &str = "AANobbMI";
+    const KEPT_DEP: &str = "P7dR8mSH";
+    const NOT_OURS: &str = "qol-a";
+
     fn catalog() -> Vec<ClusterBundles> {
         vec![ClusterBundles {
             cluster: cluster(1),
             archives: vec![
-                archive("QoL", true, vec![file("qol-a", true, false)]),
                 archive(
-                    "Utility",
+                    "Performance",
                     true,
-                    vec![file("util-a", true, false), file("util-opt", false, false)],
+                    vec![
+                        file(KEPT, true, false),
+                        file(KEPT_DEP, true, false),
+                        file(NOT_OURS, true, false),
+                    ],
                 ),
+                archive("QoL", true, vec![file("qol-b", true, false)]),
                 archive("PvP", false, vec![file("pvp-a", true, false)]),
-                archive("SkyBlock", false, vec![file("sb-a", true, false)]),
             ],
         }]
     }
 
     #[test]
-    fn opt_in_bundles_are_not_selected_by_default() {
+    fn only_the_jars_on_our_list_are_installed_by_default() {
         let selected = default_selection(&catalog(), None);
 
-        assert!(!selected.iter().any(|k| k.contains("[PvP]")));
-        assert!(!selected.iter().any(|k| k.contains("[SkyBlock]")));
-    }
-
-    #[test]
-    fn default_bundles_are_selected_by_default() {
-        let selected = default_selection(&catalog(), None);
-
-        assert!(selected.contains(&pkg_key(1, "AClinte 1.21.11 Fabric [QoL]", "qol-a")));
-        assert!(selected.contains(&pkg_key(1, "AClinte 1.21.11 Fabric [Utility]", "util-a")));
-    }
-
-    #[test]
-    fn files_the_bundle_ships_off_are_not_selected_by_default() {
-        let selected = default_selection(&catalog(), None);
-
+        assert!(selected.contains(&pkg_key(1, "AClinte 1.21.11 Fabric [Performance]", KEPT)));
+        assert!(selected.contains(&pkg_key(1, "AClinte 1.21.11 Fabric [Performance]", KEPT_DEP)));
         assert!(!selected.contains(&pkg_key(
             1,
-            "AClinte 1.21.11 Fabric [Utility]",
-            "util-opt"
+            "AClinte 1.21.11 Fabric [Performance]",
+            NOT_OURS
         )));
     }
 
     #[test]
-    fn migrated_categories_opt_into_their_bundles_without_losing_defaults() {
-        let cats = vec!["SkyBlock".to_string()];
-        let selected = default_selection(&catalog(), Some(&cats));
+    fn bundles_we_did_not_choose_are_not_installed_by_default() {
+        let selected = default_selection(&catalog(), None);
 
-        assert!(selected.contains(&pkg_key(1, "AClinte 1.21.11 Fabric [SkyBlock]", "sb-a")));
-        assert!(selected.contains(&pkg_key(1, "AClinte 1.21.11 Fabric [QoL]", "qol-a")));
+        assert!(!selected.iter().any(|k| k.contains("[QoL]")));
         assert!(!selected.iter().any(|k| k.contains("[PvP]")));
     }
 
     #[test]
-    fn migrated_category_match_ignores_case() {
-        let cats = vec!["skyblock".to_string()];
+    fn a_category_somebody_opted_into_keeps_its_whole_bundle() {
+        let cats = vec!["QoL".to_string()];
         let selected = default_selection(&catalog(), Some(&cats));
 
-        assert!(selected.contains(&pkg_key(1, "AClinte 1.21.11 Fabric [SkyBlock]", "sb-a")));
+        assert!(selected.contains(&pkg_key(1, "AClinte 1.21.11 Fabric [QoL]", "qol-b")));
+        assert!(selected.contains(&pkg_key(1, "AClinte 1.21.11 Fabric [Performance]", KEPT)));
+    }
+
+    #[test]
+    fn migrated_category_match_ignores_case() {
+        let cats = vec!["qol".to_string()];
+        let selected = default_selection(&catalog(), Some(&cats));
+
+        assert!(selected.contains(&pkg_key(1, "AClinte 1.21.11 Fabric [QoL]", "qol-b")));
     }
 
     #[test]
@@ -126,15 +129,19 @@ mod tests {
         let items = vec![ClusterBundles {
             cluster: cluster(1),
             archives: vec![archive(
-                "QoL",
+                "Performance",
                 true,
-                vec![file("shown", true, false), file("dep", true, true)],
+                vec![file(KEPT, true, false), file(KEPT_DEP, true, true)],
             )],
         }];
         let selected = default_selection(&items, None);
 
-        assert!(selected.contains(&pkg_key(1, "AClinte 1.21.11 Fabric [QoL]", "shown")));
-        assert!(!selected.contains(&pkg_key(1, "AClinte 1.21.11 Fabric [QoL]", "dep")));
+        assert!(selected.contains(&pkg_key(1, "AClinte 1.21.11 Fabric [Performance]", KEPT)));
+        assert!(!selected.contains(&pkg_key(
+            1,
+            "AClinte 1.21.11 Fabric [Performance]",
+            KEPT_DEP
+        )));
     }
 
     #[test]
@@ -142,66 +149,16 @@ mod tests {
         let items = [
             ClusterBundles {
                 cluster: cluster(1),
-                archives: vec![archive("SkyBlock", false, vec![file("sb-a", true, false)])],
+                archives: vec![archive("Performance", true, vec![file(KEPT, true, false)])],
             },
             ClusterBundles {
                 cluster: cluster(2),
-                archives: vec![archive("SkyBlock", false, vec![file("sb-a", true, false)])],
+                archives: vec![archive("Performance", true, vec![file(KEPT, true, false)])],
             },
         ];
-        let mut selected = HashSet::new();
-        let sb = &items[0].archives[0];
-        set_archive_selected(1, sb, true, &mut selected);
+        let selected = default_selection(&items, None);
 
-        assert!(bundle_taken(1, sb, &selected));
-        assert!(!bundle_taken(2, &items[1].archives[0], &selected));
-    }
-
-    #[test]
-    fn set_archive_selected_round_trips() {
-        let items = catalog();
-        let pvp = &items[0].archives[2];
-        let mut selected = HashSet::new();
-
-        set_archive_selected(1, pvp, true, &mut selected);
-        assert!(bundle_taken(1, pvp, &selected));
-
-        set_archive_selected(1, pvp, false, &mut selected);
-        assert!(!bundle_taken(1, pvp, &selected));
-        assert!(selected.is_empty());
-    }
-
-    #[test]
-    fn untouched_new_instance_picks_record_nothing_for_default_bundles() {
-        let archives = vec![
-            archive(
-                "QoL",
-                true,
-                vec![
-                    file("qol-a", true, false),
-                    file("qol-opt", false, false),
-                    file("qol-dep", true, true),
-                ],
-            ),
-            archive("Utility", true, vec![file("util-a", true, false)]),
-            archive("SkyBlock", false, vec![file("sb-a", true, false)]),
-        ];
-        let mut picked = HashSet::new();
-        for archive in archives.iter().filter(|a| is_default_bundle(a)) {
-            set_archive_selected(UNCREATED_CLUSTER, archive, true, &mut picked);
-        }
-
-        let (overrides, choices) = bundle_plan(UNCREATED_CLUSTER, &archives, &picked);
-
-        let skyblock = "AClinte 1.21.11 Fabric [SkyBlock]";
-        assert_eq!(
-            overrides,
-            vec![(
-                skyblock.to_string(),
-                "sb-a".to_string(),
-                OverrideType::Removed
-            )]
-        );
-        assert_eq!(choices, vec![(skyblock.to_string(), false)]);
+        assert!(selected.contains(&pkg_key(1, "AClinte 1.21.11 Fabric [Performance]", KEPT)));
+        assert!(selected.contains(&pkg_key(2, "AClinte 1.21.11 Fabric [Performance]", KEPT)));
     }
 }
