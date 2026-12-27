@@ -3,6 +3,7 @@ name: AClinte Windows build
 on:
   push:
     branches: [fork-base]
+    tags: ["v*"]
   workflow_dispatch:
     inputs:
       release:
