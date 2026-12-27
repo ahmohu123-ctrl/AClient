@@ -15,6 +15,13 @@ pub async fn ensure_from_bundles(state: &LauncherState) -> LauncherResult<Vec<Cl
     let groups = bundle_dao::list_distinct_version_loaders(&state.services.db).await?;
     let mut created = Vec::new();
 
+    // Bundles are another project's catalogue and they used to arrive as clusters nobody
+    // asked for. A player with clusters already has what they need; one without gets the
+    // single cluster `ensure_from_versions` makes, not one per bundle.
+    if !state.clusters.list().await?.is_empty() {
+        return Ok(created);
+    }
+
     for group in groups {
         let Some(loader) = GameLoader::from_repr(group.mc_loader as u8) else {
             tracing::warn!(
