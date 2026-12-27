@@ -42,6 +42,37 @@ const IMPORT_EXCLUDE_TOP: &[&str] = &[
     "meowdding-repo-cache",
 ];
 
+/// What a player would lose by skipping the import: how many worlds there are and the name
+/// of the one touched most recently. The folder name is the world's name in Minecraft.
+#[must_use]
+pub fn world_summary() -> Option<(usize, Option<String>)> {
+    let saves = old_root()?.join("saves");
+    if !saves.is_dir() {
+        return None;
+    }
+
+    let mut newest: Option<(std::time::SystemTime, String)> = None;
+    let mut count = 0usize;
+    for entry in std::fs::read_dir(&saves).ok()? {
+        let Ok(entry) = entry else { continue };
+        let path = entry.path();
+        if !path.is_dir() || !path.join("level.dat").is_file() {
+            continue;
+        }
+        count += 1;
+        let touched = entry
+            .metadata()
+            .and_then(|meta| meta.modified())
+            .unwrap_or(std::time::UNIX_EPOCH);
+        let name = entry.file_name().to_string_lossy().to_string();
+        if newest.as_ref().is_none_or(|(best, _)| touched > *best) {
+            newest = Some((touched, name));
+        }
+    }
+
+    (count > 0).then(|| (count, newest.map(|(_, name)| name)))
+}
+
 pub fn old_root() -> Option<PathBuf> {
     let base = directories::BaseDirs::new().map(|d| {
         // Windows `%APPDATA%\.minecraft` (data_dir is Roaming)

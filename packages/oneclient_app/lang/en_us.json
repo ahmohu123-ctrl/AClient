@@ -2199,6 +2199,8 @@
   "oneclient.onboarding.migration.target.shared.title": "Shared game directory",
   "oneclient.onboarding.migration.target.title": "Where should these files go?",
   "oneclient.onboarding.migration.title": "Bring over your setup",
+  "oneclient.onboarding.migration.vanilla.found": "We found %s worlds in .minecraft. Copy them into AClinte - your own folder is left exactly as it is.",
+  "oneclient.onboarding.migration.vanilla.found_named": "We found %s worlds in .minecraft, the newest is \"%s\". Copy them into AClinte - your own folder is left exactly as it is.",
   "oneclient.onboarding.migration.vanilla.copy.description": "Worlds, settings, screenshots and servers are copied into AClinte. Your own .minecraft is left exactly as it is.",
   "oneclient.onboarding.migration.vanilla.copy.title": "Copy my Minecraft files",
   "oneclient.onboarding.migration.vanilla.subtitle": "We found a Minecraft installation on this PC. We can copy your worlds, settings, screenshots and servers over. Mods, resource packs and shaders stay behind; AClinte manages those for you.",

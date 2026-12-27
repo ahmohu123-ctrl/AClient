@@ -67,11 +67,32 @@ impl Component for OnboardingMigration {
         let chosen_folder = import_folder.read().clone();
         let any_importable = detection.instances.iter().any(|c| c.has_game_dir);
 
+        // A vanilla install with worlds is the case this step exists for, so the copy is the
+        // option already chosen: pressing Next must not leave the player with an empty
+        // launcher. Nothing is moved - the import copies - and the step says so.
+        if is_vanilla
+            && chosen_folder.is_none()
+            && !*selection.user_touched.peek()
+            && let Some(instance) = detection.instances.iter().find(|c| c.has_game_dir)
+        {
+            import_folder.set(Some(instance.folder_name.clone()));
+        }
+
         let (title, subtitle) = if is_vanilla {
-            (
-                t("oneclient.onboarding.migration.vanilla.title"),
-                t("oneclient.onboarding.migration.vanilla.subtitle").to_string(),
-            )
+            // Say what was found, not that something was found: how many worlds and the name
+            // of the newest one is the sentence that makes this step worth reading.
+            let subtitle = match oneclient_core::migration::vanilla::world_summary() {
+                Some((count, Some(name))) => tf(
+                    "oneclient.onboarding.migration.vanilla.found_named",
+                    &[&count.to_string(), &name],
+                ),
+                Some((count, None)) => tf(
+                    "oneclient.onboarding.migration.vanilla.found",
+                    &[&count.to_string()],
+                ),
+                None => t("oneclient.onboarding.migration.vanilla.subtitle").to_string(),
+            };
+            (t("oneclient.onboarding.migration.vanilla.title"), subtitle)
         } else {
             (
                 t("oneclient.onboarding.migration.title"),
@@ -126,7 +147,7 @@ impl Component for OnboardingMigration {
                             .height(Size::fill())
                             .center()
                             .padding(Gaps::new_all(48.))
-                            .child(onboarding_illustration(IconType::OnboardingMigration)),
+                            .child(onboarding_illustration(IconType::IconLogo)),
                     )
                     .child(
                         rect()
