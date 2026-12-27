@@ -55,6 +55,8 @@ pub async fn ensure_from_bundles(state: &LauncherState) -> LauncherResult<Vec<Cl
                     "created cluster from bundle catalog"
                 );
                 created.push(cluster);
+                // The first entry is the newest, and one cluster is enough to start.
+                break;
             }
             Ok(None) => {}
             Err(err) => {
@@ -78,6 +80,12 @@ pub async fn ensure_from_versions(state: &LauncherState) -> LauncherResult<Vec<C
         .metadata(&state.services.requester.config().meta_url_base)
         .await;
     let mut created = Vec::new();
+
+    // One cluster is what a new player should meet, not a row of one per version. The
+    // versions stay available behind New instance for anyone who wants another.
+    if !state.clusters.list().await?.is_empty() {
+        return Ok(created);
+    }
 
     for entry in metadata {
         let Some(minor) = entry.minor_version else {

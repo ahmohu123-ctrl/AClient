@@ -123,7 +123,6 @@ pub(super) async fn run(
         tracing::warn!("bundle catalog sync failed: {err:#}");
     }
     oneclient_core::ensure_from_versions(state).await?;
-    oneclient_core::ensure_from_bundles(state).await?;
     clusters_changed(state);
 
     if !args.skip_import
@@ -140,7 +139,7 @@ pub(super) async fn run(
             .sum();
         if found > 0 {
             out.line(format!(
-                "Found {found} instances in other launchers, see `oneclient import detect` to bring them over"
+                "Found {found} instances in other launchers, see `aclinte import detect` to bring them over"
             ));
         }
     }
@@ -182,7 +181,7 @@ pub(super) async fn run(
     .await?;
 
     out.line(format!(
-        "{} AClinte is ready with {} clusters, play one with `oneclient cluster <cluster> launch`",
+        "{} AClinte is ready with {} cluster(s), play one with `aclinte cluster <cluster> launch`",
         good("✓"),
         state.clusters.list().await?.len()
     ));
