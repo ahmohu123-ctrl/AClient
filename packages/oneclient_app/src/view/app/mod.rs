@@ -3,7 +3,6 @@ mod clusters;
 mod debug;
 mod home;
 mod stats;
-mod wardrobe;
 
 pub mod browser;
 pub mod cluster;
