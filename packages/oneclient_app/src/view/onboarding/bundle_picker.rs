@@ -679,7 +679,7 @@ mod tests {
             ],
         }];
         let groups = bundle_groups(&clusters);
-        let mut selected = crate::view::onboarding::default_selection(&clusters, None);
+        let mut selected = crate::view::onboarding::default_selection(&clusters);
 
         let keys = mod_keys(
             &clusters,

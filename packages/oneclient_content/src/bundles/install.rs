@@ -77,13 +77,39 @@ fn wants_manifest_file(
     user_override: Option<OverrideType>,
     taken: bool,
 ) -> bool {
-    if !wants_file(file, user_override, taken) {
-        return false;
+    let package = file.kind.package_id();
+    let decided = if !wants_file(file, user_override, taken) {
+        (false, "the manifest or an override says no")
+    } else if !manifest.enabled || file.hidden || user_override == Some(OverrideType::Enabled) {
+        (true, "the bundle was taken and nothing overrides this file")
+    } else if super::is_curated_project(&package) {
+        (true, "on our performance list")
+    } else {
+        (false, "not on our list, and this bundle installs without being chosen")
+    };
+
+    // One line per file, at warn level so it survives the default filter: when a jar reaches a
+    // player's game that should not have, this log names the path that let it in instead of
+    // leaving the next person to guess.
+    if decided.0 {
+        tracing::warn!(
+            bundle = %manifest.name,
+            project = %package,
+            installed = true,
+            reason = decided.1,
+            "bundle file"
+        );
+    } else {
+        tracing::warn!(
+            bundle = %manifest.name,
+            project = %package,
+            installed = false,
+            reason = decided.1,
+            "bundle file"
+        );
     }
-    if !manifest.enabled || file.hidden || user_override == Some(OverrideType::Enabled) {
-        return true;
-    }
-    super::is_curated_project(&file.kind.package_id())
+
+    decided.0
 }
 
 fn wants_file(file: &BundleFile, user_override: Option<OverrideType>, taken: bool) -> bool {

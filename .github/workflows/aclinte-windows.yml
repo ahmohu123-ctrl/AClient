@@ -305,6 +305,32 @@ jobs:
 
           & $cli clusters stop --all 2>&1 | Out-Null
 
+      # The rule he set: nothing of their in-game side reaches a player by any path. The mods
+      # folder is the thing that cannot be argued with - if a jar of theirs is in it, this
+      # build is not shippable, whatever the code says it decided.
+      - name: No jar of theirs reaches the game
+        shell: pwsh
+        run: |
+          $banned = 'oneconfig','polyplus','polycompose','eclipseui','ukulib','ukus-armor-hud',
+                    'vanillahud','polydium','ixeris','evergreenhud'
+          $dirs = Get-ChildItem "$env:APPDATA\AClinte" -Recurse -Directory -Filter mods -ErrorAction SilentlyContinue
+          $found = @()
+          foreach ($dir in $dirs) {
+            foreach ($jar in Get-ChildItem $dir.FullName -Filter *.jar -ErrorAction SilentlyContinue) {
+              $name = $jar.Name.ToLower()
+              foreach ($needle in $banned) {
+                if ($name.Contains($needle)) { $found += $jar.FullName }
+              }
+            }
+          }
+          Write-Host "checked $($dirs.Count) mods folder(s)"
+          if ($found.Count -gt 0) {
+            Write-Host "::error::a jar of theirs reached the game"
+            $found | ForEach-Object { Write-Host "  $_" }
+            exit 1
+          }
+          Write-Host "no jar of theirs in any instance"
+
       # The picture has to be of the real app, so the app is started here and the screen
       # is captured, not drawn anywhere else. First run shows the setup wizard, which is
       # what a player sees first, so that is the honest first frame.

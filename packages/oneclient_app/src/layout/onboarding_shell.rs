@@ -64,8 +64,7 @@ impl Component for OnboardingShell {
             let Some(items) = onboarding_bundles_items(&bundles) else {
                 return;
             };
-            let categories = migrated_categories.read().clone();
-            let defaults = default_selection(&items, categories.as_deref());
+            let defaults = default_selection(&items);
             if *selected.peek() != defaults {
                 selected.set(defaults);
             }
