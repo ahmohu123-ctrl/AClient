@@ -328,9 +328,27 @@ impl Component for NavbarRight {
         let has_account = settled_or_loading(&current_account)
             .is_none_or(|account| account.is_some_and(|account| account.is_microsoft()));
 
-        let account_uuid = try_default_account(&current_account)
+        let account = try_default_account(&current_account);
+        let account_uuid = account
+            .as_ref()
             .map(|account| account.id.to_string())
             .unwrap_or_else(|| uuid::Uuid::nil().to_string());
+        // An offline name has no skin, and a stranger's default skin next to his own name is
+        // the same mistake the account step used to make. The first letter stands in.
+        let account_face = account.as_ref().map(|account| {
+            if account.is_microsoft() {
+                None
+            } else {
+                Some(
+                    account
+                        .username
+                        .chars()
+                        .next()
+                        .map(|c| c.to_uppercase().to_string())
+                        .unwrap_or_default(),
+                )
+            }
+        });
 
         let social_dispatch = dispatch.clone();
         let toggle_social = move |_| {
@@ -375,7 +393,7 @@ impl Component for NavbarRight {
                     .tooltip(t("oneclient.components.navbar.control_center"))
                     .padding(0.0)
                     .on_press(open_control_center)
-                    .child(avatar_with_gear(account_uuid)),
+                    .child(avatar_with_gear(account_uuid, account_face)),
             )
             .child(super::window_controls_with(
                 foreground,
@@ -384,12 +402,32 @@ impl Component for NavbarRight {
     }
 }
 
-fn avatar_with_gear(uuid: String) -> impl IntoElement {
+fn avatar_with_gear(uuid: String, initial: Option<Option<String>>) -> impl IntoElement {
+    let face = match initial {
+        Some(Some(letter)) => rect()
+            .width(Size::px(28.))
+            .height(Size::px(28.))
+            .center()
+            .corner_radius(rounded(14.))
+            .background(theme::colors::page_elevated())
+            .child(
+                label()
+                    .text(letter)
+                    .font_size(text_size(13.))
+                    .font_weight(FontWeight::SEMI_BOLD)
+                    .color(theme::colors::fg_primary()),
+            )
+            .into_element(),
+        _ => Avatar::new(uuid)
+            .width(Size::px(28.))
+            .height(Size::px(28.))
+            .into_element(),
+    };
     rect()
         .width(Size::px(28.))
         .height(Size::px(28.))
         .center()
-        .child(Avatar::new(uuid).width(Size::px(28.)).height(Size::px(28.)))
+        .child(face)
         .child(
             rect()
                 .position(Position::new_absolute().bottom(-7.).right(-7.))
