@@ -158,20 +158,6 @@ impl PackageStore {
         child: Option<&GroupedProgressChild>,
         ctx: &ContentCtx,
     ) -> ContentResult<(ArtifactRow, LiveSync)> {
-        // The deepest write path for a package: the package manager, the dependency closure
-        // and anything else that puts a jar in a cluster ends here. OneClient's own in-game
-        // side is refused here so that no caller above can let one through by forgetting.
-        if crate::bundles::is_platform_project(&project.id) {
-            tracing::warn!(
-                project = %project.id,
-                cluster_id,
-                "refused to install a jar of theirs"
-            );
-            return Err(ContentError::InvalidData {
-                reason: format!("{} is not installable in AClinte", project.name),
-            });
-        }
-
         Self::install_to_cluster_recording_link(
             provider_id,
             project,
@@ -204,6 +190,21 @@ impl PackageStore {
         child: Option<&GroupedProgressChild>,
         ctx: &ContentCtx,
     ) -> ContentResult<(ArtifactRow, LiveSync, Option<String>)> {
+        // The last point where bytes are written for a package. Everything above - the
+        // package manager, the dependency closure, a bundle file, an invite join - ends here,
+        // so the rule lives here and no caller can let one of their jars through by
+        // forgetting it.
+        if crate::bundles::is_platform_project(&project.id) {
+            tracing::warn!(
+                project = %project.id,
+                cluster_id,
+                "refused to install a jar of theirs"
+            );
+            return Err(ContentError::InvalidData {
+                reason: format!("{} is not installable in AClinte", project.name),
+            });
+        }
+
         tracing::info!("installing package to cluster");
         let cluster = Self::get_cluster(cluster_id, ctx).await?;
 

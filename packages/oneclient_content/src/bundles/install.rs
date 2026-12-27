@@ -879,6 +879,11 @@ async fn restore_needed_hidden_libraries(
                 .any(|mod_id| provided.contains(mod_id))
     }) {
         let (hash, package_id, library) = pending.swap_remove(index);
+        // A library of theirs is not a dependency we are willing to switch back on, whatever
+        // a mod in the cluster says it needs.
+        if super::is_platform_project(&package_id) {
+            continue;
+        }
         bundle_dao::clear_disabled_overrides(&ctx.db, cluster_id, &package_id).await?;
         PackageStore::set_artifact_enabled_to(cluster_id, &hash, true, ctx).await?;
         required.extend(library.requires);
