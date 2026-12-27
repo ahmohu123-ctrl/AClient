@@ -5,7 +5,7 @@ use crate::hooks::use_onboarding_selection;
 use crate::i18n::t;
 use crate::routes::Route;
 use crate::theme::{colors, text_size};
-use crate::view::onboarding::onboarding_nav;
+use crate::view::onboarding::{onboarding_illustration, onboarding_nav};
 
 const SOFT_EDGE: f32 = 12.;
 const TITLE_SHARE: f32 = 0.7;
@@ -49,6 +49,9 @@ impl Component for OnboardingWelcome {
                     .height(Size::flex(1.0))
                     .center()
                     .spacing(16.)
+                    // The first screen was a title over a large empty space. The mark, at the
+                    // size the other steps use for their illustrations, fills it with ours.
+                    .child(onboarding_illustration(crate::components::IconType::IconLogo))
                     .child(
                         label()
                             .text(t("oneclient.onboarding.welcome.title"))
