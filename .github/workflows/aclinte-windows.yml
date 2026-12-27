@@ -143,6 +143,11 @@ jobs:
           }
           "@
 
+          # No taskbar in the picture: the shell is stopped for the capture, which is
+          # fine on a disposable runner, and the window then owns the whole screen.
+          Stop-Process -Name explorer -Force -ErrorAction SilentlyContinue
+          Start-Sleep -Seconds 2
+
           $cli = Resolve-Path out\aclinte-cli.exe
           & $cli setup --accept-terms --skip-import --skip-login
           Write-Host "setup exit: $LASTEXITCODE"
