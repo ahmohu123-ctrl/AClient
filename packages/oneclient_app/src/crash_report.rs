@@ -113,11 +113,11 @@ fn notify(stage: &str, path: &Path, summary: &str, saved: bool) {
         if saved {
             let _ = write!(
                 message,
-                "Details were saved to:\n{}\n\nPlease send that file to Polyfrost support.",
+                "Details were saved to:\n{}\n\nPlease attach that file to a report at https://github.com/ahmohu123-ctrl/AClient/issues",
                 path.display()
             );
         } else {
-            message.push_str("Please send a screenshot of this message to Polyfrost support.");
+            message.push_str("Please report it at https://github.com/ahmohu123-ctrl/AClient/issues");
         }
         show_error(&message);
     }
