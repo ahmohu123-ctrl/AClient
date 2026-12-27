@@ -221,17 +221,25 @@ jobs:
           # step offers a name for offline play under the sign-in button: the field sits left of
           # that row and the button that accepts it sits beside it. After that the walk goes on
           # through the cluster step and the summary and into the launcher.
-          [Win2]::Click($rect.Left + [int]($w * 0.588), $rect.Top + [int]($h * 0.665))
+          [Win2]::Click($rect.Left + [int]($w * 0.581), $rect.Top + [int]($h * 0.627))
           Start-Sleep -Milliseconds 600
           [System.Windows.Forms.SendKeys]::SendWait("Ahmed")
           Start-Sleep -Seconds 1
           Shoot "aclinte-firstrun-08"
-          [Win2]::Click($rect.Left + [int]($w * 0.700), $rect.Top + [int]($h * 0.665))
+          [Win2]::Click($rect.Left + [int]($w * 0.686), $rect.Top + [int]($h * 0.627))
           Start-Sleep -Seconds 5
           Shoot "aclinte-firstrun-09"
-          foreach ($i in 10..13) {
+          # The cluster step and the summary, then the summary again on a longer beat: the
+          # summary sets the cluster up before it lets anyone finish, and the setup is the
+          # slowest thing in the wizard. Each frame is one more try.
+          foreach ($i in 10..11) {
             [Win2]::Click($rect.Right - 120, $rect.Bottom - 56)
-            Start-Sleep -Seconds 8
+            Start-Sleep -Seconds 10
+            Shoot ("aclinte-firstrun-" + $i)
+          }
+          foreach ($i in 12..17) {
+            [Win2]::Click($rect.Right - 120, $rect.Bottom - 56)
+            Start-Sleep -Seconds 25
             Shoot ("aclinte-firstrun-" + $i)
           }
 
