@@ -52,8 +52,10 @@ impl TermsDocument {
 /// that lives on another project's server can change or disappear without us knowing.
 const BUNDLED_TERMS: &str = include_str!("../assets/terms.json");
 
-#[tracing::instrument(level = "debug", skip(net))]
-pub async fn fetch_terms(_net: &RequestClient) -> LauncherResult<TermsDocument> {
+#[tracing::instrument(level = "debug", skip_all)]
+pub async fn fetch_terms(net: &RequestClient) -> LauncherResult<TermsDocument> {
+    // Kept in the signature so every caller keeps working; the document is local now.
+    let _ = net;
     serde_json::from_str(BUNDLED_TERMS).map_err(|error| LauncherError::InvalidSettingsProfile {
         reason: format!("the bundled terms are not readable: {error}"),
     })
