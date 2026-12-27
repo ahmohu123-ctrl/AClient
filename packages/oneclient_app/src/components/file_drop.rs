@@ -118,10 +118,10 @@ pub fn accept_drop(
     for path in paths {
         match extension(path).as_deref() {
             Some("mrpack") => modpacks.write().push(path.clone()),
-            Some("png") if is_skin(path) => {
-                dropped_skin().set(Some(path.clone()));
-                let _ = RouterContext::get().push(Route::Wardrobe {});
-            }
+            // A dropped skin used to open the wardrobe, and the wardrobe cannot do anything
+            // without a Microsoft account. A skin file is left alone until the skin editor has
+            // a home a player can actually use.
+            Some("png") if is_skin(path) => {}
             Some("zip") => {
                 let path = path.clone();
                 spawn(async move {
