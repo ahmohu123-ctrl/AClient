@@ -1149,12 +1149,23 @@ async fn create(state: &Arc<LauncherState>, args: CreateArgs, out: &Output) -> a
             oneclient_core::clusters::is_default_bundle(archive)
                 || args.bundles.iter().any(|name| named(archive, name))
         }) {
-            oneclient_core::clusters::set_archive_selected(
-                oneclient_core::clusters::UNCREATED_CLUSTER,
-                archive,
-                true,
-                &mut selected,
-            );
+            // A bundle named on the command line is the caller's choice and goes in whole.
+            // The rest is our own performance list, so a catalogue change cannot add a jar
+            // to a new cluster.
+            if args.bundles.iter().any(|name| named(archive, name)) {
+                oneclient_core::clusters::set_archive_selected(
+                    oneclient_core::clusters::UNCREATED_CLUSTER,
+                    archive,
+                    true,
+                    &mut selected,
+                );
+            } else {
+                oneclient_core::clusters::set_performance_selected(
+                    oneclient_core::clusters::UNCREATED_CLUSTER,
+                    archive,
+                    &mut selected,
+                );
+            }
         }
     }
 

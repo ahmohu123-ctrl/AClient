@@ -64,12 +64,50 @@ pub fn pkg_key(cluster_id: i64, bundle_name: &str, package_id: &str) -> String {
     format!("{cluster_id}|{bundle_name}|{package_id}")
 }
 
+/// The mods AClinte installs without asking, by Modrinth project id, each with the sentence
+/// that explains it. The bundle catalogue marks forty-four jars as the performance set for
+/// 26.4.1; most of them are not performance and several are somebody else's platform, so the
+/// launcher keeps its own list instead of inheriting one. `docs/performance-set.md` carries
+/// the same list for people who read the repository rather than the code.
+pub const PERFORMANCE_PROJECTS: &[(&str, &str)] = &[
+    ("AANobbMI", "Sodium - a new renderer, the single biggest frame rate gain"),
+    ("PtjYWJkn", "Sodium Extra - more of the same renderer settings, on top of Sodium"),
+    ("gvQqBUqZ", "Lithium - faster game logic, no change to what the game does"),
+    ("uXXizFIs", "FerriteCore - uses less memory for the same world"),
+    ("5ZwdcRci", "ImmediatelyFast - faster drawing of screens, text and particles"),
+    ("NNAgCjsB", "EntityCulling - skips drawing entities hidden behind blocks"),
+    ("TjSm1wrD", "ModernFix - faster startup and less memory"),
+    ("ayPU0OHc", "Structure Layout Optimizer - reuses structure layouts instead of rebuilding them"),
+    ("RSeLon5O", "Particle Core - cheaper particles"),
+    ("OsnvQwPM", "Faster Shadow Mapper - cheaper shadow pass under Sodium"),
+    ("zvNzKfGF", "Async Logger - keeps log writing off the game thread"),
+    ("P7dR8mSH", "Fabric API - the library most of the above cannot start without"),
+];
+
+/// Whether a jar from the catalogue is one AClinte chose to install.
+pub fn is_performance_project(project_id: &str) -> bool {
+    PERFORMANCE_PROJECTS.iter().any(|(id, _)| *id == project_id)
+}
+
 pub fn is_default_bundle(archive: &BundleArchive) -> bool {
     archive.manifest.enabled
 }
 
 pub fn is_default_file(file: &BundleFile) -> bool {
     file.enabled && !file.hidden
+}
+
+/// The same, for a bundle nobody asked for by name: only the jars on our own list go in.
+pub fn set_performance_selected(
+    cluster_id: i64,
+    archive: &BundleArchive,
+    selected: &mut HashSet<String>,
+) {
+    for file in archive.manifest.files.iter().filter(|f| {
+        is_default_file(f) && is_performance_project(&f.kind.package_id())
+    }) {
+        selected.insert(pkg_key(cluster_id, &archive.manifest.name, &file.kind.package_id()));
+    }
 }
 
 pub fn set_archive_selected(

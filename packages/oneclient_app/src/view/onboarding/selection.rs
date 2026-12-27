@@ -2,7 +2,7 @@ use std::collections::HashSet;
 
 use oneclient_core::BundleArchive;
 pub(crate) use oneclient_core::clusters::{
-    is_default_bundle, is_default_file, set_archive_selected,
+    is_default_bundle, is_default_file, is_performance_project, set_archive_selected,
 };
 
 use crate::hooks::ClusterBundles;
@@ -24,6 +24,11 @@ pub fn default_selection(
                 continue;
             }
             for file in &archive.manifest.files {
+                // Only the jars on our own list, so a catalogue change cannot quietly add
+                // something to a player's game.
+                if !is_performance_project(&file.kind.package_id()) {
+                    continue;
+                }
                 if is_default_file(file) {
                     selected.insert(pkg_key(
                         cb.cluster.id,
