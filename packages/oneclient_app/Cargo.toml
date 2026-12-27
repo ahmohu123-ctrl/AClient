@@ -10,6 +10,10 @@ readme = { workspace = true }
 homepage = { workspace = true }
 authors = { workspace = true }
 
+[[bin]]
+name = "AClinte"
+path = "src/main.rs"
+
 [features]
 default = []
 
@@ -105,7 +109,7 @@ copyright = "© 2026 AClinte"
 homepage = "https://github.com/ahmohu123-ctrl/AClient"
 long-description = "A Minecraft launcher that sets the game up for you: one button, and the performance mods that fit your machine."
 formats = ["nsis", "app", "dmg", "deb", "appimage"]
-binaries = [{ path = "oneclient_app", main = true }]
+binaries = [{ path = "AClinte", main = true }]
 icons = [
   "icons/32x32.png",
   "icons/64x64.png",
@@ -160,9 +164,10 @@ SectionEnd
 Section "-AClinteTauriMigration"
   ; Stale Tauri root start-menu shortcut (this build only writes the sub-folder one).
   Delete "$SMPROGRAMS\\${PRODUCTNAME}.lnk"
-  ; Old Tauri main binary (renamed AClinte.exe -> oneclient_app.exe). Locked while
-  ; the outdated app is running during an auto-update, so fall back to reboot removal.
-  Delete /REBOOTOK "$INSTDIR\\AClinte.exe"
+  ; The 0.2.0 build shipped the program as oneclient_app.exe. It is the same program under
+  ; an older name, so it goes. AClinte.exe is never deleted here: it is the file this
+  ; installer just wrote. A file still open during an update is removed on reboot.
+  Delete /REBOOTOK "$INSTDIR\\oneclient_app.exe"
 SectionEnd
 
 ; >>> VC_REDIST_SECTION >>>
@@ -197,8 +202,8 @@ excluded-libraries = ["libwayland-*"]
 [package.metadata.generate-rpm]
 auto-req = "builtin"
 assets = [
-  { source = "target/release/oneclient_app", dest = "/usr/bin/oneclient_app", mode = "755" },
-  { source = "target/release/oneclient_app.desktop", dest = "/usr/share/applications/oneclient_app.desktop", mode = "644" },
+  { source = "target/release/AClinte", dest = "/usr/bin/AClinte", mode = "755" },
+  { source = "target/release/AClinte.desktop", dest = "/usr/share/applications/aclinte.desktop", mode = "644" },
   { source = "icons/32x32.png", dest = "/usr/share/icons/hicolor/32x32/apps/oneclient_app.png", mode = "644" },
   { source = "icons/64x64.png", dest = "/usr/share/icons/hicolor/64x64/apps/oneclient_app.png", mode = "644" },
   { source = "icons/128x128.png", dest = "/usr/share/icons/hicolor/128x128/apps/oneclient_app.png", mode = "644" },

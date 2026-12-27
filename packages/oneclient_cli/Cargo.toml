@@ -11,7 +11,7 @@ homepage.workspace = true
 authors.workspace = true
 
 [[bin]]
-name = "aclinte"
+name = "aclinte-cli"
 path = "src/bin/oneclient/main.rs"
 
 [dependencies]
