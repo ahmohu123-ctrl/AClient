@@ -115,7 +115,11 @@ jobs:
       # The picture has to be of the real app, so the app is started here and the screen
       # is captured, not drawn anywhere else. First run shows the setup wizard, which is
       # what a player sees first, so that is the honest first frame.
-      - name: Run it and photograph the screen
+      # The pictures have to be of the real app, so the app is started and its own window
+      # is captured, screen by screen. The window rect is read from the OS rather than
+      # assumed, and every click is placed as a fraction of that rect, so the same script
+      # works whatever size the window opens at.
+      - name: Run it and photograph its screens
         shell: pwsh
         run: |
           Add-Type -AssemblyName System.Windows.Forms
@@ -124,14 +128,21 @@ jobs:
           using System;
           using System.Runtime.InteropServices;
           public class Win {
+            [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
             [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
             [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+            [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
+            [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+            [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint x, uint y, uint d, int e);
+            public static void Click(int x, int y) {
+              SetCursorPos(x, y);
+              System.Threading.Thread.Sleep(120);
+              mouse_event(0x0002, 0, 0, 0, 0);
+              mouse_event(0x0004, 0, 0, 0, 0);
+            }
           }
           "@
 
-          # Their CLI finishes the first-run setup headlessly - terms, data folder,
-          # no import, no sign-in - so the window that opens is the launcher itself and
-          # the picture is of a real screen, not of the wizard's first step.
           $cli = Resolve-Path out\aclinte-cli.exe
           & $cli setup --accept-terms --skip-import --skip-login
           Write-Host "setup exit: $LASTEXITCODE"
@@ -142,18 +153,47 @@ jobs:
           if ($app.HasExited) { throw "AClinte exited with code $($app.ExitCode) on first run" }
 
           $handle = (Get-Process -Id $app.Id).MainWindowHandle
-          Write-Host "window handle: $handle"
           if ($handle -eq 0) { throw "AClinte started but opened no window" }
           [Win]::ShowWindow($handle, 3) | Out-Null
           [Win]::SetForegroundWindow($handle) | Out-Null
-          Start-Sleep -Seconds 3
+          Start-Sleep -Seconds 4
 
-          $screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-          $bitmap = New-Object System.Drawing.Bitmap $screen.Width, $screen.Height
-          $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
-          $graphics.CopyFromScreen($screen.X, $screen.Y, 0, 0, (New-Object System.Drawing.Size $screen.Width, $screen.Height))
-          $bitmap.Save("$PWD\aclinte-first-run.png", [System.Drawing.Imaging.ImageFormat]::Png)
-          $graphics.Dispose(); $bitmap.Dispose()
+          $rect = New-Object Win+RECT
+          [Win]::GetWindowRect($handle, [ref]$rect) | Out-Null
+          $w = $rect.Right - $rect.Left
+          $h = $rect.Bottom - $rect.Top
+          Write-Host "window: $($rect.Left),$($rect.Top) ${w}x${h}"
+
+          function Shoot($name) {
+            $bmp = New-Object System.Drawing.Bitmap $w, $h
+            $g = [System.Drawing.Graphics]::FromImage($bmp)
+            $g.CopyFromScreen($rect.Left, $rect.Top, 0, 0, (New-Object System.Drawing.Size $w, $h))
+            $bmp.Save("$PWD\$name.png", [System.Drawing.Imaging.ImageFormat]::Png)
+            $g.Dispose(); $bmp.Dispose()
+            Write-Host "shot $name"
+          }
+
+          # The navbar is a row of text items across the top; their positions are taken as
+          # fractions of the window so the clicks land whatever the size.
+          Shoot "aclinte-01-first-screen"
+          $navY = $rect.Top + [int]($h * 0.055)
+          $slots = @(
+            @{ n = "02-home";     f = 0.355 },
+            @{ n = "03-versions"; f = 0.455 },
+            @{ n = "04-browse";   f = 0.560 },
+            @{ n = "05-stats";    f = 0.665 }
+          )
+          foreach ($s in $slots) {
+            [Win]::Click($rect.Left + [int]($w * $s.f), $navY)
+            Start-Sleep -Seconds 6
+            Shoot ("aclinte-" + $s.n)
+          }
+
+          # Settings is the gear at the right of the same row.
+          [Win]::Click($rect.Right - [int]($w * 0.175), $navY)
+          Start-Sleep -Seconds 6
+          Shoot "aclinte-06-settings"
+
           Get-Process -Id $app.Id -ErrorAction SilentlyContinue | Stop-Process -Force
 
       - uses: actions/upload-artifact@v4
@@ -162,5 +202,5 @@ jobs:
           name: aclinte-windows
           path: |
             out
-            aclinte-first-run.png
+            aclinte-*.png
           if-no-files-found: warn
