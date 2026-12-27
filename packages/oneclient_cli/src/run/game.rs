@@ -130,7 +130,7 @@ pub(super) async fn launch(
             );
         }
         if args.logs {
-            out.error("--logs is ignored while AClinte is open, see `oneclient cluster <cluster> log follow`");
+            out.error("--logs is ignored while AClinte is open, see `aclinte cluster <cluster> log follow`");
         }
         if !args.detach {
             out.error("AClinte runs the game, this command returns once it has started");
@@ -182,11 +182,11 @@ pub(super) async fn launch(
             .auth
             .default_account_for_launch()
             .await?
-            .context("add a Minecraft account first with `oneclient account login`")?,
+            .context("add a Minecraft account first with `aclinte account login`")?,
     };
     if account.needs_sign_in() {
         out.error(format!(
-            "{} is signed out and plays offline, sign in again with `oneclient account refresh {}` or `oneclient account login`",
+            "{} is signed out and plays offline, sign in again with `aclinte account refresh {}` or `aclinte account login`",
             account.username, account.username
         ));
     }

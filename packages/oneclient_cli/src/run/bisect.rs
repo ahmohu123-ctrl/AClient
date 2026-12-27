@@ -353,7 +353,7 @@ fn print(state: &LauncherState, cluster: &Cluster, status: &BisectStatus, out: &
     } else {
         format!(
             "Launch it with {}, then answer once the game has closed",
-            accent(format!("oneclient cluster {} launch", cluster.id))
+            accent(format!("aclinte cluster {} launch", cluster.id))
         )
     };
     out.line(dim(next));

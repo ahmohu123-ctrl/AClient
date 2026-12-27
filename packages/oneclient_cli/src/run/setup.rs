@@ -88,7 +88,7 @@ pub fn is_set_up() -> bool {
 pub async fn prepare_setup(args: &SetupArgs) -> anyhow::Result<()> {
     if is_set_up() {
         if args.data_dir.is_some() {
-            bail!("AClinte is already set up, move its data with `oneclient storage move`");
+            bail!("AClinte is already set up, move its data with `aclinte storage move`");
         }
         return Ok(());
     }
@@ -355,7 +355,7 @@ pub(super) async fn import_command(
                     })
                     .collect();
                 out.line(table(&["FOLDER", "MINECRAFT", "LOADER"], &rows));
-                out.line(dim("Bring one over with `oneclient import run <folder>`\n"));
+                out.line(dim("Bring one over with `aclinte import run <folder>`\n"));
             }
             for detection in detections(from).await? {
                 any = true;
@@ -384,7 +384,7 @@ pub(super) async fn import_command(
                     .collect();
                 out.line(table(&["INSTANCE", "MINECRAFT", "LOADER", "ID"], &rows));
                 out.line(dim(
-                    "Bring one over with `oneclient import instance <name>`\n",
+                    "Bring one over with `aclinte import instance <name>`\n",
                 ));
             }
             if !any {
@@ -409,7 +409,7 @@ pub(super) async fn import_command(
                 .collect();
             let picked = match found.as_slice() {
                 [only] => only.clone(),
-                [] => bail!("no instance named \"{instance}\", see `oneclient import detect`"),
+                [] => bail!("no instance named \"{instance}\", see `aclinte import detect`"),
                 many => bail!(
                     "\"{instance}\" matches {} instances, use its id: {}",
                     many.len(),

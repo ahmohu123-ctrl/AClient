@@ -27,7 +27,7 @@ pub enum CliCommand {
     /// Commands for every cluster: list, create, shared folder groups
     #[command(subcommand)]
     Clusters(ClustersCommand),
-    /// Everything about one cluster: `oneclient cluster <cluster> <command>`
+    /// Everything about one cluster: `aclinte cluster <cluster> <command>`
     #[command(visible_alias = "c")]
     Cluster(ClusterScope),
     /// Find mods, resource packs, shaders and data packs, add them with `cluster <c> package add`

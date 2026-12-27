@@ -1324,7 +1324,7 @@ async fn search(state: &Arc<LauncherState>, args: SearchArgs, out: &Output) -> a
         (shown, total) => format!("{shown} of {total} results"),
     };
     lines.push(dim(format!(
-        "{count}, details with `oneclient package info <name>`, add with `oneclient cluster <cluster> package add <name>`"
+        "{count}, details with `aclinte package info <name>`, add with `aclinte cluster <cluster> package add <name>`"
     )));
     out.line(lines.join("\n"));
     Ok(())
@@ -1505,7 +1505,7 @@ async fn install(
     let project = provider.get_project(id, &ctx).await?;
     if project.content_type == ContentType::Modpack {
         bail!(
-            "{} is a modpack, install it with `oneclient import modpack {}`",
+            "{} is a modpack, install it with `aclinte import modpack {}`",
             project.name,
             project.slug
         );
@@ -1536,7 +1536,7 @@ async fn install(
             }
             match found {
                 Some(v) if v.blocked => bail!(
-                    "CurseForge does not allow {} {} to be downloaded for you. Download it from {}, then add it with `oneclient cluster {} package import <file>`",
+                    "CurseForge does not allow {} {} to be downloaded for you. Download it from {}, then add it with `aclinte cluster {} package import <file>`",
                     project.name,
                     v.name,
                     oneclient_content::packages::types::version_web_url(
@@ -1584,7 +1584,7 @@ async fn install(
                     version.version_id.clone()
                 }
                 None => bail!(
-                    "CurseForge does not allow {} to be downloaded for you. Download it from {}, then add it with `oneclient cluster {} package import <file>`",
+                    "CurseForge does not allow {} to be downloaded for you. Download it from {}, then add it with `aclinte cluster {} package import <file>`",
                     project.name,
                     oneclient_content::packages::types::version_web_url(
                         provider_id,
@@ -1724,7 +1724,7 @@ fn find_installed(
     match <[(String, LinkedArtifactInfo); 1]>::try_from(matches) {
         Ok([only]) => Ok(only),
         Err(matches) if matches.is_empty() => bail!(
-            "{} has no package \"{query}\", see `oneclient cluster <cluster> package list`",
+            "{} has no package \"{query}\", see `aclinte cluster <cluster> package list`",
             cluster.name
         ),
         Err(matches) => bail!(
