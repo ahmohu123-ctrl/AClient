@@ -50,7 +50,14 @@ pub async fn ensure_from_bundles(state: &LauncherState) -> LauncherResult<Vec<Cl
             .clusters
             .create_provisioned(
                 &global,
-                CreateClusterOptions::new(name, mc_version.clone(), loader),
+                {
+                    let mut options = CreateClusterOptions::new(name, mc_version.clone(), loader);
+                    // An AClinte-kind cluster takes the upstream bundle catalogue, which puts
+                    // their mods - OneConfig, ChatTweaks, their voice chat - into a game we
+                    // hand to a new player. Ours carries the performance set and nothing else.
+                    options.kind = oneclient_cluster::ClusterKind::Modded;
+                    options
+                },
             )
             .await
         {
