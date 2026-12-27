@@ -144,6 +144,13 @@ jobs:
           Stop-Process -Name explorer -Force -ErrorAction SilentlyContinue
           Start-Sleep -Seconds 2
 
+          # A player who already plays has worlds in %APPDATA%\.minecraft. A fake one is put
+          # there so the wizard's offer to bring them over is photographed instead of assumed.
+          $saves = Join-Path $env:APPDATA ".minecraft\saves\Survival"
+          New-Item -ItemType Directory -Force -Path $saves | Out-Null
+          Set-Content -Path (Join-Path $saves "level.dat") -Value "seeded by the build"
+          Write-Host "seeded a vanilla save at $saves"
+
           $exe = Resolve-Path out\AClinte.exe
           $app = Start-Process -FilePath $exe -PassThru
           Start-Sleep -Seconds 40
