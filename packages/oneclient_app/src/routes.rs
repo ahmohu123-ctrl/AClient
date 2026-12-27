@@ -174,6 +174,7 @@ impl Route {
             Route::ClusterSettings { .. } => t("oneclient.routes.cluster_settings"),
             Route::Browser { .. } => t("oneclient.routes.browser"),
             Route::BrowserPackage { .. } => t("oneclient.routes.browser_package"),
+            Route::Assistant { .. } => t("oneclient.routes.assistant"),
             Route::Stats { .. } => t("oneclient.routes.stats"),
             Route::Debug { .. } => t("oneclient.routes.debug"),
             Route::SettingsAppearance { .. } => t("oneclient.routes.settings_appearance"),

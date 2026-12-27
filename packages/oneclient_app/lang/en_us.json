@@ -2915,5 +2915,6 @@
   "oneclient.ai_setup.q.version_offline": "Which Minecraft version do you want? Type the number, for example 1.21.4.",
   "oneclient.common.yes": "Yes",
   "oneclient.common.no": "No",
-  "oneclient.components.navbar.assistant": "Assistant"
+  "oneclient.components.navbar.assistant": "Assistant",
+  "oneclient.routes.assistant": "Assistant"
 }
