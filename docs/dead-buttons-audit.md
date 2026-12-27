@@ -56,6 +56,20 @@ they are a button that opens nothing.
   version picker and the warnings lose their extra data, but installing and launching do
   not depend on them. Worth replacing with our own copies when there is time.
 
+
+## Removed in the nav or the flow (third pass)
+- **Wardrobe** is out of the nav. Without a Microsoft account it is one grey line on an
+  empty page, and its cosmetics section needs Polyfrost's Plus service. The route stays in
+  the code so nothing breaks, and the skin editor comes back next to the account it changes
+  once its path has been driven with a signed-in account.
+- **Dropping a skin file** used to open that page. It now does nothing, which is honest:
+  the page could not act on the file.
+- **Settings > APIs** is out of the settings nav: it points the launcher at someone else's
+  metadata server and asks for provider keys.
+- **The command line** printed hints that said `oneclient` while the binary is AClinte's,
+  so a copied command did not exist. The binary is `aclinte` and every hint matches it,
+  including the fixes the crash assistant suggests.
+
 ## Still to walk
 Home, Clusters, Cluster (each tab), Browser, Settings (each section), Stats, Wardrobe,
 Chat, Console. For each: every control, what it does now, and what it should do.
