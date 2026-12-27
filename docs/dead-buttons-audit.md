@@ -70,6 +70,18 @@ they are a button that opens nothing.
   so a copied command did not exist. The binary is `aclinte` and every hint matches it,
   including the fixes the crash assistant suggests.
 
+
+## Fourth pass: links that pointed at a repository that does not exist
+- **Changelog and the updater** fetched `github.com/Polyfrost/AClinte`, a repository that
+  does not exist: the rebrand had rewritten their project name inside their organisation.
+  Both point at our repository now.
+- **The in-app updater** verifies releases with the upstream project's signing key, so it
+  could never verify a release of ours. It is off until a release is signed with a key of
+  ours; there is nothing to update from before that.
+- **Discord presence** was on by default and reports through the upstream project's Discord
+  application, so a player would show somebody else's app on their profile. Off by default,
+  and it stays a switch for when AClinte has its own.
+
 ## Still to walk
 Home, Clusters, Cluster (each tab), Browser, Settings (each section), Stats, Wardrobe,
 Chat, Console. For each: every control, what it does now, and what it should do.

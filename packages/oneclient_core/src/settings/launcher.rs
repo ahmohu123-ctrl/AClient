@@ -151,7 +151,10 @@ impl Default for LauncherSettings {
             log_debug: false,
             auto_update: true,
             crash_reporting: true,
-            discord_enabled: true,
+            // Off by default: the presence app belongs to the upstream project, so a player
+            // turning it on would show somebody else's application on their profile. It stays a
+            // switch for when AClinte has its own.
+            discord_enabled: false,
             max_concurrent_requests: 25,
             global_game_settings: GameSettingsProfile::default_global_profile(),
             allow_parallel_running_clusters: true,

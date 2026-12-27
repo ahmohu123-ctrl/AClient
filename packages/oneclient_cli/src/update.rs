@@ -3,10 +3,20 @@ use oneclient_java::{HostArch, HostOs, HostTarget};
 
 pub const UPDATER_PUBKEY: &str = "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDFGODk3MkMyMjg0MjFDMDUKUldRRkhFSW93bktKSHpkWjNEMXNzaDVINVpCTU8xSnhuK2RnV0dTZ2FkcFJWbG1zUkhGYTNjaUkK";
 pub const UPDATER_ENDPOINT: &str =
-    "https://github.com/Polyfrost/AClinte/releases/latest/download/latest.json";
-pub const RELEASES_URL: &str = "https://github.com/Polyfrost/AClinte/releases/latest";
+    "https://github.com/ahmohu123-ctrl/AClient/releases/latest/download/latest.json";
+pub const RELEASES_URL: &str = "https://github.com/ahmohu123-ctrl/AClient/releases/latest";
+
+/// AClinte has no signed release yet. The verification key below is the upstream project's,
+/// which can only ever verify their builds, and there is nothing to download from our repo
+/// until we publish one and sign it. Until then the launcher does not pretend to update
+/// itself: set this to true when a release is signed with a key of ours.
+const UPDATER_READY: bool = false;
 
 pub fn can_self_update() -> bool {
+    if !UPDATER_READY {
+        return false;
+    }
+
     if cfg!(debug_assertions) {
         return false;
     }
