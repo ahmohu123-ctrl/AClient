@@ -92,10 +92,10 @@ pub fn detect() -> Graphics {
 mod windows_impl {
     use super::{Graphics, Renderer};
     use std::ffi::c_void;
-    use windows_sys::Win32::Foundation::{ERROR_SUCCESS, HKEY};
+    use windows_sys::Win32::Foundation::ERROR_SUCCESS;
     use windows_sys::Win32::System::Registry::{
-        HKEY_LOCAL_MACHINE, KEY_READ, REG_SZ, RegCloseKey, RegEnumKeyExW, RegOpenKeyExW,
-        RegQueryValueExW,
+        HKEY, HKEY_LOCAL_MACHINE, KEY_READ, REG_SZ, REG_VALUE_TYPE, RegCloseKey, RegEnumKeyExW,
+        RegOpenKeyExW, RegQueryValueExW,
     };
 
     /// Every display adapter the machine has, as (name, driver version).
@@ -144,7 +144,7 @@ mod windows_impl {
                 index,
                 name.as_mut_ptr(),
                 &mut len,
-                std::ptr::null_mut(),
+                std::ptr::null(),
                 std::ptr::null_mut(),
                 std::ptr::null_mut(),
                 std::ptr::null_mut(),
@@ -157,21 +157,22 @@ mod windows_impl {
         if !name[..len as usize].iter().all(|c| c.is_ascii_digit()) {
             return None;
         }
+        // The name the API wrote is not terminated, so it is copied into a wide string first.
+        let sub = to_wide(&String::from_utf16_lossy(&name[..len as usize]));
         let mut key: HKEY = std::ptr::null_mut();
-        let status =
-            unsafe { RegOpenKeyExW(root, name.as_ptr(), 0, KEY_READ, &mut key) };
+        let status = unsafe { RegOpenKeyExW(root, sub.as_ptr(), 0, KEY_READ, &mut key) };
         (status == ERROR_SUCCESS).then_some(key)
     }
 
     fn read_string(key: HKEY, value: &str) -> Option<String> {
         let name = to_wide(value);
-        let mut kind = 0u32;
+        let mut kind: REG_VALUE_TYPE = 0;
         let mut size = 0u32;
         let status = unsafe {
             RegQueryValueExW(
                 key,
                 name.as_ptr(),
-                std::ptr::null_mut(),
+                std::ptr::null(),
                 &mut kind,
                 std::ptr::null_mut(),
                 &mut size,
@@ -185,7 +186,7 @@ mod windows_impl {
             RegQueryValueExW(
                 key,
                 name.as_ptr(),
-                std::ptr::null_mut(),
+                std::ptr::null(),
                 &mut kind,
                 buffer.as_mut_ptr(),
                 &mut size,
