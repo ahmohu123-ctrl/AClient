@@ -9,8 +9,8 @@ explained in a sentence, it does not belong in someone's game.
 
 The catalogue AClinte reads marks forty-four jars as its performance set for 26.4.1. Most of
 them are not performance, and several belong to another project's platform. This list is ours:
-it is what `PERFORMANCE_PROJECTS` in `packages/oneclient_core/src/clusters/bundle_setup.rs`
-holds, and a jar that is not on it is never selected automatically.
+it is what `PERFORMANCE_PROJECTS` in `packages/oneclient_content/src/bundles/mod.rs` holds,
+and a jar that is not on it is never selected automatically.
 
 ## In the box (12)
 
@@ -48,3 +48,22 @@ holds, and a jar that is not on it is never selected automatically.
 - **cloth-config, yet_another_config_lib, fzzy_config, zconfig, ResourcefulConfig,
   placeholder-api, collective, fabric-language-kotlin** - config libraries and helper
   libraries. If a kept jar turns out to need one, it gets added here with the reason.
+
+## The list is a rule, not a suggestion
+
+Two things about the catalogue make a list alone not enough.
+
+Every bundle in it is marked enabled in its own manifest, so a cluster takes a bundle's files
+without ever choosing them. And each bundle ships the other project's platform - its config
+mod, its HUD and screen libraries - as *hidden* files, which install with any bundle that is
+taken. Hidden or not, those jars do not belong in our players' games.
+
+So the rule is enforced in the install path, in `wants_file` and `wants_manifest_file`, which
+every install, update and size estimate goes through:
+
+- `PLATFORM_PROJECTS` - OneConfig, PolyCompose, PolyPlus, EclipseUI, ukulib - never installs,
+  whatever a manifest says, hidden or visible.
+- In a manifest-enabled bundle, a visible jar that is not on the list above does not install
+  unless it was deliberately switched on, so a jar added to the catalogue after a cluster was
+  made cannot arrive on its own.
+- Hidden libraries still come along, because they are what a kept jar starts with.
