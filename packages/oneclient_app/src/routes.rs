@@ -11,7 +11,7 @@ use crate::layout::SettingsShell;
 use crate::view::{
     NotFound, Relocating, Startup,
     app::{
-        Clusters, Debug, Home, Stats,
+        Assistant, Clusters, Debug, Home, Stats,
         browser::{Browser, BrowserPackage},
         cluster::{
             ClusterDataPacks, ClusterLitematica, ClusterLogs, ClusterMods, ClusterOverview,
@@ -68,6 +68,8 @@ pub enum Route {
             Home {},
             #[route("/app/clusters")]
             Clusters {},
+            #[route("/app/assistant")]
+            Assistant {},
 
             #[layout(ClusterShell)]
                 #[route("/app/clusters/:cluster_id")]

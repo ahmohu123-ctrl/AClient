@@ -174,6 +174,12 @@ fn navbar_center(is_small: bool) -> impl IntoElement {
             over_art,
         })
         .child(NavLink {
+            active: matches!(route, Route::Assistant {}),
+            target: NavTarget::Route(Route::Assistant {}),
+            nav_label: t("oneclient.components.navbar.assistant"),
+            over_art,
+        })
+        .child(NavLink {
             active: matches!(
                 route,
                 Route::Browser {

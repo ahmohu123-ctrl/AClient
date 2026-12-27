@@ -1,4 +1,5 @@
 mod analytics;
+mod assistant;
 mod clusters;
 mod debug;
 mod home;
@@ -124,6 +125,7 @@ pub(crate) use clusters::{
     CreateInstanceModal, DeleteInstanceModal, bundle_blurb, cell_card, file_keys,
     package_names,
 };
+pub use assistant::Assistant;
 pub use debug::Debug;
 pub use home::Home;
 pub use stats::Stats;
