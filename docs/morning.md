@@ -1,0 +1,50 @@
+# Morning
+
+## The one line
+
+AClinte builds, runs, and puts a person in Minecraft from one button: setup makes one
+cluster on the newest version with the performance set inside it, a name is enough to play,
+and the game starts. Everything below is the detail behind that sentence, including what is
+still wrong.
+
+## What a player gets, proven by a build
+
+1. Open the launcher on a machine that has never seen it.
+2. The wizard: welcome with his artwork, where the data lives, our own terms and privacy,
+   language, the account, and a summary. English only.
+3. Setup makes **one** cluster: 26.4.1 Fabric, the newest version, with Sodium, Lithium,
+   FerriteCore and ImmediatelyFast installed from Modrinth. Krypton has no 26.4.1 build yet
+   and says so.
+4. An offline name is enough to play; no Microsoft sign-in is required for it.
+5. Play: the launcher finds no Java, downloads it, and starts the game -
+   "26.4.1 Fabric is running (pid 2756)".
+
+## What is still wrong or unproven
+
+- The game starts and exits on the CI runner within thirty seconds. The runner has no GPU;
+  the game's own log is captured from the next run so the reason is read, not assumed.
+- No frame of a game actually rendering, for the same reason. That needs a machine with a
+  graphics card.
+- The notification bell shows a count while the panel says "No notifications".
+- The optional Iris prompt still appears at launch, from bundle metadata.
+- Version metadata, the warning list and crash remedy data still come from Polyfrost.
+  Nothing breaks without them; they are theirs.
+- The status bar still watches Polyfrost's status page.
+- Arabic: no upstream locale exists, so it is ours to write. Last, and behind a switch.
+
+## What is next, in order
+
+1. Read the game's log and settle why it exits on the runner.
+2. Cut the wizard to the three decisions (welcome, terms, name) and move the data folder
+   into Settings; the startup path has to create the folder itself first.
+3. The crash assistant: mirror the known-crash data, and get a real crash in front of it.
+4. Focus Mode.
+5. Arabic, guarded.
+
+## The frame set
+
+- `aclinte-firstrun-01..04`: the wizard - welcome with his artwork, data folder, terms,
+  language.
+- `aclinte-01-first-screen`: Home after the first run, one cluster, one Launch button.
+- `aclinte-gear-215`: Browse Mods with the performance set already marked Bundled.
+- `aclinte-03-versions`: the version list with real Mojang art.
