@@ -16,13 +16,17 @@ showed; anything not yet proven by a build is marked as such.
   FerriteCore, Krypton, ImmediatelyFast.
 - The setup wizard renders on a clean machine, with our own terms and privacy text inside
   the program, and the launcher's data folder under our own organisation name.
+- **A game starts.** "✓ 26.4.1 Fabric is running (pid 5692)": the launcher found no Java
+  runtime, answered its own question because the answer was safe, downloaded Java, and
+  started Minecraft. The game is not running thirty seconds later on a runner with no GPU;
+  the game's own log is captured from the next run on to say why.
 
 ## Not yet proven
 
-- A game actually starting from the launcher. The last attempt got as far as the launcher
-  deciding it needed a Java runtime, asking a question with nobody to answer it, and
-  cancelling. The Java download is now marked safe to take alone, so the next run is the
-  first that can reach the game.
+- A game staying open. It starts and exits on the CI runner, which has no GPU. That is the
+  expected cause and it is not yet read from the game's log.
+- Anything on a real player's machine with a graphics card, which is the only place the
+  answer to the above matters.
 - Anything on a machine other than a CI runner: no GPU, no second machine, no Windows
   version other than the runner's.
 
