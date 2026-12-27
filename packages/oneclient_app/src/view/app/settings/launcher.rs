@@ -172,6 +172,7 @@ impl Component for SettingsLauncher {
             .child(section_header(t(
                 "oneclient.settings.launcher.section.system",
             )))
+            .child(graphics_row())
             .child(settings_row(
                 IconType::Eye,
                 t("oneclient.settings.launcher.launch_behaviour.title"),
@@ -218,6 +219,35 @@ impl Component for SettingsLauncher {
             .child(DataFolder.into_element())
             .into_element()
     }
+}
+
+/// What the launcher found in this machine's graphics card, which set of mods that bought, and
+/// a button that reads the card again - the point of the button is a driver update, after
+/// which the fast renderer can be added back.
+fn graphics_row() -> Element {
+    let mut graphics = use_state(oneclient_core::gpu::detect_cached);
+    let current = graphics.read().clone();
+    let card = current
+        .adapter
+        .clone()
+        .unwrap_or_else(|| t("oneclient.settings.launcher.graphics.unknown").to_string());
+    let set = if current.renderer.allows_renderer_mods() {
+        t("oneclient.settings.launcher.graphics.full")
+    } else {
+        t("oneclient.settings.launcher.graphics.safe")
+    };
+    settings_row(
+        IconType::Cube01,
+        t("oneclient.settings.launcher.graphics.title"),
+        format!("{card} - {set}"),
+        Button::new()
+            .small()
+            .on_press(move |_| {
+                graphics.set(oneclient_core::gpu::refresh());
+            })
+            .text(t("oneclient.settings.launcher.graphics.check")),
+    )
+    .into_element()
 }
 
 fn launch_behaviour_field(mut selected: State<LaunchBehaviour>) -> impl IntoElement {
