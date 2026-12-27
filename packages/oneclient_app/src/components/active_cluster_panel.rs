@@ -88,7 +88,9 @@ impl Component for ActiveClusterPanel {
             } else {
                 version
             };
-            parts.extend(metadata.map(|m| m.name.clone()));
+            // The version number is the whole story here. The release name the metadata
+            // carries is Mojang's own marketing name and does not belong in our line.
+            let _ = &metadata;
             (title, parts.join(" · "))
         };
         let cluster_id = cluster.id;

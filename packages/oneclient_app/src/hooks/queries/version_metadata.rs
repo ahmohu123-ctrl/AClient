@@ -102,18 +102,16 @@ pub fn use_version_art_gallery() -> Vec<String> {
     state.ok().map(|arts| arts.gallery()).unwrap_or_default()
 }
 
+/// No picture in the launcher comes from Mojang's servers.
+///
+/// The art these candidates point at is Mojang's own promotional art for a version, and
+/// shipping it inside AClinte is redistribution we have no right to do. A cluster with no
+/// cover of its own gets the bundled background instead, which is ours.
 pub fn resolve_art_url(
-    curated: Option<&VersionMetadata>,
-    candidates: &VersionArtCandidates,
+    _curated: Option<&VersionMetadata>,
+    _candidates: &VersionArtCandidates,
 ) -> Option<String> {
-    let curated_minor = curated
-        .filter(|m| m.minor_version.is_some())
-        .and_then(|m| m.art_url.clone());
-
-    curated_minor
-        .or_else(|| candidates.minor.clone())
-        .or_else(|| curated.and_then(|m| m.art_url.clone()))
-        .or_else(|| candidates.fallback.clone())
+    None
 }
 
 pub fn cluster_art_url(

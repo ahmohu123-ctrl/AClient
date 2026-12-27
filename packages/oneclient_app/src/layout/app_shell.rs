@@ -251,7 +251,9 @@ pub(crate) fn appshell_overlay(alpha: f32) -> Rect {
         )
 }
 
-pub const HOME_BACKGROUND_ASSET: &str = "backgrounds/CavesAndCliffs.jpg";
+/// The picture behind Home when a cluster has no cover of its own. It is ours: the page colour
+/// with the mark on the right and the left kept dark so the title and Launch stay readable.
+pub const HOME_BACKGROUND_ASSET: &str = "branding/aclinte-hero.png";
 
 fn home_art(cluster: Option<&Cluster>) -> DynamicArt {
     cluster
