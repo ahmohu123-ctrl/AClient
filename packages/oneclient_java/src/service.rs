@@ -809,7 +809,11 @@ fn java_prompt(major: u32, failure: Option<&str>) -> Prompt<JavaPromptAnswer> {
     };
     Prompt::new(title, body)
         .option(
-            Choice::primary(JAVA_CHOICE_DOWNLOAD, "Download").picks_selection(JAVA_VENDOR_HINT),
+            // Downloading a free runtime costs nothing and undoes nothing, so a launch
+            // that has nobody to ask takes this rather than stopping.
+            Choice::primary(JAVA_CHOICE_DOWNLOAD, "Download")
+                .picks_selection(JAVA_VENDOR_HINT)
+                .headless_default(),
             JavaPromptAnswer::Download,
         )
         .option(

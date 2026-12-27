@@ -82,10 +82,16 @@ pub async fn ensure_from_bundles(state: &LauncherState) -> LauncherResult<Vec<Cl
 
 #[tracing::instrument(skip(state))]
 pub async fn ensure_from_versions(state: &LauncherState) -> LauncherResult<Vec<Cluster>> {
-    let metadata = state
+    let mut metadata = state
         .versions
         .metadata(&state.services.requester.config().meta_url_base)
         .await;
+    // Newest first, so the one cluster a new player gets is the newest version and not
+    // whatever happens to be first in the list.
+    metadata.sort_by(|a, b| {
+        (b.major_version, b.minor_version, b.patch_version)
+            .cmp(&(a.major_version, a.minor_version, a.patch_version))
+    });
     let mut created = Vec::new();
 
     // One cluster is what a new player should meet, not a row of one per version. The

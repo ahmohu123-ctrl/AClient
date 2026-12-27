@@ -42,6 +42,10 @@ pub struct Choice {
     pub label: String,
     pub style: ChoiceStyle,
     pub input: Option<ChoiceInput>,
+    /// The answer to take when nobody can be asked, because it is the one a person would
+    /// pick and the safe one to take alone. Only ever set on choices that cost nothing and
+    /// undo nothing; a question about deleting something must never be answered this way.
+    pub headless_default: bool,
 }
 
 impl Choice {
@@ -51,6 +55,7 @@ impl Choice {
             label: label.into(),
             style: ChoiceStyle::Secondary,
             input: None,
+            headless_default: false,
         }
     }
 
@@ -62,6 +67,13 @@ impl Choice {
     #[must_use]
     pub fn danger(id: &'static str, label: impl Into<String>) -> Self {
         Self::new(id, label).style(ChoiceStyle::Danger)
+    }
+
+    /// Answer this choice when nobody can be asked
+    #[must_use]
+    pub fn headless_default(mut self) -> Self {
+        self.headless_default = true;
+        self
     }
 
     #[must_use]

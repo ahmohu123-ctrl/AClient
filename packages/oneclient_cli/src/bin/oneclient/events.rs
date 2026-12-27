@@ -282,6 +282,13 @@ fn ask(request: &PromptRequest) -> Option<Answer> {
         eprintln!("{}", crate::term::sanitize(&request.body));
     }
     if !std::io::stdin().is_terminal() {
+        // Nothing to answer on. A choice that says it is safe to take alone is taken, so a
+        // launch does not stop on a question about a free download; everything else is
+        // declined exactly as before.
+        if let Some(choice) = request.choices.iter().find(|choice| choice.headless_default) {
+            eprintln!("No terminal to answer on, taking {}", choice.id);
+            return Some(Answer::new(choice.id));
+        }
         eprintln!("No terminal to answer on, declining");
         return None;
     }
