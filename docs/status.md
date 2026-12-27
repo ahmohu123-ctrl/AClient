@@ -1,0 +1,43 @@
+# Where AClinte stands
+
+Written for the morning read. Everything here is what the code does or what a build
+showed; anything not yet proven by a build is marked as such.
+
+## Proven by a build
+
+- The launcher compiles and runs on Windows from `fork-base`, as a Skia/Freya app.
+- Home, Versions and the cluster row render with our mark and wordmark in the title bar,
+  real Mojang art, and the real version list.
+- Setup accepts the bundled terms, syncs versions, and creates clusters.
+- A cluster can be created and its game files downloaded: "Play is ready to play".
+- The five performance mods install from Modrinth with real versions: Sodium, Lithium,
+  FerriteCore, Krypton, ImmediatelyFast.
+
+## Not yet proven
+
+- A game actually starting from the launcher. The last attempt stopped at the account
+  step; the run in flight is the first one that can get past it.
+- The setup wizard's screens. Photographed for the first time in the run in flight.
+- Anything on a machine other than a CI runner: no GPU, no second machine, no Windows
+  version other than the runner's.
+
+## What changed from upstream, and why
+
+- The product name, the icon, the wordmark and the artwork are ours.
+- Terms and privacy are ours and ship inside the program; crash reports have no address
+  unless a build sets one; every support link points at our repository.
+- Offline accounts need only a name.
+- The first run makes one cluster on the newest version with Fabric and installs the
+  performance set into it, instead of seven clusters and a bundle picker.
+- Wardrobe, the APIs settings tab, the skin drop handler, the Discord invite, the
+  updater's upstream key and the Polyfrost status dependency are gone or off.
+- The command line is `aclinte`, and every hint it prints matches.
+
+## Known gaps
+
+- No game launch proven yet (see above).
+- The window does not fill the screen on its own; the capture sets its size.
+- The status bar still has an indicator for Polyfrost's status page.
+- Version metadata, the warning list and crash remedy data still come from Polyfrost's
+  servers. Nothing breaks without them, but they are theirs.
+- Arabic: no upstream locale exists, so it is ours to write, and it is last by design.
