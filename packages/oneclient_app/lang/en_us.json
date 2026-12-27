@@ -2174,6 +2174,8 @@
   "oneclient.onboarding.bundles.subtitle": "Everything you need is already included. Pick anything extra you want.",
   "oneclient.onboarding.bundles.title": "Mods",
   "oneclient.onboarding.language.choose": "Choose your preferred language",
+  "oneclient.onboarding.language.title": "Choose your language",
+  "oneclient.onboarding.language.subtitle": "AClinte speaks English today. Other languages are coming.",
   "oneclient.onboarding.language.localized": "%s%% localized",
   "oneclient.onboarding.location.another_drive": "Another drive",
   "oneclient.onboarding.location.answered": "This is where AClinte is set up. Settings can move it once you are through setup.",

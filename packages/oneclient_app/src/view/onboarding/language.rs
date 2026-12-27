@@ -43,9 +43,11 @@ impl Component for OnboardingLanguage {
             .vertical()
             .width(Size::fill())
             .spacing(16.)
+            // The page used to repeat the welcome screen's title and subtitle, so the step
+            // that asks for a language never said that it was asking.
             .child(step_heading(
-                "AClinte",
-                t("oneclient.onboarding.welcome.subtitle"),
+                t("oneclient.onboarding.language.title"),
+                t("oneclient.onboarding.language.subtitle"),
             ))
             .child(
                 label()
