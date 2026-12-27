@@ -337,7 +337,7 @@ pub mod tray {
     #[cfg(target_os = "macos")]
     const REPORT_ID: &str = "oneclient.report";
     #[cfg(target_os = "macos")]
-    const HELP_URL: &str = "https://discord.gg/polyfrost";
+    const HELP_URL: &str = "https://github.com/ahmohu123-ctrl/AClient/issues";
     #[cfg(target_os = "macos")]
     const REPORT_URL: &str = "https://github.com/Polyfrost/AClinte/issues/new/choose";
 
