@@ -28,11 +28,19 @@ still wrong.
 - No frame of a game actually rendering, for the same reason. That needs a machine with a
   graphics card.
 - The notification bell shows a count while the panel says "No notifications".
+- The wizard's import step now defaults to copying his worlds and names them; whether the
+  copy itself works has not been exercised end to end.
 - The optional Iris prompt still appears at launch, from bundle metadata.
 - Version metadata, the warning list and crash remedy data still come from Polyfrost.
   Nothing breaks without them; they are theirs.
 - The status bar still watches Polyfrost's status page.
 - Arabic: no upstream locale exists, so it is ours to write. Last, and behind a switch.
+
+## Removed this morning, by his decision
+
+Wardrobe and its cosmetics page (six and a half thousand lines), the cloud sync row, the
+share button in the export dialog, and the status bar's watch on Polyfrost's status page.
+The bundle catalogue is still in the UI and the command line: that is the next removal.
 
 ## What is next, in order
 
