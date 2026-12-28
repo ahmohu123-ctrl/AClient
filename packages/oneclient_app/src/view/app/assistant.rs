@@ -307,7 +307,14 @@ fn composer(
         .spacing(8.)
         .padding(Gaps::new(12., 0., 16., 0.))
         .child(
-            rect().width(Size::flex(1.0)).height(Size::px(40.)).child(
+            // the field may shrink below the width its placeholder wants: without
+            // that floor the row's content was wider than the row, and the Send
+            // button was pushed out past the right edge of the window
+            rect()
+                .width(Size::flex(1.0))
+                .min_width(Size::px(0.))
+                .height(Size::px(40.))
+                .child(
                 TextInput::new(draft)
                     .placeholder(t("oneclient.ai_setup.input.placeholder"))
                     .width(Size::fill())
