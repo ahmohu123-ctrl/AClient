@@ -115,6 +115,30 @@ pub async fn read_jar_mod_id(jar: &Path) -> Option<JarModId> {
     })
 }
 
+/// The mod ids a jar says it needs before it can run.
+///
+/// Fabric and Quilt keep them in their own manifest under `depends`; the Forge family
+/// states them per loader and are not read here, because the launcher only uses this to
+/// install what an instance is missing and guessing at Forge's format would be a guess.
+#[tracing::instrument(level = "debug", fields(jar = %jar.display()))]
+pub async fn read_jar_depends(jar: &Path) -> Vec<String> {
+    let Ok(entries) = polyio::read_zip_file_entries(jar, |name| name == FABRIC || name == QUILT).await
+    else {
+        return Vec::new();
+    };
+    let Some((name, bytes)) = entries.first() else {
+        return Vec::new();
+    };
+    let Ok(json) = serde_json::from_slice::<serde_json::Value>(bytes) else {
+        return Vec::new();
+    };
+    let pointer = if name == FABRIC { "/depends" } else { "/quilt_loader/depends" };
+    let Some(depends) = json.pointer(pointer).and_then(|value| value.as_object()) else {
+        return Vec::new();
+    };
+    depends.keys().cloned().collect()
+}
+
 const MAX_BUNDLED_JARS: usize = 64;
 
 #[tracing::instrument(level = "debug", fields(jar = %jar.display()))]

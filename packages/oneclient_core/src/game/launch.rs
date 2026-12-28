@@ -612,6 +612,23 @@ async fn start(
     )?;
 
     let mods_dir = paths::cluster_mods_dir(&cluster.folder_name)?;
+    // A jar in this instance may need something that is not here - our own client needs
+    // Fabric API. This is the last moment it can be installed before the game refuses to
+    // start, and it is the only place that knows both the jar and the instance version.
+    {
+        let content = state.services.content();
+        if let Some(line) = crate::game::required_deps::ensure_fabric_api(
+            &mods_dir,
+            cluster_id,
+            &cluster.mc_version,
+            cluster.mc_loader,
+            &content,
+        )
+        .await
+        {
+            tracing::info!(cluster_id, "{line}");
+        }
+    }
     if let Some(arg) = crate::game::mods_folder_argument(
         cluster.mc_loader,
         loader_version_id,

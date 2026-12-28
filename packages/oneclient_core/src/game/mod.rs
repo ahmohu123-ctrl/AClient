@@ -28,6 +28,7 @@ pub use oneclient_mc::{
 pub mod crashdata;
 pub mod diagnosis;
 pub mod mod_problems;
+pub mod required_deps;
 
 pub use crashdata::CrashData;
 pub use diagnosis::{CrashDiagnosis, diagnose, suspected_mods};
