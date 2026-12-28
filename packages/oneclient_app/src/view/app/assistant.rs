@@ -100,10 +100,10 @@ impl Component for Assistant {
                             .padding(Gaps::new(0., 40., 24., 40.))
                             .spacing(24.)
                             .child(header())
-                            .child(transcript),
+                            .child(transcript)
+                            .child(composer(on_enter, on_click, draft)),
                     ),
             )
-            .child(composer(on_enter, on_click, draft))
     }
 }
 
@@ -292,6 +292,7 @@ fn composer(
                     .placeholder(t("oneclient.ai_setup.input.placeholder"))
                     .width(Size::fill())
                     .height(Size::px(40.))
+                    .auto_focus(true)
                     .on_submit(EventHandler::new(move |text: String| {
                         if !text.trim().is_empty() {
                             on_enter.call(text);

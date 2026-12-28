@@ -456,8 +456,9 @@ jobs:
             [Win]::Click($mid + 90, $navY)
             Start-Sleep -Seconds 4
             Shoot "aclinte-assistant-01-open"
-            [Win]::Click($rect.Left + [int]($w / 2), $rect.Bottom - 44)
-            Start-Sleep -Milliseconds 500
+            # The field takes the keyboard when the page opens, so the answer can be typed
+            # straight in without hunting for it.
+            Start-Sleep -Milliseconds 700
             [System.Windows.Forms.SendKeys]::SendWait("26.4.1")
             Start-Sleep -Milliseconds 500
             [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
