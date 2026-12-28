@@ -9,6 +9,14 @@ they are a button that opens nothing.
   else's support server. It now opens our own issues page,
   https://github.com/ahmohu123-ctrl/AClient/issues.
 
+### Measured 28 December, before cutting it
+The share path is not one button behind one flag: `ExportInstanceModal` carries the upload
+flow, the share code box, the owner check and the collaborator list, and the export modal's
+whole second half is built around them (`share_tile`, `share_view`, `code_box`,
+`OwnerCheck`). Cutting it means splitting that modal into "export to a file" and leaving
+the rest out, not hiding a button - so it is a change with its own build and its own
+frames, not a line to slip in beside another one.
+
 ## Found, needs a decision or removal
 - **Share / publish a cluster.** `oneclient_core/src/sharing/http.rs` uploads the cluster
   to Polyfrost's instances API, and the code it hands out is a link on
