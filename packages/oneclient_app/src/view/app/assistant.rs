@@ -115,6 +115,11 @@ impl Component for Assistant {
                     .position(Position::new_global().bottom(0.).left(0.))
                     .layer(Layer::OverlayLevel(3))
                     .background(colors::page())
+                    // the page's horizontal padding belongs to this pinned row, not to
+                    // the composer inside it: the row's own padding is measured against
+                    // the window, the composer's was measured against the row and pushed
+                    // the Send button past the right edge of the window
+                    .padding(Gaps::new(0., 40., 0., 40.))
                     .child(composer(on_enter, on_click, draft)),
             )
     }
@@ -298,7 +303,7 @@ fn composer(
         .height(Size::px(COMPOSER_HEIGHT))
         .cross_align(Alignment::Center)
         .spacing(8.)
-        .padding(Gaps::new(12., 40., 16., 40.))
+        .padding(Gaps::new(12., 0., 16., 0.))
         .child(
             rect().width(Size::flex(1.0)).height(Size::px(40.)).child(
                 TextInput::new(draft)
