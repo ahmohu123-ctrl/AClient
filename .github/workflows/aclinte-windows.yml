@@ -248,26 +248,6 @@ jobs:
             Shoot ("aclinte-firstrun-" + $i)
           }
 
-          # The instance page, where the ready-made packs sit above the mods list.
-          # Its coordinates are not known the way the nav's are, so this walks a short
-          # sweep and names each frame after where it was taken: the frame that is the
-          # mods page is picked out afterwards instead of being guessed at.
-          try {
-            [Win]::Click($mid - 44, $navY)
-            Start-Sleep -Seconds 5
-            Shoot "aclinte-versions-01"
-            foreach ($y in @(210, 260, 310)) {
-              [Win]::Click($rect.Left + [int]($w * 0.30), $rect.Top + $y)
-              Start-Sleep -Seconds 4
-              Shoot ("aclinte-instance-row-$y")
-              foreach ($fx in @(0.18, 0.28, 0.38, 0.48)) {
-                [Win]::Click($rect.Left + [int]($w * $fx), $rect.Top + 150)
-                Start-Sleep -Seconds 3
-                Shoot ("aclinte-instance-tab-" + [int]($fx * 100) + "-" + $y)
-              }
-            }
-          } catch { Write-Host "instance shots skipped: $_" }
-
           Get-Process -Id $app.Id -ErrorAction SilentlyContinue | Stop-Process -Force
           Start-Sleep -Seconds 3
 
@@ -497,6 +477,26 @@ jobs:
             Start-Sleep -Seconds 6
             Shoot "aclinte-gear-$o"
           }
+
+          # The instance page, where the ready-made packs sit above the mods list.
+          # Its coordinates are not known the way the nav's are, so this walks a short
+          # sweep and names each frame after where it was taken: the frame that is the
+          # mods page is picked out afterwards instead of being guessed at.
+          try {
+            [Win]::Click($mid - 44, $navY)
+            Start-Sleep -Seconds 5
+            Shoot "aclinte-versions-01"
+            foreach ($y in @(210, 260, 310)) {
+              [Win]::Click($rect.Left + [int]($w * 0.30), $rect.Top + $y)
+              Start-Sleep -Seconds 4
+              Shoot ("aclinte-instance-row-$y")
+              foreach ($fx in @(0.18, 0.28, 0.38, 0.48)) {
+                [Win]::Click($rect.Left + [int]($w * $fx), $rect.Top + 150)
+                Start-Sleep -Seconds 3
+                Shoot ("aclinte-instance-tab-" + [int]($fx * 100) + "-" + $y)
+              }
+            }
+          } catch { Write-Host "instance shots skipped: $_" }
 
           Get-Process -Id $app.Id -ErrorAction SilentlyContinue | Stop-Process -Force
 

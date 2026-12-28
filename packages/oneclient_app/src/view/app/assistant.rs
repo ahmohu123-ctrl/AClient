@@ -334,7 +334,7 @@ fn composer(
                 .text(t("oneclient.ai_setup.send"))
                 .width(Size::px(96.))
                 .height(Size::px(40.))
-                .position(Position::new_absolute().right(0.).top(22.))
+                .position(Position::new_absolute().right(0.).top(12.))
                 .on_press(EventHandler::new(move |_: Event<PressEventData>| {
                     let text = draft.read().clone();
                     if !text.trim().is_empty() {
