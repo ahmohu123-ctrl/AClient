@@ -510,22 +510,24 @@ jobs:
           }
           Start-Sleep -Seconds 3
           if ($h2 -ne 0) {
-            $r2 = New-Object Win2+RECT
-            [Win2]::GetWindowRect($h2, [ref]$r2) | Out-Null
-            # the pack collections sit below the mod grid on the mods page, so the page is
-            # scrolled to them before the shot: the cards are what this frame is for
-            [Win]::SetForegroundWindow($h2) | Out-Null
+            # The pack collections sit below the mod grid on the mods page, so the page is
+            # scrolled to them before the shot: the cards are what this frame is for.
+            # The window was placed at 0,0 1600x900 earlier in this step, so the shot is
+            # taken from that fixed rectangle: the launcher is single-instance and its
+            # window can be replaced under us, and a shot that needs a live handle is a
+            # shot that fails when the handle goes.
+            try { [Win]::SetForegroundWindow($h2) | Out-Null } catch { Write-Host "could not raise the window: $_" }
             Start-Sleep -Milliseconds 600
             for ($i = 0; $i -lt 4; $i++) {
               [System.Windows.Forms.SendKeys]::SendWait("{PGDN}")
               Start-Sleep -Milliseconds 700
             }
             Start-Sleep -Seconds 2
-            $w2 = $r2.Right - $r2.Left
-            $hgt = $r2.Bottom - $r2.Top
+            $w2 = 1600
+            $hgt = 900
             $bmp2 = New-Object System.Drawing.Bitmap $w2, $hgt
             $g2 = [System.Drawing.Graphics]::FromImage($bmp2)
-            $g2.CopyFromScreen($r2.Left, $r2.Top, 0, 0, (New-Object System.Drawing.Size $w2, $hgt))
+            $g2.CopyFromScreen(0, 0, 0, 0, (New-Object System.Drawing.Size $w2, $hgt))
             $bmp2.Save("$PWD\aclinte-packs.png", [System.Drawing.Imaging.ImageFormat]::Png)
             $g2.Dispose(); $bmp2.Dispose()
             Write-Host "shot aclinte-packs"
