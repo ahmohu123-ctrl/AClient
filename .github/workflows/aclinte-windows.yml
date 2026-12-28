@@ -499,6 +499,15 @@ jobs:
           if ($h2 -ne 0) {
             $r2 = New-Object Win2+RECT
             [Win2]::GetWindowRect($h2, [ref]$r2) | Out-Null
+            # the pack collections sit below the mod grid on the mods page, so the page is
+            # scrolled to them before the shot: the cards are what this frame is for
+            [Win]::SetForegroundWindow($h2) | Out-Null
+            Start-Sleep -Milliseconds 600
+            for ($i = 0; $i -lt 4; $i++) {
+              [System.Windows.Forms.SendKeys]::SendWait("{PGDN}")
+              Start-Sleep -Milliseconds 700
+            }
+            Start-Sleep -Seconds 2
             $w2 = $r2.Right - $r2.Left
             $hgt = $r2.Bottom - $r2.Top
             $bmp2 = New-Object System.Drawing.Bitmap $w2, $hgt
