@@ -305,13 +305,13 @@ fn composer(
         .height(Size::px(COMPOSER_HEIGHT))
         .cross_align(Alignment::Center)
         .spacing(8.)
-        .padding(Gaps::new(12., 0., 16., 0.))
+        // the button is out of the row's flow and pinned to the row's right edge, and
+        // the field is told to leave that much room: a flex child next to a fixed one
+        // measured itself against the whole row and pushed the button out of the window
+        .padding(Gaps::new(12., 104., 16., 0.))
         .child(
-            // the field may shrink below the width its placeholder wants: without
-            // that floor the row's content was wider than the row, and the Send
-            // button was pushed out past the right edge of the window
             rect()
-                .width(Size::flex(1.0))
+                .width(Size::fill())
                 .min_width(Size::px(0.))
                 .height(Size::px(40.))
                 .child(
@@ -334,6 +334,7 @@ fn composer(
                 .text(t("oneclient.ai_setup.send"))
                 .width(Size::px(96.))
                 .height(Size::px(40.))
+                .position(Position::new_absolute().right(0.).top(22.))
                 .on_press(EventHandler::new(move |_: Event<PressEventData>| {
                     let text = draft.read().clone();
                     if !text.trim().is_empty() {
