@@ -30,7 +30,7 @@ enum Line {
     Plan(Summary),
 }
 
-const COMPOSER_HEIGHT: f32 = 72.;
+const COMPOSER_HEIGHT: f32 = 84.;
 
 #[derive(PartialEq)]
 pub struct Assistant;
@@ -92,17 +92,30 @@ impl Component for Assistant {
             .child(
                 ScrollArea::new()
                     .width(Size::fill())
-                    .height(Size::flex(1.0))
+                    .height(Size::fill())
                     .child(
                         rect()
                             .vertical()
                             .width(Size::fill())
-                            .padding(Gaps::new(0., 40., 24., 40.))
+                            // room for the pinned row, so the last line of the
+                            // transcript can be scrolled clear of it
+                            .padding(Gaps::new(0., 40., COMPOSER_HEIGHT + 16., 40.))
                             .spacing(24.)
                             .child(header())
-                            .child(transcript)
-                            .child(composer(on_enter, on_click, draft)),
+                            .child(transcript),
                     ),
+            )
+            // pinned to the window rather than sitting after the transcript: the page
+            // reads as one screen at any height, and the row stays where a player's
+            // hand expects it while the transcript scrolls behind it
+            .child(
+                rect()
+                    .width(Size::window_percent(100.))
+                    .height(Size::px(COMPOSER_HEIGHT))
+                    .position(Position::new_global().bottom(0.).left(0.))
+                    .layer(Layer::OverlayLevel(3))
+                    .background(colors::page())
+                    .child(composer(on_enter, on_click, draft)),
             )
     }
 }
@@ -285,7 +298,7 @@ fn composer(
         .height(Size::px(COMPOSER_HEIGHT))
         .cross_align(Alignment::Center)
         .spacing(8.)
-        .padding(Gaps::new(16., 40., 24., 40.))
+        .padding(Gaps::new(12., 40., 16., 40.))
         .child(
             rect().width(Size::flex(1.0)).height(Size::px(40.)).child(
                 TextInput::new(draft)

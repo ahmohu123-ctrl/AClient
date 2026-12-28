@@ -464,6 +464,11 @@ jobs:
             [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
             Start-Sleep -Seconds 3
             Shoot "aclinte-assistant-02-answer"
+            # the same page in a short window: the input row is pinned to the bottom of
+            # the window, so this frame is what proves it stays there when it shrinks
+            [Win]::SetWindowPos($handle, [IntPtr]::Zero, $rect.Left, $rect.Top, 1280, 620, 0x0040) | Out-Null
+            Start-Sleep -Seconds 4
+            Shoot "aclinte-assistant-03-short"
           } catch { Write-Host "assistant shots skipped: $_" }
 
           # The settings gear sits at the right of the same row.
