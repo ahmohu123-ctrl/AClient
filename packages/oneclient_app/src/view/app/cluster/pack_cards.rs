@@ -51,7 +51,7 @@ impl Component for PackCards {
 }
 
 fn pack_card(
-    label: &str,
+    name: &str,
     count: usize,
     missing: usize,
     version: &str,
@@ -75,7 +75,7 @@ fn pack_card(
         .border(border_all_color(1., colors::component_border()))
         .child(
             label()
-                .text(label.to_string())
+                .text(name.to_string())
                 .font_size(text_size(16.))
                 .font_weight(FontWeight::SEMI_BOLD)
                 .color(colors::fg_primary()),
