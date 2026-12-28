@@ -450,6 +450,21 @@ jobs:
             Shoot ("aclinte-nav" + $(if ($o -lt 0) { "$o" } else { "+$o" }))
           }
 
+          # The assistant, at the offset the sweep found it at, answered once so the
+          # transcript and the plan are photographed and not just the first question.
+          try {
+            [Win]::Click($mid + 90, $navY)
+            Start-Sleep -Seconds 4
+            Shoot "aclinte-assistant-01-open"
+            [Win]::Click($rect.Left + [int]($w / 2), $rect.Bottom - 44)
+            Start-Sleep -Milliseconds 500
+            [System.Windows.Forms.SendKeys]::SendWait("26.4.1")
+            Start-Sleep -Milliseconds 500
+            [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
+            Start-Sleep -Seconds 3
+            Shoot "aclinte-assistant-02-answer"
+          } catch { Write-Host "assistant shots skipped: $_" }
+
           # The settings gear sits at the right of the same row.
           foreach ($o in @(180, 215, 250)) {
             [Win]::Click($rect.Right - $o, $navY)

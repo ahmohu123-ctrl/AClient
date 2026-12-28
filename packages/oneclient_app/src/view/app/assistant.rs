@@ -30,6 +30,8 @@ enum Line {
     Plan(Summary),
 }
 
+const COMPOSER_HEIGHT: f32 = 72.;
+
 #[derive(PartialEq)]
 pub struct Assistant;
 
@@ -275,17 +277,21 @@ fn composer(
     on_click: EventHandler<String>,
     draft: State<String>,
 ) -> Element {
+    // The row carries its own height: without it the scroll area above it took the
+    // whole window and the field and its button were pushed out of sight.
     rect()
         .horizontal()
         .width(Size::fill())
+        .height(Size::px(COMPOSER_HEIGHT))
         .cross_align(Alignment::Center)
         .spacing(8.)
         .padding(Gaps::new(16., 40., 24., 40.))
         .child(
-            rect().width(Size::flex(1.0)).child(
+            rect().width(Size::flex(1.0)).height(Size::px(40.)).child(
                 TextInput::new(draft)
                     .placeholder(t("oneclient.ai_setup.input.placeholder"))
                     .width(Size::fill())
+                    .height(Size::px(40.))
                     .on_submit(EventHandler::new(move |text: String| {
                         if !text.trim().is_empty() {
                             on_enter.call(text);
@@ -296,6 +302,7 @@ fn composer(
         .child(
             Button::new()
                 .text(t("oneclient.ai_setup.send"))
+                .height(Size::px(40.))
                 .on_press(EventHandler::new(move |_: Event<PressEventData>| {
                     let text = draft.read().clone();
                     if !text.trim().is_empty() {
