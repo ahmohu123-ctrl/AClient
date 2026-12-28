@@ -2,6 +2,7 @@
 pub mod bundles;
 pub mod modpacks;
 pub mod packages;
+pub mod recipes;
 
 mod ctx;
 mod error;
