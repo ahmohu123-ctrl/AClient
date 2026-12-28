@@ -30,7 +30,7 @@ enum Line {
     Plan(Summary),
 }
 
-const COMPOSER_HEIGHT: f32 = 84.;
+const COMPOSER_HEIGHT: f32 = 108.;
 
 #[derive(PartialEq)]
 pub struct Assistant;
@@ -299,48 +299,49 @@ fn composer(
 ) -> Element {
     // The row carries its own height: without it the scroll area above it took the
     // whole window and the field and its button were pushed out of sight.
+    // Two rows, not one: a field that grows and a button beside it do not share a
+    // row in this layout engine - the field took the whole width and the button was
+    // laid out past the right edge of the window. Stacked, nothing can overflow.
     rect()
-        .horizontal()
+        .vertical()
         .width(Size::fill())
         .height(Size::px(COMPOSER_HEIGHT))
-        .cross_align(Alignment::Center)
         .spacing(8.)
-        // the button is out of the row's flow and pinned to the row's right edge, and
-        // the field is told to leave that much room: a flex child next to a fixed one
-        // measured itself against the whole row and pushed the button out of the window
-        .padding(Gaps::new(12., 104., 16., 0.))
+        .padding(Gaps::new(10., 0., 12., 0.))
         .child(
             rect()
                 .width(Size::fill())
-                .min_width(Size::px(0.))
                 .height(Size::px(40.))
                 .child(
-                TextInput::new(draft)
-                    .placeholder(t("oneclient.ai_setup.input.placeholder"))
-                    .width(Size::fill())
-                    .height(Size::px(40.))
-                    .auto_focus(true)
-                    .on_submit(EventHandler::new(move |text: String| {
-                        if !text.trim().is_empty() {
-                            on_enter.call(text);
-                        }
-                    })),
-            ),
+                    TextInput::new(draft)
+                        .placeholder(t("oneclient.ai_setup.input.placeholder"))
+                        .width(Size::fill())
+                        .height(Size::px(40.))
+                        .auto_focus(true)
+                        .on_submit(EventHandler::new(move |text: String| {
+                            if !text.trim().is_empty() {
+                                on_enter.call(text);
+                            }
+                        })),
+                ),
         )
         .child(
-            // The row is tight, so the button gets its own width: without it the
-            // label wrapped to one letter per line and the button was a sliver.
-            Button::new()
-                .text(t("oneclient.ai_setup.send"))
-                .width(Size::px(96.))
-                .height(Size::px(40.))
-                .position(Position::new_absolute().right(0.).top(12.))
-                .on_press(EventHandler::new(move |_: Event<PressEventData>| {
-                    let text = draft.read().clone();
-                    if !text.trim().is_empty() {
-                        on_click.call(text);
-                    }
-                })),
+            rect()
+                .horizontal()
+                .width(Size::fill())
+                .main_align(Alignment::End)
+                .child(
+                    Button::new()
+                        .text(t("oneclient.ai_setup.send"))
+                        .width(Size::px(96.))
+                        .height(Size::px(36.))
+                        .on_press(EventHandler::new(move |_: Event<PressEventData>| {
+                            let text = draft.read().clone();
+                            if !text.trim().is_empty() {
+                                on_click.call(text);
+                            }
+                        })),
+                ),
         )
         .into_element()
 }

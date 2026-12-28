@@ -490,6 +490,13 @@ jobs:
               [Win]::Click($rect.Left + [int]($w * 0.30), $rect.Top + $y)
               Start-Sleep -Seconds 4
               Shoot ("aclinte-instance-row-$y")
+              # the instance's own tab strip (Mods, Textures, Shaders, Data packs) sits
+              # about 213 pixels below the window's top, not at 150
+              foreach ($ty in @(205, 213, 221)) {
+                [Win]::Click($rect.Left + 60, $rect.Top + $ty)
+                Start-Sleep -Seconds 3
+                Shoot ("aclinte-instance-modstab-" + $ty + "-" + $y)
+              }
               foreach ($fx in @(0.18, 0.28, 0.38, 0.48)) {
                 [Win]::Click($rect.Left + [int]($w * $fx), $rect.Top + 150)
                 Start-Sleep -Seconds 3
