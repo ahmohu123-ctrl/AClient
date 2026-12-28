@@ -54,3 +54,9 @@ showed; anything not yet proven by a build is marked as such.
 - Version metadata, the warning list and crash remedy data still come from Polyfrost's
   servers. Nothing breaks without them, but they are theirs.
 - Arabic: no upstream locale exists, so it is ours to write, and it is last by design.
+
+## Before a certificate can be issued
+
+- **Two-factor authentication on GitHub is required for every person on the team** (SignPath
+  Foundation's terms). One maintainer, so one account: `ahmohu123-ctrl` needs 2FA switched on.
+  GitHub already told him in December that it is required by 30 January.

@@ -110,9 +110,11 @@ impl Component for Assistant {
             // hand expects it while the transcript scrolls behind it
             .child(
                 rect()
-                    .width(Size::window_percent(100.))
+                    // the row is held to the window by its two edges, not by a width:
+                    // a 100% width plus the row's padding measured wider than the window
+                    // and put the Send button outside it
                     .height(Size::px(COMPOSER_HEIGHT))
-                    .position(Position::new_global().bottom(0.).left(0.))
+                    .position(Position::new_global().bottom(0.).left(0.).right(0.))
                     .layer(Layer::OverlayLevel(3))
                     .background(colors::page())
                     // the page's horizontal padding belongs to this pinned row, not to

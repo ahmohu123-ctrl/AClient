@@ -4719,7 +4719,7 @@ checksum = "384b8ab6d37215f3c5301a95a4accb5d64aa607f1fcb26a11b5303878451b4fe"
 
 [[package]]
 name = "oneclient_app"
-version = "2.16.1"
+version = "0.2.1"
 dependencies = [
  "accesskit",
  "anyhow",
@@ -4800,7 +4800,7 @@ dependencies = [
 
 [[package]]
 name = "oneclient_cli"
-version = "2.16.1"
+version = "0.2.1"
 dependencies = [
  "anyhow",
  "cargo-packager-updater",
