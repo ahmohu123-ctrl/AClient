@@ -113,7 +113,11 @@ impl Component for Startup {
             } else if stale {
                 Route::OnboardingTerms {}
             } else {
-                Route::Home {}
+                // A link can land someone on one instance and one of its pages, the way
+                // a share link lands them on a pack: `--open instance/3/mods`. Nothing
+                // about it is a test switch - it is how a shortcut or a link from the
+                // site opens the launcher already where the person was going.
+                open_target().unwrap_or(Route::Home {})
             };
 
             let heading_to_onboarding = matches!(destination, Route::OnboardingWelcome { .. });
@@ -256,4 +260,45 @@ impl Component for Startup {
             .child(content)
             .into_element()
     }
+}
+
+/// The route a `--open` argument asks for: `instance/<id>` for an instance's overview,
+/// `instance/<id>/<page>` for one of its pages, and the same behind `aclinte://`.
+/// Anything it cannot read leaves the launcher on Home rather than guessing.
+fn open_target() -> Option<Route> {
+    let mut args = std::env::args().skip(1);
+    while let Some(arg) = args.next() {
+        let value = if arg == "--open" {
+            args.next()?
+        } else if let Some(rest) = arg.strip_prefix("--open=") {
+            rest.to_string()
+        } else {
+            continue;
+        };
+        return route_for(&value);
+    }
+    None
+}
+
+fn route_for(value: &str) -> Option<Route> {
+    let path = value
+        .strip_prefix("aclinte://")
+        .or_else(|| value.strip_prefix("aclinte:"))
+        .unwrap_or(value);
+    let mut parts = path.trim_matches('/').split('/');
+    if parts.next()? != "instance" {
+        return None;
+    }
+    let cluster_id: i64 = parts.next()?.parse().ok()?;
+    Some(match parts.next() {
+        Some("mods") => Route::ClusterMods { cluster_id },
+        Some("shaders") => Route::ClusterShaders { cluster_id },
+        Some("textures") => Route::ClusterTextures { cluster_id },
+        Some("worlds") => Route::ClusterWorlds { cluster_id },
+        Some("datapacks") => Route::ClusterDataPacks { cluster_id },
+        Some("logs") => Route::ClusterLogs { cluster_id },
+        Some("screenshots") => Route::ClusterScreenshots { cluster_id },
+        Some("settings") => Route::ClusterSettings { cluster_id },
+        _ => Route::ClusterOverview { cluster_id },
+    })
 }

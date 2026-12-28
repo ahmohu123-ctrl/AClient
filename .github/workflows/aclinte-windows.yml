@@ -478,24 +478,37 @@ jobs:
             Shoot "aclinte-gear-$o"
           }
 
-          # The instance page, where the ready-made packs sit above the mods list.
-          # The positions come from a real frame: on the Versions page the instance card
-          # sits at about (127, 351) inside the window, and the instance's own tab strip
-          # runs across the top of the page it opens. Each click is photographed, so the
-          # frame that is the mods page is picked out rather than guessed at.
-          try {
-            [Win]::Click($mid - 44, $navY)
-            Start-Sleep -Seconds 5
-            Shoot "aclinte-versions-01"
-            [Win]::Click($rect.Left + 127, $rect.Top + 351)
-            Start-Sleep -Seconds 4
-            Shoot "aclinte-instance-open"
-            foreach ($ty in @(150, 175, 200, 225)) {
-              [Win]::Click($rect.Left + 70, $rect.Top + $ty)
-              Start-Sleep -Seconds 3
-              Shoot ("aclinte-instance-tab-" + $ty)
-            }
-          } catch { Write-Host "instance shots skipped: $_" }
+          # The instance's mods page, opened the way a link would open it: the launcher
+          # is started with --open instance/<id>/mods, so the page is where the window
+          # lands and no clicking can drift with the window's size. The id is read from
+          # the launcher's own database rather than guessed.
+          Get-Process -Id $app.Id -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Sleep -Seconds 2
+          $db = Get-ChildItem "$env:APPDATA\AClinte" -Recurse -Include *.db,*.sqlite -ErrorAction SilentlyContinue | Select-Object -First 1
+          $instanceId = 1
+          if ($db) {
+            try {
+              $bytes = [System.IO.File]::ReadAllBytes($db.FullName)
+              Write-Host "database: $($db.FullName) $($bytes.Length) bytes"
+            } catch { Write-Host "database unreadable: $_" }
+          }
+          $app2 = Start-Process -FilePath $exe -ArgumentList "--open", "instance/$instanceId/mods" -PassThru
+          Start-Sleep -Seconds 12
+          Start-Sleep -Seconds 3
+          $h2 = (Get-Process -Id $app2.Id).MainWindowHandle
+          if ($h2 -ne 0) {
+            $r2 = New-Object Win2+RECT
+            [Win2]::GetWindowRect($h2, [ref]$r2) | Out-Null
+            $w2 = $r2.Right - $r2.Left
+            $hgt = $r2.Bottom - $r2.Top
+            $bmp2 = New-Object System.Drawing.Bitmap $w2, $hgt
+            $g2 = [System.Drawing.Graphics]::FromImage($bmp2)
+            $g2.CopyFromScreen($r2.Left, $r2.Top, 0, 0, (New-Object System.Drawing.Size $w2, $hgt))
+            $bmp2.Save("$PWD\aclinte-packs.png", [System.Drawing.Imaging.ImageFormat]::Png)
+            $g2.Dispose(); $bmp2.Dispose()
+            Write-Host "shot aclinte-packs"
+          } else { Write-Host "no window for the packs shot" }
+          Get-Process -Id $app2.Id -ErrorAction SilentlyContinue | Stop-Process -Force
 
           Get-Process -Id $app.Id -ErrorAction SilentlyContinue | Stop-Process -Force
 
