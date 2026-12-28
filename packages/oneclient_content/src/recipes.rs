@@ -97,6 +97,24 @@ pub fn parse(json: &str) -> Recipe {
     serde_json::from_str(json).expect("the embedded recipe parses")
 }
 
+/// Every ready-made pack the launcher offers, in the order it lists them.
+#[must_use]
+pub fn all() -> Vec<(&'static str, &'static str, Recipe)> {
+    vec![
+        ("rpg", "RPG", parse(RPG)),
+        ("survival", "Survival", parse(SURVIVAL)),
+    ]
+}
+
+/// One pack by id, for a caller that holds the id rather than the data.
+#[must_use]
+pub fn get(id: &str) -> Option<Recipe> {
+    all()
+        .into_iter()
+        .find(|(pack_id, _, _)| *pack_id == id)
+        .map(|(_, _, recipe)| recipe)
+}
+
 /// Resolve a recipe for one Minecraft version.
 #[must_use]
 pub fn resolve(recipe: &Recipe, mc_version: &str) -> Collection {

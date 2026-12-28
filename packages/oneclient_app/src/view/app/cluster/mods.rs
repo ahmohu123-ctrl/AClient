@@ -123,6 +123,9 @@ impl Component for ClusterMods {
         });
 
         cluster_content()
+            .child(super::pack_cards::PackCards {
+                cluster_id: self.cluster_id,
+            })
             .child(ModsFolderSync {
                 cluster_id: self.cluster_id,
                 folder: oneclient_common::paths::cluster_mods_dir(&cluster.folder_name).ok(),

@@ -10,6 +10,7 @@ mod imported_modpacks;
 mod litematica;
 mod modpack_settings;
 mod mods;
+mod pack_cards;
 mod process_logs;
 mod screenshots;
 mod shaders;

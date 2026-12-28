@@ -1541,6 +1541,131 @@ impl Actions {
         );
     }
 
+    /// Install a ready-made pack: every role in the recipe, resolved for this
+    /// instance's Minecraft version, installed one at a time through the same path a
+    /// single install takes. The last line names what came in, because a count tells
+    /// a player nothing they can check.
+    pub fn install_pack(&self, cluster_id: ClusterId, pack_id: &'static str) {
+        let actions = self.clone();
+        spawn_global(async move {
+            let Ok(state) = launcher::state() else {
+                return;
+            };
+            let content = state.services.content();
+            let Ok(cluster) =
+                oneclient_content::packages::PackageStore::get_cluster(cluster_id, &content).await
+            else {
+                actions.push_notification(NotificationSpec {
+                    title: "Ready-made pack".to_string(),
+                    body: "The instance could not be read.".to_string(),
+                    level: Level::Error,
+                    icon: None,
+                    progress: None,
+                    actions: Vec::new(),
+                    toast_only: false,
+                });
+                return;
+            };
+            let Some(recipe) = oneclient_content::recipes::get(pack_id) else {
+                return;
+            };
+            let collection = oneclient_content::recipes::resolve(&recipe, &cluster.mc_version);
+            if collection.picked.is_empty() {
+                actions.push_notification(NotificationSpec {
+                    title: recipe.name.clone(),
+                    body: format!(
+                        "No build of this pack exists for Minecraft {} yet.",
+                        cluster.mc_version
+                    ),
+                    level: Level::Error,
+                    icon: None,
+                    progress: None,
+                    actions: Vec::new(),
+                    toast_only: false,
+                });
+                return;
+            }
+
+            let mut added: Vec<String> = Vec::new();
+            let mut failed: usize = 0;
+            for pick in &collection.picked {
+                // the recipe records the version a role was chosen at; the install path
+                // takes the provider's id for that version, so it is looked up here and
+                // the newest build on this version is used if the exact one has gone
+                let version_id = match state.services.packages.get(ProviderId::Modrinth) {
+                    Ok(provider) => provider
+                        .list_versions(
+                            &pick.project_id,
+                            Some(&cluster.mc_version),
+                            Some(oneclient_common::domain::GameLoader::Fabric),
+                            0,
+                            50,
+                            &state.services.content(),
+                        )
+                        .await
+                        .ok()
+                        .and_then(|page| {
+                            page.items
+                                .iter()
+                                .find(|version| version.version_number == pick.version)
+                                .or_else(|| page.items.first())
+                                .map(|version| version.version_id.clone())
+                        }),
+                    Err(_) => None,
+                };
+                let Some(version_id) = version_id else {
+                    failed += 1;
+                    continue;
+                };
+                let outcome = oneclient_core::install::install_package(
+                    &state,
+                    ProviderId::Modrinth,
+                    &pick.project_id,
+                    &version_id,
+                    cluster_id,
+                    None,
+                    false,
+                    IncompatibleMode::Ask,
+                    &crate::install::TEXT,
+                )
+                .await;
+                match outcome {
+                    Ok(_) => added.push(pick.title.clone()),
+                    Err(_) => failed += 1,
+                }
+            }
+
+            let mut body = if added.is_empty() {
+                format!("Nothing from {} could be added.", recipe.name)
+            } else {
+                format!(
+                    "{} added {} mods: {}",
+                    recipe.name,
+                    added.len(),
+                    added.join(", ")
+                )
+            };
+            if failed > 0 {
+                body.push_str(&format!(
+                    ". {failed} could not be added on this version."
+                ));
+            }
+            actions.push_notification(NotificationSpec {
+                title: recipe.name.clone(),
+                body,
+                level: if added.is_empty() {
+                    Level::Error
+                } else {
+                    Level::Info
+                },
+                icon: Some(IconType::Download01),
+                progress: None,
+                actions: Vec::new(),
+                toast_only: false,
+            });
+        });
+    }
+
     pub fn install_flagged_anyway(&self, prompt: FlaggedInstallPrompt) {
         self.dismiss_flagged_install();
         self.start_install(
