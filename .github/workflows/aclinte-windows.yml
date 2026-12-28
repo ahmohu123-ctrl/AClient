@@ -479,29 +479,21 @@ jobs:
           }
 
           # The instance page, where the ready-made packs sit above the mods list.
-          # Its coordinates are not known the way the nav's are, so this walks a short
-          # sweep and names each frame after where it was taken: the frame that is the
-          # mods page is picked out afterwards instead of being guessed at.
+          # The positions come from a real frame: on the Versions page the instance card
+          # sits at about (127, 351) inside the window, and the instance's own tab strip
+          # runs across the top of the page it opens. Each click is photographed, so the
+          # frame that is the mods page is picked out rather than guessed at.
           try {
             [Win]::Click($mid - 44, $navY)
             Start-Sleep -Seconds 5
             Shoot "aclinte-versions-01"
-            foreach ($y in @(210, 260, 310)) {
-              [Win]::Click($rect.Left + [int]($w * 0.30), $rect.Top + $y)
-              Start-Sleep -Seconds 4
-              Shoot ("aclinte-instance-row-$y")
-              # the instance's own tab strip (Mods, Textures, Shaders, Data packs) sits
-              # about 213 pixels below the window's top, not at 150
-              foreach ($ty in @(205, 213, 221)) {
-                [Win]::Click($rect.Left + 60, $rect.Top + $ty)
-                Start-Sleep -Seconds 3
-                Shoot ("aclinte-instance-modstab-" + $ty + "-" + $y)
-              }
-              foreach ($fx in @(0.18, 0.28, 0.38, 0.48)) {
-                [Win]::Click($rect.Left + [int]($w * $fx), $rect.Top + 150)
-                Start-Sleep -Seconds 3
-                Shoot ("aclinte-instance-tab-" + [int]($fx * 100) + "-" + $y)
-              }
+            [Win]::Click($rect.Left + 127, $rect.Top + 351)
+            Start-Sleep -Seconds 4
+            Shoot "aclinte-instance-open"
+            foreach ($ty in @(150, 175, 200, 225)) {
+              [Win]::Click($rect.Left + 70, $rect.Top + $ty)
+              Start-Sleep -Seconds 3
+              Shoot ("aclinte-instance-tab-" + $ty)
             }
           } catch { Write-Host "instance shots skipped: $_" }
 
