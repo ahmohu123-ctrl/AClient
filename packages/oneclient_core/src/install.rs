@@ -13,7 +13,7 @@ pub struct InstallText {
     pub datapack_no_file: fn() -> String,
     pub datapack_not_zip: fn() -> String,
     pub added: fn(&str) -> String,
-    pub added_with_dependencies: fn(&str, usize) -> String,
+    pub added_with_dependencies: fn(&str, &[String]) -> String,
     pub could_not_add: fn(&str) -> String,
     pub live_deferred: fn() -> String,
     pub resetting: fn() -> String,
@@ -29,11 +29,8 @@ impl InstallText {
             "This version is a mod, not a data pack. Pick a .zip version instead".to_string()
         },
         added: |name| format!("Added {name}."),
-        added_with_dependencies: |name, count| {
-            format!(
-                "Added {name} with {count} dependenc{}.",
-                if count == 1 { "y" } else { "ies" }
-            )
+        added_with_dependencies: |name, dependencies| {
+            format!("Added {name}, with {}.", dependencies.join(", "))
         },
         could_not_add: |missing| format!("Could not add: {missing}."),
         live_deferred: || {
@@ -72,7 +69,7 @@ pub fn install_body(
 ) -> String {
     let mut body = match dependencies.len() {
         0 => (text.added)(name),
-        count => (text.added_with_dependencies)(name, count),
+        _ => (text.added_with_dependencies)(name, dependencies),
     };
 
     if !missing.is_empty() {
@@ -616,11 +613,11 @@ mod tests {
         assert_eq!(body(&[], &[], false), "Added Sodium.");
         assert_eq!(
             body(&["Fabric API"], &[], false),
-            "Added Sodium with 1 dependency."
+            "Added Sodium, with Fabric API."
         );
         assert_eq!(
             body(&["a", "b"], &["c", "d"], false),
-            "Added Sodium with 2 dependencies. Could not add: c, d."
+            "Added Sodium, with a, b. Could not add: c, d."
         );
         assert_eq!(
             body(&[], &[], true),

@@ -217,18 +217,21 @@ pub const TEXT: InstallText = InstallText {
     datapack_no_file: || t("oneclient.install.datapack.no_file").to_string(),
     datapack_not_zip: || t("oneclient.install.datapack.not_zip").to_string(),
     added: |name| tf("oneclient.install.added", &[&name]),
-    added_with_dependencies: |name, count| {
-        if count == 1 {
-            tf(
-                "oneclient.install.added_with_dependencies.one",
-                &[&name, &count],
-            )
-        } else {
-            tf(
-                "oneclient.install.added_with_dependencies.other",
-                &[&name, &count],
-            )
+    added_with_dependencies: |name, dependencies| {
+        // Named, not counted: "with 1 dependency" tells a player nothing they can
+        // check, and the thing they want to know is what else landed in the folder.
+        let shown: Vec<&str> = dependencies.iter().take(3).map(String::as_str).collect();
+        let mut list = shown.join(", ");
+        if dependencies.len() > shown.len() {
+            list.push_str(&tf(
+                "oneclient.install.added_with_dependencies.more",
+                &[&(dependencies.len() - shown.len())],
+            ));
         }
+        tf(
+            "oneclient.install.added_with_dependencies",
+            &[&name, &list],
+        )
     },
     could_not_add: |missing| tf("oneclient.install.could_not_add", &[&missing]),
     live_deferred: || t("oneclient.install.live_deferred").to_string(),
