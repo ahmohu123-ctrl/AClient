@@ -37,6 +37,22 @@ as well as our [GitHub releases](https://github.com/Polyfrost/AClinte/releases/l
 
 > 🔄 = Has support for autoupdating built-in
 
+### Opening an instance from a link
+
+AClinte can start on one instance, and on one of its pages, instead of the home screen:
+
+```
+aclinte --open instance/3          # that instance's overview
+aclinte --open instance/3/mods     # its mods list
+aclinte://instance/3/mods          # the same, as a link
+```
+
+The pages it understands are `mods`, `shaders`, `textures`, `worlds`, `datapacks`, `logs`,
+`screenshots` and `settings`; anything else opens the instance's overview, and a target it
+cannot read leaves the launcher on the home screen rather than guessing. This is how a
+shortcut, a share code or a link from a website can put someone exactly where they were
+going.
+
 <details>
 
 <summary><h3>Flatpak Installation</h3></summary>
