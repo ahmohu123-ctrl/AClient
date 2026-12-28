@@ -301,8 +301,11 @@ fn composer(
             ),
         )
         .child(
+            // The row is tight, so the button gets its own width: without it the
+            // label wrapped to one letter per line and the button was a sliver.
             Button::new()
                 .text(t("oneclient.ai_setup.send"))
+                .width(Size::px(96.))
                 .height(Size::px(40.))
                 .on_press(EventHandler::new(move |_: Event<PressEventData>| {
                     let text = draft.read().clone();
