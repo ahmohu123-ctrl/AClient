@@ -1,0 +1,213 @@
+name: AClient take
+
+# One continuous film of the app doing the real thing: it opens, PLAY is pressed, the
+# version and Java are prepared, and the game window comes up. Everything on screen is
+# the app's own window on a real Windows desktop, filmed with ffmpeg.
+on:
+  workflow_dispatch:
+    inputs:
+      seconds_after_play:
+        description: Seconds to keep filming after PLAY
+        required: false
+        default: "420"
+
+concurrency:
+  group: aclient-take
+  cancel-in-progress: true
+
+jobs:
+  take:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      # A Java on the machine means the app does not have to fetch one, so a software
+      # OpenGL can be put beside that exact java.exe before the film starts.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Install ffmpeg
+        timeout-minutes: 10
+        shell: pwsh
+        run: |
+          choco install ffmpeg --no-progress -y
+          ffmpeg -version | Select-Object -First 1
+
+      - name: Put the display at 1920x1080
+        timeout-minutes: 5
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Windows.Forms
+          Write-Host "display before: $([System.Windows.Forms.Screen]::PrimaryScreen.Bounds)"
+
+      - name: Build the app and its installer
+        timeout-minutes: 45
+        run: |
+          npm ci
+          npm run tauri build
+
+      - name: Install it silently
+        shell: pwsh
+        run: |
+          $installer = Get-ChildItem "src-tauri/target/release/bundle/nsis/*.exe" | Select-Object -First 1
+          Write-Host "installing $($installer.FullName)"
+          $process = Start-Process -FilePath $installer.FullName -ArgumentList "/S" -Wait -PassThru
+          Write-Host "installer exit code: $($process.ExitCode)"
+
+      - name: Give the game a software OpenGL (Mesa) beside this java
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Continue"
+          try {
+            $rel = Invoke-RestMethod -Uri "https://api.github.com/repos/pal1000/mesa-dist-win/releases/latest" -Headers @{ Authorization = "Bearer $env:GITHUB_TOKEN"; "User-Agent" = "aclient-take" }
+            $asset = $rel.assets | Where-Object { $_.name -like "*release-msvc.7z" } | Select-Object -First 1
+            if (-not $asset) { $asset = $rel.assets | Where-Object { $_.name -like "*.7z" } | Select-Object -First 1 }
+            Write-Host "mesa: $($asset.name)"
+            Invoke-WebRequest -Uri $asset.browser_download_url -OutFile mesa.7z
+            & 7z x mesa.7z -omesa -y | Select-Object -Last 2
+          } catch { Write-Host "mesa download failed: $_" }
+          $dll = Get-ChildItem mesa -Recurse -Filter opengl32.dll -ErrorAction SilentlyContinue | Where-Object { $_.FullName -match "x64" } | Select-Object -First 1
+          if (-not $dll) { $dll = Get-ChildItem mesa -Recurse -Filter opengl32.dll -ErrorAction SilentlyContinue | Select-Object -First 1 }
+          if (-not $dll) { Write-Host "no opengl32.dll in the package"; exit 0 }
+          Write-Host "java on the machine: $env:JAVA_HOME"
+          $bins = @()
+          if ($env:JAVA_HOME) { $bins += $env:JAVA_HOME.TrimEnd("\") + "\bin" }
+          $bins += Get-ChildItem "$env:LOCALAPPDATA\AClient" -Recurse -Filter java.exe -ErrorAction SilentlyContinue | ForEach-Object { $_.DirectoryName }
+          foreach ($b in ($bins | Select-Object -Unique)) {
+            if (Test-Path $b) {
+              Write-Host "putting mesa in $b"
+              Copy-Item $dll.FullName (Join-Path $b "opengl32.dll") -Force
+              $glapi = Get-ChildItem (Split-Path $dll.FullName) -Filter "libglapi.dll" -ErrorAction SilentlyContinue | Select-Object -First 1
+              if ($glapi) { Copy-Item $glapi.FullName (Join-Path $b "libglapi.dll") -Force }
+            }
+          }
+
+      - name: "Film it: open, PLAY, prepare, game"
+        timeout-minutes: 25
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Windows.Forms
+          Add-Type -AssemblyName System.Drawing
+          Add-Type -TypeDefinition @"
+          using System;
+          using System.Text;
+          using System.Collections.Generic;
+          using System.Runtime.InteropServices;
+          public class Take {
+            [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+            [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
+            [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
+            [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetWindowTextW(IntPtr h, StringBuilder s, int n);
+            [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
+            [DllImport("user32.dll")] public static extern bool EnumWindows(EnumProc cb, IntPtr p);
+            [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
+            public delegate bool EnumProc(IntPtr h, IntPtr p);
+            public static List<string> Titles() {
+              List<string> found = new List<string>();
+              EnumWindows(delegate(IntPtr h, IntPtr p) {
+                if (!IsWindowVisible(h)) return true;
+                StringBuilder sb = new StringBuilder(512);
+                GetWindowTextW(h, sb, 512);
+                string t = sb.ToString();
+                if (t.Length > 0) {
+                  RECT r; GetWindowRect(h, out r);
+                  found.Add(t + " | " + (r.Right - r.Left) + "x" + (r.Bottom - r.Top) + " | " + h.ToInt64());
+                }
+                return true;
+              }, IntPtr.Zero);
+              return found;
+            }
+          }
+          "@
+          function Shot([IntPtr]$h, [string]$name) {
+            $r = New-Object Take+RECT
+            [void][Take]::GetWindowRect($h, [ref]$r)
+            $w = $r.Right - $r.Left
+            $hh = $r.Bottom - $r.Top
+            if ($w -le 0 -or $hh -le 0) { Write-Host "no size for $name"; return }
+            $bmp = New-Object System.Drawing.Bitmap $w, $hh
+            $g = [System.Drawing.Graphics]::FromImage($bmp)
+            $g.CopyFromScreen($r.Left, $r.Top, 0, 0, (New-Object System.Drawing.Size $w, $hh))
+            $bmp.Save("$PWD\$name", [System.Drawing.Imaging.ImageFormat]::Png)
+            Write-Host "saved $name (${w}x${hh})"
+          }
+
+          $exe = Get-ChildItem "$env:LOCALAPPDATA\AClient\*.exe" -ErrorAction SilentlyContinue |
+                 Where-Object { $_.Name -notlike "uninstall*" } | Select-Object -First 1
+          if (-not $exe) { throw "AClient executable was not installed" }
+          Get-Process AClient -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Sleep -Seconds 2
+
+          # the film starts before the app does
+          $ff = Start-Process -FilePath "ffmpeg" -ArgumentList @(
+            '-y','-f','gdigrab','-framerate','15','-video_size','1920x1080','-i','desktop',
+            '-t','900','-crf','26','-pix_fmt','yuv420p','aclient-take.mp4'
+          ) -PassThru -NoNewWindow
+          Start-Sleep -Seconds 3
+
+          # PLAY is pressed by the app's own launch test, the same path a press takes
+          $app = Start-Process -FilePath $exe.FullName -PassThru -Environment @{ ACLIENT_SCREEN = "Home"; ACLIENT_LAUNCH_TEST = "1" }
+          Write-Host "app started: $($app.Id)"
+          Start-Sleep -Seconds 25
+          $h = (Get-Process -Id $app.Id -ErrorAction SilentlyContinue).MainWindowHandle
+          if ($h -and $h -ne [IntPtr]::Zero) { Shot $h "01-home.png" }
+
+          $wait = [int]"${{ inputs.seconds_after_play }}"
+          $seen = $false
+          for ($i = 0; $i -lt [math]::Floor($wait / 15); $i++) {
+            Start-Sleep -Seconds 15
+            $n = $i * 15 + 15
+            $titles = [Take]::Titles()
+            $game = $titles | Where-Object { $_ -match "Minecraft|GLFW|LWJGL" }
+            if ($i % 2 -eq 0) {
+              Write-Host "--- t+${n}s ---"
+              $titles | ForEach-Object { Write-Host "  $_" }
+            }
+            if ($h -and $h -ne [IntPtr]::Zero) { Shot $h "02-t${n}.png" }
+            if ($game -and -not $seen) {
+              $seen = $true
+              Write-Host "game window is up at t+${n}s: $game"
+              $gh = [IntPtr][int64](($game -split '\|')[-1].Trim())
+              Start-Sleep -Seconds 25
+              Shot $gh "03-game-t${n}.png"
+              Start-Sleep -Seconds 30
+              Shot $gh "04-game-t$($n + 55).png"
+            }
+          }
+          Write-Host "game window seen: $seen"
+          Stop-Process -Id $ff.Id -Force -ErrorAction SilentlyContinue
+          Start-Sleep -Seconds 3
+          if (Test-Path aclient-take.mp4) { Write-Host "aclient-take.mp4 $((Get-Item aclient-take.mp4).Length) bytes" }
+
+          # the launcher's own log and the game's log, so the film has its evidence
+          Get-ChildItem "$env:APPDATA\AClient" -Recurse -File -Include *.log -ErrorAction SilentlyContinue |
+            Select-Object -First 8 | ForEach-Object {
+              Write-Host "===== $($_.FullName) ($($_.Length) bytes)"
+              Get-Content $_.FullName -Tail 60 | Write-Host
+            }
+          Get-Process AClient, java, javaw -ErrorAction SilentlyContinue | Stop-Process -Force
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: AClient-take
+          path: |
+            aclient-take.mp4
+            01-home.png
+            02-*.png
+            03-*.png
+            04-*.png
+          if-no-files-found: warn
