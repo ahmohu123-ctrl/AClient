@@ -60,6 +60,11 @@ const state = {
   playtime: { seconds: 0, sessions: 0, longest: 0 },
   recent: [] as import("./api").LaunchSession[],
   account: { name: "Player", kind: "offline" as "offline" | "microsoft" },
+  // Focus mode: one calm screen while the game runs - the instance, its state and a
+  // Stop that ends the game - instead of the launcher's cards and rails. The toggle on
+  // Home turns it on; it stays on until it is turned off.
+  focus: false,
+  running: null as { pid: number; name: string; version: string; started: number } | null,
   // The hero artwork. This is AClient's own drawing, bundled with the app so the
   // packaged build never opens on a flat gradient. When the player has screenshots
   // of their own, the newest one takes its place. See docs/SPEC.md.
@@ -328,6 +333,81 @@ function loaderName(): string {
   return state.loader === "neoforge" ? "NeoForge" : state.loader === "forge" ? "Forge" : "Fabric";
 }
 
+// Focus mode's own screen: one calm column with the game that is running, how long it
+// has been running and a Stop that ends it. No cards, no rails, nothing to tidy.
+function focusPage(): HTMLElement {
+  const page = el("div", "page-focus");
+  const running = state.running;
+  const card = el("div", "focus-card");
+  const label = el("div", "focus-kicker", "FOCUS MODE");
+  const name = el("h1", "focus-name", running ? running.name : "Nothing is running");
+  const stateLine = el("div", "focus-state");
+  const dot = el("i", "dot");
+  stateLine.append(dot, el("span", "", running ? `Running · ${running.version}` : "Press PLAY on Home to start the game"));
+
+  const stop = el("button", "focus-stop", "STOP GAME");
+  stop.disabled = !running;
+  interactive(stop, {
+    kind: "danger",
+    label: "Stop the game",
+    onActivate: () => {
+      const current = state.running;
+      if (!current) return;
+      if (inTauri()) void api.stop(current.pid);
+      state.running = null;
+      state.focus = false;
+      render();
+    },
+  });
+
+  const back = el("button", "focus-back", "Back to the launcher");
+  interactive(back, {
+    kind: "secondary",
+    label: "Leave focus mode",
+    onActivate: () => {
+      state.focus = false;
+      render();
+    },
+  });
+
+  card.append(label, name, stateLine, stop, back);
+  page.append(card);
+  return page;
+}
+
+// The game is a separate process, so the calm screen asks whether it is still there.
+// When it is not, the launcher comes back by itself - the same way the game's own
+// window closing used to bring it back.
+let watching = false;
+function watchRunning(): void {
+  if (watching) return;
+  watching = true;
+  const tick = window.setInterval(() => {
+    const current = state.running;
+    if (!current) {
+      window.clearInterval(tick);
+      watching = false;
+      return;
+    }
+    if (!inTauri()) {
+      window.clearInterval(tick);
+      watching = false;
+      return;
+    }
+    void api.alive(current.pid).then((alive) => {
+      if (alive === false) {
+        window.clearInterval(tick);
+        watching = false;
+        state.running = null;
+        if (state.focus) {
+          state.focus = false;
+          render();
+        }
+      }
+    });
+  }, 3000);
+}
+
 function homeStage(): HTMLElement {
   const wrap = el("div", "stage-center");
   const title = el("h1", "stage-title");
@@ -350,6 +430,26 @@ function homeStage(): HTMLElement {
       state.screen = "Mods";
       location.hash = "Mods";
       render();
+    },
+  });
+
+  // Focus mode is a standing choice, so it is a toggle rather than something that only
+  // lasts for one launch: it is remembered, and the calm screen opens by itself the next
+  // time the game starts.
+  const focusButton = el("button", "stage-focus",
+    state.settings.focus_mode === "1" ? "FOCUS MODE · ON" : "FOCUS MODE");
+  interactive(focusButton, {
+    kind: "secondary",
+    label: "Focus mode: a calm launcher while the game runs",
+    onActivate: () => {
+      const on = state.settings.focus_mode === "1";
+      state.settings.focus_mode = on ? "0" : "1";
+      focusButton.textContent = on ? "FOCUS MODE" : "FOCUS MODE · ON";
+      if (inTauri()) void api.setSetting("focus_mode", on ? "0" : "1");
+      if (on && state.focus) {
+        state.focus = false;
+        render();
+      }
     },
   });
 
@@ -427,6 +527,17 @@ function homeStage(): HTMLElement {
       play.classList.remove("busy");
       const javaName = result.java.split("/").pop() ?? result.java;
       status.innerHTML = `<i class="dot"></i> Running · ${javaName} · ${result.assets_downloaded} assets checked`;
+      state.running = {
+        pid: result.pid,
+        name: instance.name,
+        version: instance.version,
+        started: Date.now(),
+      };
+      if (state.settings.focus_mode === "1") {
+        state.focus = true;
+        render();
+      }
+      watchRunning();
     } catch (error) {
       play.textContent = "PLAY";
       play.classList.remove("busy");
@@ -435,7 +546,7 @@ function homeStage(): HTMLElement {
     }
   }
 
-  controls.append(play, pill, library);
+  controls.append(play, pill, library, focusButton);
   wrap.append(title, controls, status);
 
   // A crash is the one thing that should meet the player on Home, and the report
@@ -3009,6 +3120,13 @@ function render() {
   app.innerHTML = "";
   const shell = el("div", "shell");
   shell.append(titleBar());
+  // Focus mode replaces the whole launcher while the game runs: one calm screen, and
+  // the way back is on it.
+  if (state.focus) {
+    shell.append(focusPage());
+    app.appendChild(shell);
+    return;
+  }
   const body = el("div", "shell-body");
   body.append(sidebar());
   // His stage is one framed panel: the screen on the left, the rail down the right,
