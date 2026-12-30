@@ -147,10 +147,6 @@ export const api = {
   // registration, which is the one thing we cannot invent.
   microsoftBegin: () => call<{ user_code: string; verification_uri: string; expires_in: number; interval: number }>("microsoft_begin_login"),
   launch: (id: string) => callStrict<LaunchResult>("instance_launch", { id }),
-  // Focus mode's Stop ends the game the launcher started, not the window it is drawn
-  // in; alive is how the calm screen knows the game has closed on its own.
-  stop: (pid: number) => callStrict<boolean>("instance_stop", { pid }),
-  alive: (pid: number) => call<boolean>("instance_alive", { pid }),
 
   // The Settings screen's own store: one row per key in the launcher's database,
   // read back by the launch path so a value here is the value the game starts with.

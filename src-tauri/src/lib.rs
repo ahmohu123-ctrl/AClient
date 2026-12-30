@@ -898,48 +898,6 @@ fn downloads_open(path: String) -> Result<(), String> {
         .map_err(|error| format!("could not open {path}: {error}"))
 }
 
-/// Focus mode's Stop: it ends the game the launcher started, and the game's own
-/// children with it, rather than hiding the window that drew the button.
-#[tauri::command]
-fn instance_stop(pid: u32) -> Result<bool, String> {
-    #[cfg(windows)]
-    {
-        let status = std::process::Command::new("taskkill")
-            .args(["/PID", &pid.to_string(), "/T", "/F"])
-            .stdout(std::process::Stdio::null())
-            .stderr(std::process::Stdio::null())
-            .status()
-            .map_err(|error| error.to_string())?;
-        Ok(status.success())
-    }
-    #[cfg(not(windows))]
-    {
-        let status = std::process::Command::new("kill")
-            .args(["-9", &pid.to_string()])
-            .status()
-            .map_err(|error| error.to_string())?;
-        Ok(status.success())
-    }
-}
-
-/// Whether the game started with this pid is still running, so the calm screen can
-/// come back to the launcher the moment the player quits the game.
-#[tauri::command]
-fn instance_alive(pid: u32) -> bool {
-    #[cfg(windows)]
-    {
-        let filter = format!("PID eq {pid}");
-        match std::process::Command::new("tasklist").args(["/FI", &filter, "/NH"]).output() {
-            Ok(output) => String::from_utf8_lossy(&output.stdout).contains(&pid.to_string()),
-            Err(_) => false,
-        }
-    }
-    #[cfg(not(windows))]
-    {
-        std::path::Path::new(&format!("/proc/{pid}")).exists()
-    }
-}
-
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let connection = db::open().expect("AClient could not open its database");
@@ -962,8 +920,6 @@ pub fn run() {
             account_active,
             microsoft_begin_login,
             instance_launch,
-            instance_stop,
-            instance_alive,
             settings_all,
             settings_set,
             presence_set,
