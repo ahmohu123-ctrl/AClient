@@ -2974,9 +2974,12 @@ function titleBar(): HTMLElement {
   const bar = el("div", "titlebar");
   bar.setAttribute("data-tauri-drag-region", "true");
   const controls = el("div", "win-controls");
+  // His mockup draws four: minimise, maximise, restore, close. Windows keeps them on the
+  // right in every language, so they are always the last thing in the bar.
   const buttons: [string, string, string][] = [
     ["minimise", "M2 6h8", ""],
     ["maximise", "", "box"],
+    ["restore", "", "restore"],
     ["close", "M3 3l6 6M9 3l-6 6", ""],
   ];
   buttons.forEach(([name, path, shape]) => {
@@ -2984,12 +2987,15 @@ function titleBar(): HTMLElement {
     button.setAttribute("aria-label", name);
     button.innerHTML = shape === "box"
       ? `<svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><rect x="2.5" y="2.5" width="7" height="7" fill="none" stroke="currentColor" stroke-width="1.1"/></svg>`
-      : `<svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="${path}" fill="none" stroke="currentColor" stroke-width="1.1"/></svg>`;
+      : shape === "restore"
+        ? `<svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><rect x="4" y="1.5" width="6.5" height="6.5" fill="none" stroke="currentColor" stroke-width="1.1"/><rect x="1.5" y="4" width="6.5" height="6.5" fill="none" stroke="currentColor" stroke-width="1.1"/></svg>`
+        : `<svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="${path}" fill="none" stroke="currentColor" stroke-width="1.1"/></svg>`;
     button.addEventListener("click", () => {
       if (!inTauri()) return;
       const window_ = getCurrentWindow();
       if (name === "minimise") void window_.minimize();
-      if (name === "maximise") void window_.toggleMaximize();
+      if (name === "maximise") void window_.maximize();
+      if (name === "restore") void window_.unmaximize();
       if (name === "close") void window_.close();
     });
     controls.appendChild(button);
