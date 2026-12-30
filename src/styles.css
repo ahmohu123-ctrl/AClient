@@ -2616,3 +2616,81 @@ body { font-size: 12px; }
 }
 
 .stage-focus:hover { color: #e8eef6; border-color: rgba(255, 255, 255, 0.16); }
+
+/* ---------------------------------------------------------------- focus mode
+   The screen that opens when PLAY is pressed with focus mode on: what else is holding
+   memory, and the choice of what to close before the game starts. It sits over the
+   launcher rather than replacing it, so his screen is still the screen behind it. */
+.focus-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  background: rgba(6, 9, 13, 0.72);
+  backdrop-filter: blur(2px);
+}
+
+.focus-panel {
+  width: 520px;
+  max-height: 78vh;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 22px 24px;
+  border-radius: 16px;
+  background: var(--color-main);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+}
+
+.focus-head { display: flex; flex-direction: column; gap: 6px; }
+.focus-title { margin: 0; font-size: 19px; font-weight: 700; color: #e8eef6; }
+.focus-sub { margin: 0; font-size: 12px; line-height: 1.5; color: #93a2b3; }
+
+.focus-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.focus-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 8px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.focus-row:hover { background: rgba(255, 255, 255, 0.05); }
+.focus-check { accent-color: var(--color-accent); }
+.focus-app { flex: 1; font-size: 13px; color: #dfe7f0; }
+.focus-mem { font-size: 12px; color: #93a2b3; font-variant-numeric: tabular-nums; }
+.focus-total { font-size: 11px; color: #93a2b3; letter-spacing: 0.6px; }
+
+.focus-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.focus-primary,
+.focus-secondary,
+.focus-ghost {
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.focus-primary { border: 0; background: var(--color-accent); color: #06222a; }
+.focus-primary:hover { background: var(--color-accent-bright); }
+.focus-secondary { border: 1px solid rgba(255, 255, 255, 0.14); background: transparent; color: #dfe7f0; }
+.focus-secondary:hover { border-color: rgba(255, 255, 255, 0.28); }
+.focus-ghost { border: 0; background: transparent; color: #93a2b3; }
+.focus-ghost:hover { color: #e8eef6; }

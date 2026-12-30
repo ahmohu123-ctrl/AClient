@@ -898,6 +898,86 @@ fn downloads_open(path: String) -> Result<(), String> {
         .map_err(|error| format!("could not open {path}: {error}"))
 }
 
+/// What else is running on this machine and how much memory it is holding. Focus mode
+/// asks this before the game starts, so the player can make room instead of finding out
+/// after the game has already stuttered.
+///
+/// Read from the system's own process list rather than a snapshot the launcher keeps:
+/// the numbers are the machine's, at the moment the screen opens.
+#[tauri::command]
+fn background_apps() -> Vec<serde_json::Value> {
+    // Processes the launcher must never offer to close: the Windows shell itself, the
+    // pieces that keep a session alive, the launcher, and anything Java - the game is
+    // about to be one of those.
+    const KEEP: &[&str] = &[
+        "system", "registry", "memory compression", "smss.exe", "csrss.exe", "wininit.exe",
+        "winlogon.exe", "services.exe", "lsass.exe", "svchost.exe", "dwm.exe",
+        "fontdrvhost.exe", "ctfmon.exe", "explorer.exe", "sihost.exe", "taskhostw.exe",
+        "runtimebroker.exe", "searchhost.exe", "startmenuexperiencehost.exe",
+        "shellexperiencehost.exe", "textinputhost.exe", "dllhost.exe", "msmpeng.exe",
+        "securityhealthservice.exe", "audiodg.exe", "spoolsv.exe", "wudfhost.exe",
+        "conhost.exe", "tasklist.exe", "acliett.exe", "aclient.exe", "java.exe", "javaw.exe",
+        "powershell.exe", "pwsh.exe", "cmd.exe", "node.exe", "msedgewebview2.exe",
+    ];
+
+    let mut apps: Vec<serde_json::Value> = Vec::new();
+    #[cfg(windows)]
+    {
+        let output = std::process::Command::new("tasklist")
+            .args(["/FO", "CSV", "/NH"])
+            .output();
+        let Ok(output) = output else { return apps };
+        let text = String::from_utf8_lossy(&output.stdout).to_string();
+        for line in text.lines() {
+            let cells: Vec<&str> = line.trim().trim_matches('"').split("\",\"").collect();
+            if cells.len() < 5 { continue; }
+            let name = cells[0].trim_matches('"').to_string();
+            let pid: u32 = match cells[1].trim_matches('"').trim().parse() { Ok(pid) => pid, Err(_) => continue };
+            if KEEP.contains(&name.to_ascii_lowercase().as_str()) { continue; }
+            // "123,456 K" -> megabytes
+            let memory = cells[4].trim_matches('"').replace(" K", "").replace(",", "");
+            let kb: u64 = memory.trim().parse().unwrap_or(0);
+            let mb = kb / 1024;
+            // Anything small is not worth a row: the list has to be readable, not complete.
+            if mb < 120 { continue; }
+            apps.push(serde_json::json!({ "pid": pid, "name": name, "memory_mb": mb }));
+        }
+    }
+    apps.sort_by(|a, b| b["memory_mb"].as_u64().cmp(&a["memory_mb"].as_u64()));
+    apps.truncate(40);
+    apps
+}
+
+/// Ends the processes the player picked in focus mode. Every pid is reported back, so a
+/// process the system refused to close is named instead of the whole action failing.
+#[tauri::command]
+fn background_close(pids: Vec<u32>) -> Vec<serde_json::Value> {
+    let mut results: Vec<serde_json::Value> = Vec::new();
+    for pid in pids {
+        #[cfg(windows)]
+        {
+            let output = std::process::Command::new("taskkill")
+                .args(["/PID", &pid.to_string(), "/F"])
+                .stdout(std::process::Stdio::null())
+                .stderr(std::process::Stdio::piped())
+                .output();
+            let closed = matches!(&output, Ok(out) if out.status.success());
+            let reason = match output {
+                Ok(out) if out.status.success() => String::new(),
+                Ok(out) => String::from_utf8_lossy(&out.stderr).trim().to_string(),
+                Err(error) => error.to_string(),
+            };
+            results.push(serde_json::json!({ "pid": pid, "closed": closed, "reason": reason }));
+        }
+        #[cfg(not(windows))]
+        {
+            let closed = std::process::Command::new("kill").args(["-9", &pid.to_string()]).status().map(|s| s.success()).unwrap_or(false);
+            results.push(serde_json::json!({ "pid": pid, "closed": closed, "reason": "" }));
+        }
+    }
+    results
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let connection = db::open().expect("AClient could not open its database");
@@ -920,6 +1000,8 @@ pub fn run() {
             account_active,
             microsoft_begin_login,
             instance_launch,
+            background_apps,
+            background_close,
             settings_all,
             settings_set,
             presence_set,
@@ -1030,6 +1112,16 @@ pub fn run() {
                             "window.__aclientSetAccount && window.__aclientSetAccount({:?})",
                             name
                         ));
+                    }
+                });
+            }
+            // CI photographs focus mode's screen: the prompt PLAY opens, over his screen.
+            if std::env::var("ACLIENT_FOCUS").as_deref() == Ok("1") {
+                let handle = app.handle().clone();
+                std::thread::spawn(move || {
+                    std::thread::sleep(std::time::Duration::from_secs(8));
+                    if let Some(window) = tauri::Manager::get_webview_window(&handle, "main") {
+                        let _ = window.eval("window.__aclientFocusPrompt && window.__aclientFocusPrompt()");
                     }
                 });
             }

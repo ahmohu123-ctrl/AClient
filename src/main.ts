@@ -60,6 +60,8 @@ const state = {
   playtime: { seconds: 0, sessions: 0, longest: 0 },
   recent: [] as import("./api").LaunchSession[],
   account: { name: "Player", kind: "offline" as "offline" | "microsoft" },
+  // What focus mode found running, read fresh when the prompt opens.
+  backgroundApps: null as { pid: number; name: string; memory_mb: number }[] | null,
   // The hero artwork. This is AClient's own drawing, bundled with the app so the
   // packaged build never opens on a flat gradient. When the player has screenshots
   // of their own, the newest one takes its place. See docs/SPEC.md.
@@ -328,6 +330,95 @@ function loaderName(): string {
   return state.loader === "neoforge" ? "NeoForge" : state.loader === "forge" ? "Forge" : "Fabric";
 }
 
+// Focus mode's one screen: what else is running and eating memory, and the choice of
+// what to close before the game starts. It resolves with the pids to close, an empty
+// list to go ahead as things are, or null when the player backs out.
+async function focusPrompt(): Promise<number[] | null> {
+  // Read at the moment the prompt opens, not at boot: the point of the screen is what
+  // is running now.
+  state.backgroundApps = (await api.backgroundApps().catch(() => null)) ?? [];
+  return new Promise((resolve) => {
+    const apps = state.backgroundApps ?? [];
+    if (apps.length === 0) {
+      resolve([]);
+      return;
+    }
+    const picked = new Set<number>();
+    const overlay = el("div", "focus-overlay");
+    const panel = el("div", "focus-panel");
+
+    const head = el("div", "focus-head");
+    head.append(
+      el("h2", "focus-title", "Before the game starts"),
+      el("p", "focus-sub", `${apps.length} apps are using memory. Close what you do not need, and the game starts with the room it wants.`),
+    );
+
+    const list = el("div", "focus-list");
+    apps.forEach((app) => {
+      const row = el("label", "focus-row");
+      const box = el("input", "focus-check") as HTMLInputElement;
+      box.type = "checkbox";
+      box.addEventListener("change", () => {
+        if (box.checked) picked.add(app.pid);
+        else picked.delete(app.pid);
+        total.textContent = `${picked.size} selected`;
+      });
+      const name = el("span", "focus-app", app.name);
+      const memory = el("span", "focus-mem", `${app.memory_mb} MB`);
+      row.append(box, name, memory);
+      list.append(row);
+    });
+
+    const total = el("div", "focus-total", "0 selected");
+    const footer = el("div", "focus-actions");
+
+    const closeAll = el("button", "focus-primary", "Close all and play");
+    interactive(closeAll, {
+      kind: "primary",
+      label: "Close every listed app, then play",
+      onActivate: () => {
+        overlay.remove();
+        resolve(apps.map((app) => app.pid));
+      },
+    });
+
+    const closePicked = el("button", "focus-secondary", "Close selected and play");
+    interactive(closePicked, {
+      kind: "secondary",
+      label: "Close the selected apps, then play",
+      onActivate: () => {
+        overlay.remove();
+        resolve([...picked]);
+      },
+    });
+
+    const leave = el("button", "focus-ghost", "Play without closing anything");
+    interactive(leave, {
+      kind: "secondary",
+      label: "Play without closing anything",
+      onActivate: () => {
+        overlay.remove();
+        resolve([]);
+      },
+    });
+
+    const cancel = el("button", "focus-ghost", "Cancel");
+    interactive(cancel, {
+      kind: "secondary",
+      label: "Cancel the launch",
+      onActivate: () => {
+        overlay.remove();
+        resolve(null);
+      },
+    });
+
+    footer.append(closeAll, closePicked, leave, cancel);
+    panel.append(head, list, total, footer);
+    overlay.append(panel);
+    document.body.append(overlay);
+  });
+}
+
 function homeStage(): HTMLElement {
   const wrap = el("div", "stage-center");
   const title = el("h1", "stage-title");
@@ -353,29 +444,20 @@ function homeStage(): HTMLElement {
     },
   });
 
-  // Focus mode is one switch over what the launcher already does: while the game runs
-  // the window goes to the tray, and it comes back by itself when the game closes. No
-  // new screen - his screen stays exactly as it is.
+  // Focus mode: before the game starts, the launcher shows what else is holding memory
+  // and lets the player close it. The switch decides whether that step happens; it is
+  // remembered, so it happens on the next launch too.
   const focusButton = el("button", "stage-focus",
     state.settings.focus_mode === "1" ? "FOCUS MODE \u00b7 ON" : "FOCUS MODE");
   interactive(focusButton, {
     kind: "secondary",
-    label: "Focus mode: the launcher steps aside while the game runs",
+    label: "Focus mode: see what is running before the game starts",
     onActivate: () => {
       const on = state.settings.focus_mode === "1";
       const next = on ? "0" : "1";
       state.settings.focus_mode = next;
-      // The two settings the launch path already reads, so the switch is the whole
-      // feature rather than a second copy of it.
-      state.settings.close_on_launch = next;
-      state.settings.reopen_on_exit = next;
       focusButton.textContent = on ? "FOCUS MODE" : "FOCUS MODE \u00b7 ON";
-      if (inTauri()) {
-        void api.setSetting("focus_mode", next);
-        void api.setSetting("close_on_launch", next);
-        void api.setSetting("reopen_on_exit", next);
-        void api.traySet(!on);
-      }
+      if (inTauri()) void api.setSetting("focus_mode", next);
     },
   });
 
@@ -447,6 +529,28 @@ function homeStage(): HTMLElement {
         instance = state.instances.find((i) => i.id === id);
       }
       if (!instance) throw new Error("AClient created the instance but could not read it back.");
+      // Focus mode asks first: what is running, and what should make room. A cancel
+      // here means the player changed their mind, so the launch does not happen.
+      if (state.settings.focus_mode === "1") {
+        play.textContent = "PLAY";
+        play.classList.remove("busy");
+        const picked = await focusPrompt();
+        if (picked === null) {
+          status.innerHTML = `<i class="dot"></i> Launch cancelled`;
+          return;
+        }
+        if (picked.length > 0) {
+          status.innerHTML = `<i class="dot"></i> Closing ${picked.length} app${picked.length === 1 ? "" : "s"}…`;
+          const results = await api.closeApps(picked).catch(() => []);
+          const closed = results.filter((r) => r.closed).length;
+          const refused = results.filter((r) => !r.closed);
+          if (refused.length > 0) {
+            status.innerHTML = `<i class="dot warn"></i> Closed ${closed} · ${refused.length} refused by Windows`;
+          }
+        }
+        play.textContent = "Starting…";
+        play.classList.add("busy");
+      }
       status.innerHTML = `<i class="dot"></i> Launching ${loaderName()} ${instance.version}…`;
       const result = await api.launch(instance.id);
       play.textContent = "PLAY";
@@ -3157,6 +3261,14 @@ load()
   } catch (error) {
     return `failed: ${error instanceof Error ? error.message : String(error)}`;
   }
+};
+
+// CI photographs focus mode's screen: it opens the prompt the way PLAY opens it, with
+// the machine's real process list behind it.
+(window as unknown as { __aclientFocusPrompt: () => Promise<string> }).__aclientFocusPrompt = async () => {
+  state.settings.focus_mode = "1";
+  const picked = await focusPrompt();
+  return picked === null ? "cancelled" : `${picked.length} picked`;
 };
 
 // CI also proves the launch itself from the installed app: an offline account, an
