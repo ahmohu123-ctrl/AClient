@@ -60,6 +60,8 @@ const state = {
   playtime: { seconds: 0, sessions: 0, longest: 0 },
   recent: [] as import("./api").LaunchSession[],
   account: { name: "Player", kind: "offline" as "offline" | "microsoft" },
+  // The game the launcher started, so PLAY can read RUNNING while it is up.
+  gamePid: null as number | null,
   // What focus mode found running, read fresh when the prompt opens.
   backgroundApps: null as { pid: number; name: string; memory_mb: number }[] | null,
   // The hero artwork. This is AClient's own drawing, bundled with the app so the
@@ -419,6 +421,30 @@ async function focusPrompt(): Promise<number[] | null> {
   });
 }
 
+// PLAY reads RUNNING while the game is up. The game is another process, so the launcher
+// asks whether it is still there and puts PLAY back when it is not.
+let watchingGame = false;
+function watchGame(): void {
+  if (watchingGame) return;
+  watchingGame = true;
+  const tick = window.setInterval(() => {
+    const pid = state.gamePid;
+    if (pid === null || !inTauri()) {
+      window.clearInterval(tick);
+      watchingGame = false;
+      return;
+    }
+    void api.alive(pid).then((alive) => {
+      if (alive === false) {
+        window.clearInterval(tick);
+        watchingGame = false;
+        state.gamePid = null;
+        if (state.screen === "Home") render();
+      }
+    });
+  }, 4000);
+}
+
 function homeStage(): HTMLElement {
   const wrap = el("div", "stage-center");
   const title = el("h1", "stage-title");
@@ -494,6 +520,15 @@ function homeStage(): HTMLElement {
   pill.append(picker, separator, loaderPicker, chevron);
   interactive(pill, { kind: "chip", label: "Minecraft version and loader" });
 
+  // The bar under PLAY: while the game is being prepared it says what is being fetched,
+  // and once it is up it holds the last real number the launch reported.
+  const barBlock = el("div", "play-progress");
+  const barLabel = el("div", "play-progress-label", "");
+  const bar = el("div", "play-bar");
+  const barFill = el("div", "play-bar-fill");
+  bar.append(barFill);
+  barBlock.append(barLabel, bar);
+
   const status = el("div", "stage-status");
   const refresh = () => {
     // The instance name once, then the version: "AClient · 26.4.1", never
@@ -516,8 +551,13 @@ function homeStage(): HTMLElement {
       status.innerHTML = `<i class="dot warn"></i> The Rust side is not running in this window, so PLAY cannot start the game from here.`;
       return;
     }
-    play.textContent = "Starting…";
+    play.textContent = "PREPARING";
     play.classList.add("busy");
+    play.classList.add("preparing");
+    bar.classList.add("active");
+    bar.classList.remove("done");
+    barFill.style.width = "8%";
+    barLabel.textContent = "Checking Java and the version files…";
     try {
       let instance = state.instances.find(
         (i) => i.version === state.selectedVersion && i.loader.toLowerCase() === state.loader);
@@ -548,25 +588,47 @@ function homeStage(): HTMLElement {
             status.innerHTML = `<i class="dot warn"></i> Closed ${closed} · ${refused.length} refused by Windows`;
           }
         }
-        play.textContent = "Starting…";
-        play.classList.add("busy");
+        play.textContent = "PREPARING";
+        play.classList.add("busy", "preparing");
+        barLabel.textContent = "Waiting for your choice…";
+      }
+      // What the launcher really knows before the launch: whether this instance has a
+      // Java it can start with, or whether one has to come down first.
+      const java = await api.instanceJava(instance.id).catch(() => null);
+      if (java) {
+        barFill.style.width = "18%";
+        barLabel.textContent = java.found
+          ? `Java ${java.major ?? ""} found · preparing ${instance.version}`
+          : `Java ${java.required ?? ""} is not on this machine · fetching it first`;
       }
       status.innerHTML = `<i class="dot"></i> Launching ${loaderName()} ${instance.version}…`;
       const result = await api.launch(instance.id);
-      play.textContent = "PLAY";
-      play.classList.remove("busy");
       const javaName = result.java.split("/").pop() ?? result.java;
       status.innerHTML = `<i class="dot"></i> Running · ${javaName} · ${result.assets_downloaded} assets checked`;
+      // RUNNING stays until the game process ends, then PLAY comes back by itself.
+      play.textContent = "RUNNING";
+      play.classList.remove("busy", "preparing");
+      play.classList.add("running");
+      bar.classList.add("done");
+      bar.classList.remove("active");
+      barFill.style.width = "100%";
+      barLabel.textContent = `Running · ${result.assets_downloaded} assets checked`;
+      state.gamePid = result.pid;
+      watchGame();
     } catch (error) {
       play.textContent = "PLAY";
-      play.classList.remove("busy");
+      play.classList.remove("busy", "preparing");
+      bar.classList.remove("active");
+      barFill.style.width = "0%";
+      barLabel.textContent = "";
       const message = error instanceof Error ? error.message : String(error);
       status.innerHTML = `<i class="dot warn"></i> ${message}`;
     }
   }
 
   controls.append(play, pill, library, focusButton);
-  wrap.append(title, controls, status);
+  // The bar sits between the controls and the status line, so it reads as PLAY's own.
+  wrap.append(title, controls, barBlock, status);
 
   // A crash is the one thing that should meet the player on Home, and the report
   // names the mod that did it, so the fix is one click and not a search.

@@ -147,6 +147,8 @@ export const api = {
   // registration, which is the one thing we cannot invent.
   microsoftBegin: () => call<{ user_code: string; verification_uri: string; expires_in: number; interval: number }>("microsoft_begin_login"),
   launch: (id: string) => callStrict<LaunchResult>("instance_launch", { id }),
+  // PLAY reads RUNNING while this is true, and goes back to PLAY when it is not.
+  alive: (pid: number) => call<boolean>("instance_alive", { pid }),
   // Focus mode: what else is holding memory on this machine, and ending the ones the
   // player picks before the game starts.
   backgroundApps: () => call<{ pid: number; name: string; memory_mb: number }[]>("background_apps"),

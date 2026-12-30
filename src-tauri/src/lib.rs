@@ -898,6 +898,24 @@ fn downloads_open(path: String) -> Result<(), String> {
         .map_err(|error| format!("could not open {path}: {error}"))
 }
 
+/// Whether the game started with this pid is still running, so PLAY can read RUNNING
+/// while it is up and go back to PLAY the moment the player quits.
+#[tauri::command]
+fn instance_alive(pid: u32) -> bool {
+    #[cfg(windows)]
+    {
+        let filter = format!("PID eq {pid}");
+        match std::process::Command::new("tasklist").args(["/FI", &filter, "/NH"]).output() {
+            Ok(output) => String::from_utf8_lossy(&output.stdout).contains(&pid.to_string()),
+            Err(_) => false,
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        std::path::Path::new(&format!("/proc/{pid}")).exists()
+    }
+}
+
 /// What else is running on this machine and how much memory it is holding. Focus mode
 /// asks this before the game starts, so the player can make room instead of finding out
 /// after the game has already stuttered.
@@ -1000,6 +1018,7 @@ pub fn run() {
             account_active,
             microsoft_begin_login,
             instance_launch,
+            instance_alive,
             background_apps,
             background_close,
             settings_all,
