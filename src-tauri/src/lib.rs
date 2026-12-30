@@ -10,7 +10,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::TrayIcon;
-use tauri::{Manager, State};
+use tauri::{Emitter, Manager, State};
 
 /// Whether the launcher is meant to be living in the tray right now: the window's
 /// close button hides instead of quitting while it is set.
@@ -488,6 +488,20 @@ fn instance_launch(
 
     let instance_dir = db::instance_dir(&instance.id);
     let step = |line: &str| launch::note(&instance_dir, line);
+    // Progress the front end can draw: every stage reports where it is, so PLAY's bar
+    // shows what is being fetched and how much of it is left.
+    let progress_window = window.clone();
+    let mut report = move |progress: aclinet_core::Progress| {
+        let _ = progress_window.emit(
+            "launch-progress",
+            serde_json::json!({
+                "stage": progress.stage,
+                "done": progress.done,
+                "total": progress.total,
+                "label": progress.label,
+            }),
+        );
+    };
     let failed = |stage: &str, error: String| {
         launch::note(&instance_dir, &format!("AClient: {stage} failed: {error}"));
         error
@@ -529,7 +543,7 @@ fn instance_launch(
         .map_err(|error| failed("preparing the version files", error.to_string()))?;
     // The runtime this version needs, downloaded into AClient's own folder when the
     // machine does not have it.
-    let mut runtime = java::ensure_for(prepared.java_major)
+    let mut runtime = java::ensure_for(prepared.java_major, Some(&mut report))
         .map_err(|error| failed("the Java runtime", error.to_string()))?;
     // A runtime the player pinned on the Settings screen is used while the file is
     // still on the machine; otherwise the one this version asks for is used.
@@ -641,7 +655,7 @@ fn instance_launch(
         "java": plan.program,
         "version": prepared.version_id,
         "loader": prepared.loader,
-        "assets_downloaded": version::download_assets(&prepared.asset_index).map_err(|error| error.to_string())?,
+        "assets_downloaded": version::download_assets(&prepared.asset_index, Some(&mut report)).map_err(|error| error.to_string())?,
         "worlds_backed_up": backups.len(),
     }))
 }

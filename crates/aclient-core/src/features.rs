@@ -413,7 +413,7 @@ pub fn repair(version_id: &str) -> Result<RepairReport> {
     }
 
     let prepared = version::prepare(&summary)?;
-    let assets = version::download_assets(&prepared.asset_index)?;
+    let assets = version::download_assets(&prepared.asset_index, None)?;
     Ok(RepairReport {
         version: prepared.version_id.clone(),
         removed,

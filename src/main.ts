@@ -546,6 +546,27 @@ function homeStage(): HTMLElement {
   // hand it to the Rust side to resolve, download, find Java and start the game.
   // Outside the packaged app there is no Rust process, and the status line says so
   // instead of pretending a launch happened.
+  // Real progress from the engine: every stage of the launch reports where it is, so the
+  // bar shows what is being fetched and how far along it is.
+  const progressLine = (payload: { stage?: string; done?: number; total?: number; label?: string }) => {
+    if (!payload || typeof payload.done !== "number" || typeof payload.total !== "number") return;
+    const share = payload.total > 0 ? payload.done / payload.total : 0;
+    // Java is one step of the whole launch, assets are the long one: the bar keeps its
+    // weight by giving Java the first fifth and the assets the rest.
+    const percent = payload.stage === "java" ? 5 + share * 15 : 20 + share * 80;
+    barFill.style.width = `${Math.max(4, Math.min(100, percent)).toFixed(1)}%`;
+    if (payload.label) barLabel.textContent = payload.label;
+  };
+  void (async () => {
+    try {
+      const { listen } = await import("@tauri-apps/api/event");
+      await listen<{ stage: string; done: number; total: number; label: string }>(
+        "launch-progress", (event) => progressLine(event.payload));
+    } catch {
+      // Outside the packaged app there is no event bridge; the bar keeps its stage text.
+    }
+  })();
+
   async function startGame() {
     if (!inTauri()) {
       status.innerHTML = `<i class="dot warn"></i> The Rust side is not running in this window, so PLAY cannot start the game from here.`;

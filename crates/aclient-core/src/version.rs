@@ -600,7 +600,7 @@ fn extract_natives(archive: &Path, target: &Path) -> Result<()> {
 
 /// The asset objects themselves. Called on first launch of a version and then
 /// cached; a hash already on disk is not downloaded again.
-pub fn download_assets(asset_index_id: &str) -> Result<usize> {
+pub fn download_assets(asset_index_id: &str, mut report: Option<crate::Report>) -> Result<usize> {
     let client = http()?;
     let index_path = paths::assets().join("indexes").join(format!("{asset_index_id}.json"));
     let index: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&index_path)?)?;
@@ -610,7 +610,13 @@ pub fn download_assets(asset_index_id: &str) -> Result<usize> {
         .ok_or_else(|| Error::msg("asset index has no objects"))?;
 
     let mut downloaded = 0;
+    // The whole index is counted first, so the bar has a real denominator from the
+    // first file rather than a number that grows as it goes.
+    let total = objects.len() as u64;
+    let mut seen: u64 = 0;
+    let mut last_report: u64 = 0;
     for object in objects.values() {
+        seen += 1;
         let Some(hash) = object.get("hash").and_then(|value| value.as_str()) else { continue };
         let prefix = &hash[0..2];
         let target = paths::assets().join("objects").join(prefix).join(hash);
@@ -619,6 +625,18 @@ pub fn download_assets(asset_index_id: &str) -> Result<usize> {
         }
         download(&client, &format!("{RESOURCES_URL}/{prefix}/{hash}"), &target)?;
         downloaded += 1;
+        // A file at a time is more events than a bar needs; every twentieth is not.
+        if seen - last_report >= 20 || seen == total {
+            last_report = seen;
+            if let Some(report) = report.as_deref_mut() {
+                report(crate::Progress {
+                    stage: "assets".to_string(),
+                    done: seen,
+                    total,
+                    label: format!("Assets · {seen}/{total}"),
+                });
+            }
+        }
     }
     Ok(downloaded)
 }

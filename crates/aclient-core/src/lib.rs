@@ -16,6 +16,20 @@ pub mod presence;
 pub mod update;
 pub mod version;
 
+/// One step of a launch as it happens, so the launcher can show what is being fetched
+/// rather than guessing. `done`/`total` are counted in the stage's own units (files).
+#[derive(Clone, Debug, serde::Serialize)]
+pub struct Progress {
+    pub stage: String,
+    pub done: u64,
+    pub total: u64,
+    pub label: String,
+}
+
+/// Where a launch reports its progress. A plain callback, so the core stays free of any
+/// UI type and can be tested without a window.
+pub type Report<'a> = &'a mut dyn FnMut(Progress);
+
 use thiserror::Error;
 
 #[derive(Debug, Error)]

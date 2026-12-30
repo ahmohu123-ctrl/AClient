@@ -173,11 +173,36 @@ pub fn find_for(major: u32) -> Result<JavaRuntime> {
 /// The runtime a version needs: the one on the machine if it fits, otherwise one
 /// downloaded from Adoptium and kept inside AClient's own folder, so the player
 /// never installs Java by hand.
-pub fn ensure_for(major: u32) -> Result<JavaRuntime> {
+pub fn ensure_for(major: u32, mut report: Option<crate::Report>) -> Result<JavaRuntime> {
     if let Ok(runtime) = find_for(major) {
+        if let Some(report) = report.as_deref_mut() {
+            report(crate::Progress {
+                stage: "java".to_string(),
+                done: 1,
+                total: 1,
+                label: format!("Java {major} · already on this machine"),
+            });
+        }
         return Ok(runtime);
     }
-    download(major)
+    if let Some(report) = report.as_deref_mut() {
+        report(crate::Progress {
+            stage: "java".to_string(),
+            done: 0,
+            total: 1,
+            label: format!("Java {major} · downloading"),
+        });
+    }
+    let runtime = download(major)?;
+    if let Some(report) = report.as_deref_mut() {
+        report(crate::Progress {
+            stage: "java".to_string(),
+            done: 1,
+            total: 1,
+            label: format!("Java {major} · ready"),
+        });
+    }
+    Ok(runtime)
 }
 
 fn adoptium_url(major: u32) -> String {
