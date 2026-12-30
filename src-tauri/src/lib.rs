@@ -491,7 +491,7 @@ fn instance_launch(
     // Progress the front end can draw: every stage reports where it is, so PLAY's bar
     // shows what is being fetched and how much of it is left.
     let progress_window = window.clone();
-    let mut report = move |progress: aclinet_core::Progress| {
+    let mut report = move |progress: aclient_core::Progress| {
         let _ = progress_window.emit(
             "launch-progress",
             serde_json::json!({
