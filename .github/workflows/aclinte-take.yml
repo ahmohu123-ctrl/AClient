@@ -95,6 +95,25 @@ jobs:
             }
           }
 
+      - name: "Warm-up launch: let the launcher fetch its own Java and version files"
+        timeout-minutes: 12
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem "$env:LOCALAPPDATA\AClient\*.exe" -ErrorAction SilentlyContinue |
+                 Where-Object { $_.Name -notlike "uninstall*" } | Select-Object -First 1
+          if (-not $exe) { throw "AClient executable was not installed" }
+          Get-Process AClient -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Sleep -Seconds 2
+          # No film here: this pass exists so the Java and the version files are on disk
+          # before the software OpenGL is put beside the Java the launcher actually uses.
+          $app = Start-Process -FilePath $exe.FullName -PassThru -Environment @{ ACLIENT_SCREEN = "Home"; ACLIENT_LAUNCH_TEST = "1" }
+          Start-Sleep -Seconds 240
+          Get-Process AClient, java, javaw -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Sleep -Seconds 3
+          Write-Host "java the launcher downloaded:"
+          Get-ChildItem "$env:APPDATA\AClient" -Recurse -Filter java.exe -ErrorAction SilentlyContinue |
+            Select-Object -First 5 | ForEach-Object { Write-Host "  $($_.FullName)" }
+
       - name: "Photograph the account screen: empty, then holding Ahmed"
         shell: pwsh
         run: |
@@ -223,9 +242,12 @@ jobs:
           Start-Sleep -Seconds 2
 
           # the film starts before the app does
+          # The film is given a length up front and then left alone: killing ffmpeg takes
+          # the file's index with it, and an unindexed mp4 is not a video anyone can play.
+          $filmSeconds = 360
           $ff = Start-Process -FilePath "ffmpeg" -ArgumentList @(
             '-y','-f','gdigrab','-framerate','15','-video_size','1920x1080','-i','desktop',
-            '-t','900','-crf','26','-pix_fmt','yuv420p','aclient-take.mp4'
+            '-t',"$filmSeconds",'-crf','26','-pix_fmt','yuv420p','aclient-take.mp4'
           ) -PassThru -NoNewWindow
           Start-Sleep -Seconds 3
 
@@ -236,7 +258,7 @@ jobs:
           $h = (Get-Process -Id $app.Id -ErrorAction SilentlyContinue).MainWindowHandle
           if ($h -and $h -ne [IntPtr]::Zero) { Shot $h "01-home.png" }
 
-          $wait = [int]"${{ inputs.seconds_after_play }}"
+          $wait = [math]::Min([int]"${{ inputs.seconds_after_play }}", 300)
           $seen = $false
           for ($i = 0; $i -lt [math]::Floor($wait / 15); $i++) {
             Start-Sleep -Seconds 15
@@ -259,7 +281,11 @@ jobs:
             }
           }
           Write-Host "game window seen: $seen"
-          Stop-Process -Id $ff.Id -Force -ErrorAction SilentlyContinue
+          # Let the recorder close its own file.
+          try { Wait-Process -Id $ff.Id -Timeout 420 -ErrorAction Stop } catch {
+            Write-Host "recorder still running; asking it to stop cleanly"
+            Stop-Process -Id $ff.Id -ErrorAction SilentlyContinue
+          }
           Start-Sleep -Seconds 3
           if (Test-Path aclient-take.mp4) { Write-Host "aclient-take.mp4 $((Get-Item aclient-take.mp4).Length) bytes" }
 
