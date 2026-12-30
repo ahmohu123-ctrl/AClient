@@ -1006,14 +1006,30 @@ pub fn run() {
                 // And at a Minecraft version: the companion mod is built for the versions
                 // that have a toolchain, so the run that photographs it asks for one.
                 let version = std::env::var("ACLIENT_VERSION").unwrap_or_default();
+                // The account the run signs in with, so a film shows the name a person
+                // would see rather than the test's own placeholder.
+                let account = std::env::var("ACLIENT_ACCOUNT").unwrap_or_else(|_| "Player".to_string());
                 std::thread::spawn(move || {
                     std::thread::sleep(std::time::Duration::from_secs(6));
                     if let Some(window) = tauri::Manager::get_webview_window(&handle, "main") {
                         let _ = window.eval(&format!(
-                            "window.__aclientLaunchLoader = {:?}; window.__aclientLaunchVersion = {:?};",
-                            loader, version
+                            "window.__aclientLaunchLoader = {:?}; window.__aclientLaunchVersion = {:?}; window.__aclientAccount = {:?};",
+                            loader, version, account
                         ));
                         let _ = window.eval("window.__aclientLaunchTest && window.__aclientLaunchTest()");
+                    }
+                });
+            }
+            // CI photographs the account screen holding a named offline account.
+            if let Ok(name) = std::env::var("ACLIENT_ACCOUNT") {
+                let handle = app.handle().clone();
+                std::thread::spawn(move || {
+                    std::thread::sleep(std::time::Duration::from_secs(6));
+                    if let Some(window) = tauri::Manager::get_webview_window(&handle, "main") {
+                        let _ = window.eval(&format!(
+                            "window.__aclientSetAccount && window.__aclientSetAccount({:?})",
+                            name
+                        ));
                     }
                 });
             }

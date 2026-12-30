@@ -3112,6 +3112,21 @@ load()
   return steps.join(" | ");
 };
 
+// CI photographs the account screen with a named offline account, so the picture is of
+// the app holding that name rather than of a field someone typed into.
+(window as unknown as { __aclientSetAccount: (name: string) => Promise<string> }).__aclientSetAccount = async (name: string) => {
+  try {
+    const who = await api.offlineAccount(name);
+    if (who) {
+      state.account = { name: who.name, kind: who.kind as "offline" | "microsoft" };
+      render();
+    }
+    return who ? who.name : "refused";
+  } catch (error) {
+    return `failed: ${error instanceof Error ? error.message : String(error)}`;
+  }
+};
+
 // CI also proves the launch itself from the installed app: an offline account, an
 // instance, a real launch, and then the game's own log read back. Every line it
 // writes is something the launcher was told, not something it assumes.
@@ -3124,7 +3139,8 @@ load()
     if (line) line.innerHTML = `<i class="dot"></i> ${steps.join(" \u00b7 ")}`;
   };
   try {
-    const account = await api.offlineAccount("Player");
+    const wanted = (window as unknown as { __aclientAccount?: string }).__aclientAccount ?? "Player";
+    const account = await api.offlineAccount(wanted);
     say(`account ${account?.name ?? "refused"}`);
     // A run that photographs the companion mod asks for the version that mod is built
     // for; everything else proves the newest release.
