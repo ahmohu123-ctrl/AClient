@@ -1,11 +1,19 @@
 # AClient
 
-An open-source Minecraft launcher. Tauri v2 with a Rust backend, a TypeScript front
-end and SQLite for the launcher's own data. GPL-3.0-or-later.
+An open-source Minecraft launcher for Windows. Tauri v2 with a Rust backend, a TypeScript
+front end and SQLite for the launcher's own data. GPL-3.0-or-later.
 
-The source is open so that nobody has to take a downloaded .exe on trust: the
-installer in the build artifacts is built from this tree by GitHub Actions, and the
-whole launcher can be read, audited and rebuilt by anyone.
+![AClient home screen](docs/home.png)
+
+The source is open so that nobody has to take a downloaded .exe on trust: the installer in
+Releases is built from this tree by GitHub Actions, and the whole launcher can be read,
+audited and rebuilt by anyone.
+
+## Download
+
+[Releases](https://github.com/ahmohu123-ctrl/AClient/releases) - the current build is
+`AClinte_0.3.0_x64-setup.exe`. Windows SmartScreen warns because the installer is not
+code-signed: choose **More info**, then **Run anyway**.
 
 ## What it does
 
@@ -16,6 +24,12 @@ whole launcher can be read, audited and rebuilt by anyone.
   Modrinth, the player's own skin and screenshots.
 - Crash reader that names the guilty mod in plain words, world backup before each
   launch, a server check before joining, and one-click repair of a broken instance.
+
+## Status
+
+v0.3.0 is the current build and it is early software. The launcher installs the game, Java
+and Fabric and starts it; the in-game client is a separate project and still being finished.
+Expect breakage, and open an issue with the log when something fails.
 
 ## Run it
 
@@ -42,10 +56,3 @@ src-tauri/      Rust backend and Tauri configuration
 docs/SPEC.md    the specification, including the design rules the screens follow
 tools/          design token sampler
 ```
-
-## Licence
-
-GPL-3.0-or-later. See `LICENSE`.
-
-AClient is not affiliated with Mojang or Microsoft. It downloads and launches
-Minecraft for people who own it; it does not ship Mojang's game assets.
